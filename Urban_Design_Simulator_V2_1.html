@@ -1,0 +1,672 @@
+<!doctype html>
+<!--
+Program      : Urban Design Simulator
+Version      : V2.1
+Copyright    : Copyright (c) 2026 Yasuhiro Kaizu.  All rights reserved.
+Development  : Designed and developed with assistance from OpenAI ChatGPT.
+Note         : Standalone, offline HTML and JavaScript educational simulator.
+Scope        : Contemporary urban policy comparison; synthetic model.
+Validity     : Coefficients and outputs are hypothetical and not academically validated.
+               Do not use for actual urban policy planning or decision-making.
+-->
+<html lang="ja">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>Urban Design Simulator V2.1</title>
+<style>:root{color-scheme:dark;--bg:#020806;--panel:#07160e;--line:#28573a;--text:#e2f2e6;--green:#8affb0;--muted:#a0bda9;--warning:#f6bc83;--base:#72cdf4;--policy:#85ffab;--gap:8px}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font:13px/1.4 system-ui,sans-serif;display:flex;flex-direction:column}button,input,select{font:inherit}button,select,input[type=number]{color:var(--text);background:#0e2518;border:1px solid #427754;border-radius:4px;padding:6px 9px}button,select{cursor:pointer}button:hover,select:hover{background:#1d422b}button[aria-pressed=true],button.primary{color:#ecfff1;background:#1f6039;border-color:var(--green)}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--green);outline-offset:2px}button:disabled{opacity:.45;cursor:default}button.large{padding:8px 13px}h1,h2,h3,p{margin:0}h1{font-size:clamp(18px,2vw,27px);font-weight:650;letter-spacing:.07em;color:var(--green)}h1 small{font-size:.62em;color:var(--muted)}h2{font-size:16px;color:var(--green)}h3{font-size:13px;color:var(--muted)}.muted{color:var(--muted)}.caption{font-size:11px;color:var(--muted)}
+header{background:#06120c;padding:8px 12px;border-bottom:1px solid var(--line);display:grid;gap:7px;flex:none}.heading{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}.heading p{font-size:12px;color:var(--muted)}.toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.toolbar label{font-size:12px;color:var(--muted)}.toolbar .group{display:flex;align-items:center;gap:5px;flex-wrap:wrap}.separator{width:1px;height:24px;background:var(--line);margin:0 1px}.right{margin-left:auto}.policy-group button{padding:6px 10px}.timeline{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.timeline strong{min-width:100px;color:var(--green);font-variant-numeric:tabular-nums}.timeline input{flex:1;min-width:120px;accent-color:var(--green)}.timeline button{padding:4px 8px}.timeline .right{margin-left:auto}.view-buttons{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+main{flex:1;min-height:360px;display:flex;flex-direction:column;padding:7px 10px;gap:5px;overflow:hidden}.map-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;flex:1;min-height:260px}.map-grid.single{grid-template-columns:1fr}.map-card{min-width:0;min-height:0;background:#020a06;border:1px solid var(--line);border-radius:5px;display:flex;flex-direction:column;overflow:hidden;position:relative}.map-card.baseline{--accent:var(--base)}.map-card.policy{--accent:var(--policy)}.map-card header{padding:7px 10px;display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:8px;background:#0a1c12;min-height:42px;border-color:#21452e}.map-card h2{font-size:14px;color:var(--accent);white-space:normal}.map-card .pop{font-weight:700;color:var(--accent);font-size:clamp(15px,1.6vw,22px);white-space:nowrap;font-variant-numeric:tabular-nums}.canvas-frame{flex:1;min-height:0;position:relative}.canvas-frame canvas{position:absolute;inset:0;width:100%;height:100%;display:block}canvas{background:#020806}.map-key{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:5px 11px;padding:3px 5px;font-size:11px;color:var(--muted)}.key-item{white-space:nowrap;display:inline-flex;align-items:center;gap:4px}.key-item i{display:inline-block;width:11px;height:8px;border:1px solid currentColor}.key-item .line{height:2px;border:none;background:currentColor}.key-item .dashed{height:2px;border-top:2px dashed currentColor;width:14px}.key-caption{text-align:center;color:var(--muted);font-size:10px}
+.results{flex:none;background:#07150d;border-top:1px solid var(--line);padding:5px 10px 7px}.results-head{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px}.results-head h2{font-size:14px}.results-head .caption{font-size:11px}.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;text-align:right}th,td{padding:6px;border:1px solid #234a31;white-space:nowrap}th{font-weight:500;color:var(--muted);font-size:11px;background:#0b1d12}th:first-child,td:first-child{text-align:left}td{font-size:14px}tbody th{font-size:12px;color:var(--text)}.baseline-row td,.baseline-row th{color:var(--base)}.policy-row td,.policy-row th{color:var(--policy)}.delta-row td{font-size:12px;color:var(--muted)}.delta-row th{color:var(--muted)}.delta-row .pos{color:#a5e8be}.delta-row .neg{color:#f2bc92}.delta-row .neutral{color:#a0bda9}
+footer{flex:none;display:flex;justify-content:space-between;gap:3px 10px;align-items:center;flex-wrap:wrap;background:#06120c;border-top:1px solid var(--line);padding:5px 12px;font-size:11px;color:var(--muted)}footer .copyright{color:var(--green)}.model-disclaimer{color:var(--warning);font-size:12px;font-weight:600;line-height:1.4}footer .model-disclaimer{flex:1 0 100%}
+dialog{width:min(920px,96vw);max-height:92dvh;color:var(--text);background:#07150e;border:1px solid #489763;border-radius:8px;padding:0;overflow:auto;box-shadow:0 14px 60px #000c}dialog::backdrop{background:#000b}.dialog-head{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#09190f;z-index:1}.dialog-body{padding:14px 16px;display:grid;gap:10px}.dialog-foot{padding:10px 16px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;background:#09190f;position:sticky;bottom:0}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px}.field{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;border-bottom:1px solid var(--line);padding:4px 0}.field label{font-size:12px;flex:1}.field input{width:105px;max-width:45%;padding:5px 7px;text-align:right;flex:none}.error{color:var(--warning);min-height:1.2em}.all-results{width:min(1280px,97vw)}.all-results td{font-size:12px;padding:5px 6px}.all-results th{font-size:10px}.all-results tbody tr.selected{background:#18522e}.all-results tbody tr:hover{background:#102c1b}.all-results .scenario-choice{padding:3px 8px;min-width:30px}.flag-on{color:var(--green)}.flag-off{color:#688977}.chart-controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.chart-controls .key-item{padding:4px 8px;border:1px solid var(--line);border-radius:4px}.chart-box{height:clamp(200px,48vh,440px);position:relative;border:1px solid var(--line)}#trendChart{position:absolute;inset:0;display:block;width:100%;height:100%}.help h3{margin-top:8px;font-size:14px;color:var(--green)}.help p,.help li{line-height:1.6}.help ul,.help ol{margin:3px 0;padding-left:23px}.help section{display:grid;gap:4px}
+@media(min-width:1000px) and (min-height:680px){body{height:100dvh;overflow:hidden}main{min-height:0}.map-grid{min-height:0}}
+@media(max-width:1190px){header{padding:6px 8px;gap:5px}.toolbar .right{margin-left:0}.results{padding:5px 7px}th,td{padding:4px;font-size:11px}tbody th{font-size:11px}.map-card h2{font-size:13px}.heading p{font-size:11px}.separator{display:none}.map-card header{padding:5px 8px}.map-key{gap:3px 7px;font-size:10px}}
+@media(max-height:760px) and (min-width:1000px){header{padding:5px 10px;gap:4px}.toolbar button,.toolbar select{padding:4px 7px}.map-key{gap:3px 8px;padding:2px}.results{padding-top:3px;padding-bottom:5px}th,td{padding:3px 4px}.results-head{margin-bottom:2px}.map-card header{padding:4px 8px;min-height:34px}}
+@media(max-width:999px),(max-height:679px){main{min-height:510px}.map-grid{min-height:460px}.toolbar .right,.timeline .right{margin-left:0}.map-key{font-size:10px}.table-wrap{overflow-x:auto}.results table{min-width:740px}.all-results table{min-width:920px}}
+@media(max-width:650px){.heading p{display:none}header{padding:7px}.toolbar{gap:5px}.toolbar .group{gap:4px}.toolbar button,.toolbar select{padding:5px 7px}.map-grid{grid-template-columns:1fr;grid-auto-rows:minmax(280px,1fr)}.map-grid.single{grid-auto-rows:minmax(350px,1fr)}.map-card header{min-height:32px}.map-card .pop{font-size:17px}.map-grid{min-height:0}main{min-height:0;padding:5px}.map-key{gap:3px 8px}.form-grid{grid-template-columns:1fr}.dialog-body{padding:10px}.dialog-head,.dialog-foot{padding:9px}.timeline input{min-width:100px}footer{justify-content:center}.caption{font-size:10px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="heading"><h1>URBAN DESIGN SIMULATOR <small>V2.1</small></h1><p>現代都市の政策比較　｜　同じ初期都市から8案を比較</p></div>
+ <div class="toolbar">
+  <button id="openSettings">初期都市設定</button><span id="citySummary" class="muted"></span>
+  <span class="separator" aria-hidden="true"></span>
+  <label for="period">実験期間</label><select id="period"></select>
+  <span class="separator" aria-hidden="true"></span>
+  <div class="group policy-group" aria-label="比較する政策"><span class="caption">実施する政策</span><button id="policyRestriction" aria-pressed="true">自動車規制</button><button id="policyRenewal" aria-pressed="true">商店街再生</button><button id="policyTransit" aria-pressed="true">公共交通充実</button></div>
+  <div class="group right"><button id="openAll" class="primary">全8案の比較</button><button id="openChart">推移グラフ</button><button id="openHelp">使い方・モデル</button></div>
+ </div>
+ <div class="timeline">
+  <button id="firstYear" aria-label="初期状態へ戻る">初期状態</button><button id="previousYear" aria-label="1年戻る">−1年</button>
+  <button id="play" class="primary">再生</button><button id="nextYear" aria-label="1年進む">＋1年</button><button id="lastYear" aria-label="実験終了時点へ進む">最終年</button>
+  <strong id="yearLabel" aria-live="polite"></strong><input id="year" type="range" min="0" max="20" step="1" value="20" aria-label="比較する経過年">
+  <div class="view-buttons">
+   <label for="mapLayout" class="caption">表示</label><select id="mapLayout"><option value="both">2都市比較</option><option value="base">現状維持のみ</option><option value="policy">選択案のみ</option></select>
+   <button id="mapMode" aria-pressed="false">平面図</button><button id="mapZoom" aria-pressed="false">中心部拡大</button>
+  </div>
+ </div>
+</header>
+<main>
+ <section id="mapGrid" class="map-grid" aria-label="現状維持と選択案の地図比較">
+  <article id="baseCard" class="map-card baseline">
+   <header><h2>A　現状維持</h2><span class="pop" id="basePopulation"></span></header>
+   <div class="canvas-frame"><canvas id="baseMap" width="1000" height="550" aria-label="現状維持の都市の模式図"></canvas></div>
+  </article>
+  <article id="policyCard" class="map-card policy">
+   <header><h2 id="selectedTitle"></h2><span class="pop" id="policyPopulation"></span></header>
+   <div class="canvas-frame"><canvas id="policyMap" width="1000" height="550" aria-label="選択した政策の都市の模式図"></canvas></div>
+  </article>
+ </section>
+ <div id="mapLegend" class="map-key"></div>
+ <p class="key-caption">模式図：集計値を建物・空き区画・交通網に置き換えたもの。実在の都市地図ではありません。</p>
+</main>
+<section class="results" aria-label="政策比較結果">
+ <div class="results-head"><h2 id="resultTitle">比較結果</h2><p class="caption">人口・比率を除く数値は0～100の仮想指数。「差」は選択案 − 現状維持。</p></div>
+ <div class="table-wrap"><table id="comparisonTable"></table></div>
+</section>
+<footer><p class="model-disclaimer">注意：本アプリの係数・計算結果は学術的に実証されたものではありません。教育用の仮想モデルであり、現実の政策立案・施策評価・意思決定には使用できません。</p><span>教育・仮説検証用 / 完全ローカル動作</span><span class="copyright">Copyright (c) 2026 Yasuhiro Kaizu.  All rights reserved.</span></footer>
+<dialog id="settingsDialog" aria-labelledby="settingsTitle">
+ <div class="dialog-head"><h2 id="settingsTitle">初期都市設定</h2><button data-close="settingsDialog">閉じる</button></div>
+ <form id="settingsForm">
+  <div class="dialog-body">
+   <p class="muted">すべての実験を同じ初期条件から開始します。実在都市の実測値ではなく、仮想都市の状態を指定してください。</p>
+   <h3>都市の現在の状態と傾向</h3><div id="initialFields" class="form-grid"></div>
+   <h3>政策を有効にした場合の強度（0〜100）</h3><div id="policyFields" class="form-grid"></div>
+   <p class="caption">年間人口増減率と空洞化傾向は現状の外生的な変化として、すべての案に共通に作用します。政策強度0は政策なしと同じです。</p><p id="settingsError" class="error" role="alert"></p>
+  </div>
+  <div class="dialog-foot"><button id="resetDefaults" type="button">標準値に戻す</button><button class="primary" type="submit">設定を適用・全案再計算</button></div>
+ </form>
+</dialog>
+<dialog id="allDialog" class="all-results" aria-labelledby="allTitle">
+ <div class="dialog-head"><h2 id="allTitle">全8案の比較</h2><button data-close="allDialog">閉じる</button></div>
+ <div class="dialog-body">
+  <p class="muted" id="allYear"></p><p class="model-disclaimer">注意：本アプリの係数・計算結果は学術的に実証されたものではありません。教育用の仮想モデルであり、現実の政策立案・施策評価・意思決定には使用できません。</p><div class="table-wrap"><table id="allTable"></table></div>
+  <p class="caption">案のボタンを押すとその案がメイン画面に表示されます。○は政策を有効にした案。強度は初期都市設定で変更できます。</p>
+ </div>
+</dialog>
+<dialog id="chartDialog" aria-labelledby="chartTitle">
+ <div class="dialog-head"><h2 id="chartTitle">都市の推移</h2><button data-close="chartDialog">閉じる</button></div>
+ <div class="dialog-body">
+  <div class="chart-controls"><label for="chartMetric">指標</label><select id="chartMetric"></select><span class="key-item" style="color:var(--base)"><i class="line"></i>A 現状維持</span><span class="key-item" id="chartSelected" style="color:var(--policy)"></span></div>
+  <p class="model-disclaimer">注意：本アプリの係数・計算結果は学術的に実証されたものではありません。教育用の仮想モデルであり、現実の政策立案・施策評価・意思決定には使用できません。</p><div class="chart-box"><canvas id="trendChart" width="800" height="400" aria-label="現状維持と選択案の時系列グラフ"></canvas></div>
+  <p class="caption">人口以外の指数は0～100。比率は%表示。縦線はメイン画面で指定した比較年です。</p>
+ </div>
+</dialog>
+<dialog id="helpDialog" aria-labelledby="helpTitle">
+ <div class="dialog-head"><h2 id="helpTitle">操作方法・モデルの前提</h2><button data-close="helpDialog">閉じる</button></div>
+ <div class="dialog-body help">
+  <section><h3>基本操作</h3><ol><li>初期都市設定で人口や既存の都市の状態を設定します。初期値は人口50万人の仮想都市です。</li><li>自動車規制、商店街再生、公共交通充実のボタンを押して、比較したい政策だけを有効にします。現状維持は常に左に表示されます。</li><li>実験期間を指定し、年数スライダーや再生ボタンで変化を観察します。全8案の比較で政策の組み合わせを検討できます。</li><li>推移グラフで各指標の時間変化を比較します。表示を「選択案のみ」にすると大きな地図で観察できます。</li></ol></section>
+  <section><h3>このモデルで仮定した主な関係</h3><ul><li>自動車規制は公共交通・徒歩環境が弱いと来訪の困難さを増す一方、代替手段が充実すると歩行環境や中心商業を改善しやすくなります。</li><li>商店街・空き店舗の再生は商業活力や空洞化に作用しますが、整備と維持の負担が発生します。</li><li>公共交通充実は移動を改善し、自動車依存を低下させますが、運行・整備の財政負担を伴います。</li><li>財政余力の低下は政策の実効供給を弱めます。中心商業と空き区画は時間差を伴って互いに影響します。</li><li>人口は起点の年間増減傾向に生活アクセス、商業、維持管理等を加味して変動します。</li></ul></section>
+  <section><h3>指標の注意</h3><p>中心空洞化は空き店舗率そのものではなく、総合的な仮想指数です。自動車依存も実際の交通分担率ではありません。財政余力は仮想指数であり、事業費・税収・円金額ではありません。すべての係数は仮説を可視化するために手動で設定した試作値です。学術論文や統計データから推定した値ではなく、実在都市の実測データによる較正、効果の検証は行っていません。例えば、公共交通供給指数の上昇1ポイントが生活アクセスの目標値に0.43ポイントを加えると仮定しています。この0.43にも実証的根拠はありません。計算結果は仮定に条件付けられたもので、予測や政策効果の証明には使用できません。</p><p>施設配置、住民の移動経路、交通容量、時間帯別混雑、所得、地価、治安等は未モデル化です。地図は計算結果の可視化であり、地理的なシミュレーションではありません。</p></section>
+ </div>
+</dialog>
+<script>
+'use strict';
+
+// Modern urban policy experiment. All units other than population and the
+// demographic trend are synthetic indices: this is a comparative hypothesis model.
+// Numerical coefficients were manually chosen as illustrative assumptions and
+// have not been estimated from empirical data or academically validated.
+const INDEX=Object.freeze({min:0,max:100});
+const clamp=(value,min=INDEX.min,max=INDEX.max)=>Math.max(min,Math.min(max,value));
+const blend=(current,target,rate)=>current+(target-current)*rate;
+const copy=value=>JSON.parse(JSON.stringify(value));
+const fmt=value=>Math.round(value).toLocaleString('ja-JP');
+const round=value=>Math.round(value*10)/10;
+const fraction=value=>value/INDEX.max;
+const CONFIG_FIELDS=Object.freeze([
+ {key:'population',label:'初期人口（人）',value:500000,min:1000,max:3000000,step:1},
+ {key:'core',label:'中心部人口比率（%）',value:35,min:5,max:95,step:1},
+ {key:'commercial',label:'中心商業活力（指数）',value:45,min:0,max:100,step:1},
+ {key:'vacancy',label:'中心空洞化（指数）',value:35,min:0,max:100,step:1},
+ {key:'transit',label:'既存公共交通の供給（指数）',value:30,min:0,max:100,step:1},
+ {key:'car',label:'自動車依存（指数）',value:75,min:0,max:100,step:1},
+ {key:'access',label:'生活アクセス（指数）',value:55,min:0,max:100,step:1},
+ {key:'walk',label:'徒歩環境（指数）',value:35,min:0,max:100,step:1},
+ {key:'care',label:'都市の維持管理（指数）',value:65,min:0,max:100,step:1},
+ {key:'treasury',label:'財政余力（指数）',value:65,min:0,max:100,step:1},
+ {key:'growthTrend',label:'現状の年間人口増減率（%）',value:-.3,min:-3,max:3,step:.1},
+ {key:'vacancyTrend',label:'現状の空洞化傾向（年あたり指数）',value:.5,min:-2,max:2,step:.1}
+]);
+const POLICY_FIELDS=Object.freeze([
+ {key:'restriction',label:'中心部の自動車規制',value:100,min:0,max:100,step:5},
+ {key:'renewal',label:'商店街・空き店舗の再生',value:100,min:0,max:100,step:5},
+ {key:'transitBoost',label:'公共交通（トラム・オンデマンドバス）の充実',value:100,min:0,max:100,step:5}
+]);
+const SCENARIOS=Object.freeze([
+ {id:'A',name:'現状維持',flags:[false,false,false]},
+ {id:'B',name:'自動車規制',flags:[true,false,false]},
+ {id:'C',name:'商店街再生',flags:[false,true,false]},
+ {id:'D',name:'公共交通充実',flags:[false,false,true]},
+ {id:'E',name:'自動車規制＋商店街再生',flags:[true,true,false]},
+ {id:'F',name:'自動車規制＋公共交通充実',flags:[true,false,true]},
+ {id:'G',name:'商店街再生＋公共交通充実',flags:[false,true,true]},
+ {id:'H',name:'3施策すべて',flags:[true,true,true]}
+]);
+const PERIODS=Object.freeze([10,20,30,50]);
+const DEFAULT_PERIOD=20;
+const DEFAULT_SCENARIO='H';
+const BASE_SCENARIO='A';
+const DEFAULTS=Object.freeze(Object.fromEntries([...CONFIG_FIELDS,...POLICY_FIELDS].map(f=>[f.key,f.value])));
+const CORE_SHARE=Object.freeze({min:5,max:95});
+const MODEL=Object.freeze({
+ populationMin:1,populationMax:5000000,annualGrowthMin:-3,annualGrowthMax:3,percent:100,
+ speed:{restriction:.50,renewal:.28,transit:.23,walk:.25,access:.36,car:.25,commerce:.23,vacancy:.20,core:.12,care:.15},
+ finance:{minimumDelivery:.25,fullDeliveryAt:55,renewalCost:2.35,transitCost:3.1,restrictionCost:.7,transitionCost:1.25,popRevenue:.035,commercialRevenue:.09,accessRevenue:.025,careRevenue:.025,maxAnnualBalance:12},
+ mobility:{transitAlternative:.65,walkAlternative:.35,restrictionLoss:.36,trafficRelief:14,transitAccess:.43,walkAccess:.18,walkRestriction:23,walkRenewal:17,walkDisruption:4,carTransit:.60,carWalk:.25,carRestriction:12},
+ economy:{commerceAccess:.62,commerceWalk:.24,renewalCommerce:20,restrictionFootfall:9,commerceDecline:.48,commerceVacancy:.15,constructionLoss:7,vacancyCommerce:.58,vacancyRenewal:17,
+ coreDecay:.18,coreCommerce:.16,coreAccess:.18,coreRenewal:4,careFinance:.22,careVacancy:.20,careRenewal:11,
+ growthAccess:.018,growthCommerce:.012,growthCare:.006,growthScale:.006}
+});
+class ExperimentConfig{
+ #values;
+ constructor(values=DEFAULTS){
+  this.#values={};
+  for(const f of [...CONFIG_FIELDS,...POLICY_FIELDS]){
+   const value=values[f.key];
+   if(typeof value!=='number'||!Number.isFinite(value)||value<f.min||value>f.max)throw new RangeError(f.label+' は '+f.min+'～'+f.max+' の範囲で設定してください。');
+   if(f.key==='population'&&!Number.isInteger(value))throw new RangeError('人口は整数で設定してください。');
+   this.#values[f.key]=value;
+  }
+ }
+ get values(){return {...this.#values};}
+}
+class PolicyScenario{
+ #settings;#definition;
+ constructor(definition,config){
+  if(!SCENARIOS.includes(definition))throw new TypeError('Unknown scenario.');
+  this.#definition=definition;this.#settings=Object.fromEntries(POLICY_FIELDS.map((f,i)=>[f.key,definition.flags[i]?fraction(config.values[f.key]):0]));
+ }
+ get id(){return this.#definition.id;}get name(){return this.#definition.name;}get settings(){return {...this.#settings};}
+}
+class InitialCity{
+ static state(config){
+  const b=config.values;
+  return {year:0,population:b.population,core:b.core,commercial:b.commercial,vacancy:b.vacancy,transit:b.transit,car:b.car,access:b.access,walk:b.walk,care:b.care,treasury:b.treasury,restriction:0,renewal:0,growth:b.growthTrend,balance:0,peakCore:b.population*fraction(b.core)};
+ }
+}
+// Each annual rule is a small, pure operation. There are no random shocks,
+// so all scenarios share the identical initial city and exogenous trend.
+class MobilityRules{
+ static calculate(state,base,policy,delivery){
+  const m=MODEL.mobility,r=MODEL.speed;
+  const restriction=blend(state.restriction,policy.restriction,r.restriction);
+  const renewal=blend(state.renewal,policy.renewal*delivery,r.renewal);
+  const transit=blend(state.transit,base.transit+(INDEX.max-base.transit)*policy.transitBoost*delivery,r.transit);
+  const alternative=fraction(m.transitAlternative*transit+m.walkAlternative*state.walk);
+  const transition=Math.max(0,renewal-state.renewal);
+  const walk=clamp(blend(state.walk,clamp(base.walk+m.walkRestriction*restriction*alternative+m.walkRenewal*renewal-m.walkDisruption*transition),r.walk));
+  const lostAccess=restriction*base.car*(1-alternative)*m.restrictionLoss;
+  const access=clamp(blend(state.access,clamp(base.access+m.transitAccess*(transit-base.transit)+m.walkAccess*(walk-base.walk)+m.trafficRelief*restriction*alternative-lostAccess),r.access));
+  const car=clamp(blend(state.car,clamp(base.car-m.carTransit*(transit-base.transit)-m.carWalk*(walk-base.walk)-m.carRestriction*restriction*alternative),r.car));
+  return {restriction,renewal,transit,alternative,transition,walk,lostAccess,access,car};
+ }
+}
+class CenterRules{
+ static calculate(state,base,mobility){
+  const e=MODEL.economy,r=MODEL.speed;
+  // The same secular trend acts in every branch. It can also be zero or negative.
+  const secular=base.vacancyTrend*(state.year+1);
+  const {restriction,renewal,access,walk,alternative,transition}=mobility;
+  const commercialTarget=base.commercial-e.commerceDecline*secular+e.commerceAccess*(access-base.access)+e.commerceWalk*(walk-base.walk)+e.renewalCommerce*renewal+e.restrictionFootfall*restriction*alternative-e.commerceVacancy*(state.vacancy-base.vacancy)-e.constructionLoss*transition;
+  const commercial=clamp(blend(state.commercial,clamp(commercialTarget),r.commerce));
+  const vacancy=clamp(blend(state.vacancy,clamp(base.vacancy+secular-e.vacancyCommerce*(commercial-base.commercial)-e.vacancyRenewal*renewal),r.vacancy));
+  const core=clamp(blend(state.core,clamp(base.core-e.coreDecay*secular+e.coreCommerce*(commercial-base.commercial)+e.coreAccess*(access-base.access)+e.coreRenewal*renewal,CORE_SHARE.min,CORE_SHARE.max),r.core),CORE_SHARE.min,CORE_SHARE.max);
+  return {commercial,vacancy,core};
+ }
+}
+class FiscalRules{
+ static delivery(treasury){const f=MODEL.finance;return clamp(treasury/f.fullDeliveryAt,f.minimumDelivery,1);}
+ static calculate(state,base,policy,mobility,center){
+  const f=MODEL.finance;
+  const populationChange=(state.population/base.population-1)*MODEL.percent;
+  const revenue=f.popRevenue*populationChange+f.commercialRevenue*(center.commercial-base.commercial)+f.accessRevenue*(mobility.access-base.access)+f.careRevenue*(state.care-base.care);
+  const cost=f.renewalCost*mobility.renewal+f.transitCost*policy.transitBoost*this.delivery(state.treasury)+f.restrictionCost*mobility.restriction+f.transitionCost*mobility.transition;
+  const balance=clamp(revenue-cost,-f.maxAnnualBalance,f.maxAnnualBalance);
+  return {balance,treasury:clamp(state.treasury+balance)};
+ }
+}
+class PopulationRules{
+ static calculate(state,base,mobility,center,fiscal){
+  const e=MODEL.economy,r=MODEL.speed;
+  const care=clamp(blend(state.care,clamp(base.care+e.careFinance*(fiscal.treasury-base.treasury)+e.careVacancy*(base.vacancy-center.vacancy)+e.careRenewal*mobility.renewal),r.care));
+  // Growth is relative to the starting city's scale, rather than a fixed
+  // universal carrying capacity inherited from a settlement model.
+  const relativePopulation=(state.population/base.population-1)*MODEL.percent;
+  const growth=clamp(base.growthTrend+e.growthAccess*(mobility.access-base.access)+e.growthCommerce*(center.commercial-base.commercial)+e.growthCare*(care-base.care)-e.growthScale*relativePopulation,MODEL.annualGrowthMin,MODEL.annualGrowthMax);
+  const population=clamp(state.population*(1+growth/MODEL.percent),MODEL.populationMin,MODEL.populationMax);
+  return {care,growth,population,peakCore:Math.max(state.peakCore,population*fraction(center.core))};
+ }
+}
+class ModernCityModel{
+ #base;#policy;#state;
+ constructor(config,scenario){this.#base=config.values;this.#policy=scenario.settings;this.#state=InitialCity.state(config);}
+ get state(){return {...this.#state};}
+ step(){
+  const s=this.#state,b=this.#base,p=this.#policy;
+  const mobility=MobilityRules.calculate(s,b,p,FiscalRules.delivery(s.treasury));
+  const center=CenterRules.calculate(s,b,mobility);
+  const fiscal=FiscalRules.calculate(s,b,p,mobility,center);
+  const population=PopulationRules.calculate(s,b,mobility,center,fiscal);
+  this.#state={year:s.year+1,...mobility,...center,...fiscal,...population};
+  return this.state;
+ }
+}
+class ExperimentRunner{
+ #results;#config;#period;
+ constructor(config,period){
+  if(!PERIODS.includes(period))throw new RangeError('Invalid period.');
+  this.#config=config;this.#period=period;this.#results=new Map();
+  for(const def of SCENARIOS){
+   const scenario=new PolicyScenario(def,config),model=new ModernCityModel(config,scenario),history=[model.state];
+   for(let t=0;t<period;t++)history.push(model.step());
+   this.#results.set(scenario.id,history);
+  }
+ }
+ get period(){return this.#period;}get config(){return this.#config.values;}
+ state(id,year){if(!Number.isInteger(year)||year<0||year>this.#period||!this.#results.has(id))throw new RangeError('Invalid experiment reference.');return {...this.#results.get(id)[year]};}
+ series(id){if(!this.#results.has(id))throw new RangeError('Unknown scenario.');return this.#results.get(id).map(s=>({...s}));}
+}
+const METRICS=Object.freeze([
+ {key:'population',label:'総人口',unit:'人',format:fmt},
+ {key:'corePopulation',label:'中心部人口',unit:'人',format:fmt},
+ {key:'core',label:'中心人口比率',unit:'%',format:round},
+ {key:'commercial',label:'中心商業活力',unit:'',format:round},
+ {key:'vacancy',label:'中心空洞化',unit:'',format:round},
+ {key:'access',label:'生活アクセス',unit:'',format:round},
+ {key:'car',label:'自動車依存',unit:'',format:round},
+ {key:'transit',label:'公共交通供給',unit:'',format:round},
+ {key:'treasury',label:'財政余力',unit:'',format:round}
+]);
+const metricValue=(state,key)=>key==='corePopulation'?state.population*fraction(state.core):state[key];
+const displayValue=(state,metric)=>String(metric.format(metricValue(state,metric.key)))+metric.unit;
+
+const COLORS=Object.freeze({water:'#48a8cb',farm:'#386e48',forest:'#62a879',housing:'#73ef98',commercial:'#c5ffac',industry:'#91cdb9',vacant:'#d78d66',civic:'#f2e8a1',road:'#5c9c72',rail:'#56c6f2',tram:'#db9bff',bus:'#f7cf75',pedestrian:'#8affd1'});
+const LABELS=Object.freeze({water:'河川',farm:'農地',forest:'緑地',housing:'住宅',commercial:'商業',industry:'工業',vacant:'空き区画',civic:'公共・文化施設',pedestrian:'歩行者空間'});
+const MAP_STYLE=Object.freeze({
+ cols:32,rows:24,cx:16,cy:12,riverX:6,riverWave:1.1,riverFrequency:.32,riverBaseWidth:.8,riverWaterWidth:1.4,
+ minRadius:2.1,coreGrowth:7.4,outerGrowth:10,logMin:1.4,logRange:4.4,radialY:1.12,
+ seedX:127.1,seedY:311.7,seedSalt:74.7,seedFactor:43758.5453,forestThreshold:235,
+ coreOccupancy:.92,suburbanOccupancy:.83,suburbanThreshold:.04,suburbanSpread:1.6,commercialWeight:.47,civicWeight:.15,
+ footprint:.67,plotInset:.10,streetSpacing:3,streetDensity:1.7,ringThreshold:65,transportThreshold:10,walkThreshold:15,
+ mapTop:16,mapBottom:14,mapMargin:12,leftPanel:248,rightPanel:330,minWidthForPanels:660,
+ isoX:.82,isoY:.28,isoYMax:.56,isoZ:.79,planZ:0,background:'#020806',grid:'#113120',dim:'#225539',
+ roadFill:'#0b2014',riverFill:'#08202a',labelFill:'#04100c',font:'600 12px system-ui,sans-serif',
+ minBuildingHeight:.24,housingHeight:.33,commerceHeight:.58,commerceGrowth:1.65,industryHeight:.44,civicHeight:.55,
+ roofHeight:.23,plotLine:.8,groundLine:.85,buildingLine:1.05,routeLine:2.2,outlineLine:1.2,
+ detailThreshold:13,labelPadding:5,stationSize:.22,focusMinRadius:4.4,focusMargin:1.5,focusMaxRadius:12,viewModes:Object.freeze({iso:'iso',plan:'plan'})
+});
+class CitySchematic{
+ #s;#p;
+ constructor(state,policies){this.#s=state;this.#p=policies;}
+ #scale(pop){const m=MAP_STYLE;return clamp((Math.log10(Math.max(1,pop))-m.logMin)/m.logRange,0,1);}
+ get scale(){return this.#scale(this.#s.population);}
+ get coreRadius(){const m=MAP_STYLE;return m.minRadius+m.coreGrowth*this.#scale(this.#s.peakCore);}
+ get outerRadius(){const m=MAP_STYLE;return Math.max(this.coreRadius+1,m.minRadius+this.scale*(m.coreGrowth+m.outerGrowth*(1-this.#s.core)));}
+ get policies(){return this.#p;}
+ get state(){return this.#s;}
+ noise(x,y,salt=0){const m=MAP_STYLE;const v=Math.sin(x*m.seedX+y*m.seedY+salt*m.seedSalt)*m.seedFactor;return v-Math.floor(v);}
+ distance(x,y){const m=MAP_STYLE;return Math.hypot(x-m.cx,(y-m.cy)*m.radialY);}
+ river(y){const m=MAP_STYLE;return m.riverX+Math.sin(y*m.riverFrequency)*m.riverWave;}
+ get riverWidth(){return MAP_STYLE.riverBaseWidth+MAP_STYLE.riverWaterWidth*this.#p.water/100;}
+ isWater(x,y){return Math.abs(x-this.river(y))<this.riverWidth/2;}
+ isStreet(x,y){
+  const m=MAP_STYLE,d=this.distance(x+.5,y+.5);
+  const nearAxis=x===m.cx||y===m.cy;
+  const secondary=(x-m.cx)%m.streetSpacing===0||(y-m.cy)%m.streetSpacing===0;
+  return (nearAxis&&d<this.outerRadius+1)||(secondary&&d<this.outerRadius&&this.scale*m.streetDensity>1);
+ }
+ classify(x,y){
+  const m=MAP_STYLE,d=this.distance(x+.5,y+.5),n=this.noise(x,y),n2=this.noise(x,y,1),p=this.#p,s=this.#s;
+  if(this.isWater(x+.5,y+.5))return 'water';
+  if(this.isStreet(x,y))return 'street';
+  if(d<this.coreRadius&&n2<m.coreOccupancy){
+   if(n<s.vacancy/100)return 'vacant';
+   if(n2<s.commercial/100*m.commercialWeight)return 'commercial';
+   if(n2>m.coreOccupancy-m.civicWeight)return 'civic';
+   if(p.industry>0&&n>1-p.industry/100*.17&&d>this.coreRadius*.62)return 'industry';
+   return 'housing';
+  }
+  if(d<this.outerRadius&&s.core<1-m.suburbanThreshold&&n2<Math.min(m.suburbanOccupancy,(1-s.core)*m.suburbanSpread*this.scale)){
+   if(n<p.industry/100*.45)return 'industry';
+   if(n<p.industry/100*.45+p.mall/100*.35)return 'commercial';
+   return 'housing';
+  }
+  return n<p.nature/m.forestThreshold?'forest':'farm';
+ }
+ height(type,x,y){const m=MAP_STYLE,n=this.noise(x,y,2);switch(type){
+ case 'housing':return m.housingHeight+this.scale*.34+n*.18;
+ case 'commercial':return m.commerceHeight+m.commerceGrowth*this.scale*n;
+ case 'industry':return m.industryHeight+n*.15;
+ case 'civic':return m.civicHeight+this.scale*.30;
+ default:return m.minBuildingHeight;}}
+}
+// Projection maps a world coordinate to the available diagram area.
+class MapProjection{
+ #mode;#scale;#offsetX;#offsetY;#isoY;
+ constructor(width,height,mode,insets,focusRadius=null){
+  const m=MAP_STYLE;this.#mode=mode;
+  const availableWidth=Math.max(1,width-2*m.mapMargin-insets.left-insets.right),availableHeight=Math.max(1,height-m.mapTop-m.mapBottom);
+  this.#isoY=clamp(m.isoX*availableHeight/availableWidth,m.isoY,m.isoYMax);
+  const extent=focusRadius===null?{left:0,right:m.cols,top:0,bottom:m.rows}:{left:m.cx-focusRadius,right:m.cx+focusRadius,top:m.cy-focusRadius,bottom:m.cy+focusRadius};
+  const bounds=[this.#raw(extent.left,extent.top,0),this.#raw(extent.right,extent.top,0),this.#raw(extent.left,extent.bottom,0),this.#raw(extent.right,extent.bottom,0)];
+  const xs=bounds.map(p=>p[0]),ys=bounds.map(p=>p[1]);
+  const xMin=Math.min(...xs),xMax=Math.max(...xs),yMin=Math.min(...ys)-2.4,yMax=Math.max(...ys);
+  const left=m.mapMargin+insets.left,right=width-m.mapMargin-insets.right,top=m.mapTop,bottom=height-m.mapBottom;
+  this.#scale=Math.max(1,Math.min((right-left)/(xMax-xMin),(bottom-top)/(yMax-yMin)));
+  this.#offsetX=(left+right)/2-(xMin+xMax)/2*this.#scale;
+  this.#offsetY=(top+bottom)/2-(yMin+yMax)/2*this.#scale;
+ }
+ #raw(x,y,z){const m=MAP_STYLE;return this.#mode===m.viewModes.plan?[x,y-z*m.planZ]:[(x-y)*m.isoX,(x+y)*this.#isoY-z*m.isoZ];}
+ point(x,y,z=0){const [a,b]=this.#raw(x,y,z);return [this.#offsetX+a*this.#scale,this.#offsetY+b*this.#scale];}
+ get scale(){return this.#scale;}
+ get isPlan(){return this.#mode===MAP_STYLE.viewModes.plan;}
+}
+class WirePainter{
+ #ctx;#projection;
+ constructor(ctx,projection){this.#ctx=ctx;this.#projection=projection;}
+ get scale(){return this.#projection.scale;}
+ get isPlan(){return this.#projection.isPlan;}
+ path(points,color,width=MAP_STYLE.groundLine,{closed=false,fill=null,dash=[]}={}){
+  const c=this.#ctx;c.beginPath();points.forEach((point,index)=>{const [x,y]=this.#projection.point(...point);index?c.lineTo(x,y):c.moveTo(x,y);});if(closed)c.closePath();
+  if(fill){c.fillStyle=fill;c.fill();}
+  c.strokeStyle=color;c.lineWidth=width;c.setLineDash(dash);c.stroke();c.setLineDash([]);
+ }
+ rect(x,y,w,h,z,color,fill=null,width=MAP_STYLE.groundLine){this.path([[x,y,z],[x+w,y,z],[x+w,y+h,z],[x,y+h,z]],color,width,{closed:true,fill});}
+ box(x,y,w,d,h,color){
+  const m=MAP_STYLE;this.rect(x,y,w,d,0,color,'#061b10',m.buildingLine);
+  if(this.isPlan){this.rect(x+.08,y+.08,w-.16,d-.16,0,color,null,m.plotLine);return;}
+  this.path([[x+w,y,0],[x+w,y+d,0],[x+w,y+d,h],[x+w,y,h]],color,m.buildingLine,{closed:true,fill:'#0a2014'});
+  this.path([[x,y+d,0],[x+w,y+d,0],[x+w,y+d,h],[x,y+d,h]],color,m.buildingLine,{closed:true,fill:'#071a10'});
+  this.rect(x,y,w,d,h,color,'#0c2918',m.buildingLine);
+ }
+ label(text,point,color,{align='center',offsetX=0,offsetY=0,leader=false}={}){
+  const c=this.#ctx,m=MAP_STYLE,[px,py]=this.#projection.point(...point);const x=px+offsetX,y=py+offsetY;
+  if(leader){c.beginPath();c.moveTo(px,py);c.lineTo(x,y+8);c.strokeStyle=color;c.lineWidth=.9;c.stroke();}
+  c.font=m.font;c.textAlign=align;c.textBaseline='middle';c.lineJoin='round';c.lineWidth=4;c.strokeStyle=m.labelFill;c.strokeText(text,x,y);c.fillStyle=color;c.fillText(text,x,y);
+ }
+}
+// Geometry is drawn back-to-front; distinct roof and plot symbols remain readable in monochrome.
+class BuildingRenderer{
+ #painter;constructor(painter){this.#painter=painter;}
+ draw(type,x,y,scene){
+  const p=this.#painter,m=MAP_STYLE,i=m.plotInset,w=m.footprint,h=scene.height(type,x,y),c=COLORS[type];x+=i;y+=i;
+  if(type==='vacant'){p.rect(x,y,w,w,0,c,'#21140d');p.path([[x,y,0],[x+w,y+w,0]],c);p.path([[x+w,y,0],[x,y+w,0]],c);return;}
+  if(type==='forest'){this.#tree(x+w/2,y+w/2);return;}
+  if(type==='farm'||type==='water'||type==='street')return;
+  p.box(x,y,w,w,h,c);
+  if(type==='housing'){this.#roof(x,y,w,h,c);return;}
+  if(type==='industry'){this.#factory(x,y,w,h,c);return;}
+  if(type==='commercial'){this.#floors(x,y,w,h,c);return;}
+  if(type==='civic'){this.#civic(x,y,w,h,c);}
+ }
+ #roof(x,y,w,h,c){const p=this.#painter,m=MAP_STYLE;if(p.isPlan){p.path([[x+w/2,y,0],[x+w/2,y+w,0]],c);return;}
+ const ridge=h+m.roofHeight;p.path([[x,y,h],[x+w/2,y,ridge],[x+w,y,h]],c);p.path([[x,y+w,h],[x+w/2,y+w,ridge],[x+w,y+w,h]],c);p.path([[x+w/2,y,ridge],[x+w/2,y+w,ridge]],c);}
+ #floors(x,y,w,h,c){const p=this.#painter;if(p.isPlan){p.path([[x,y+w/2,0],[x+w,y+w/2,0]],c);return;}const levels=Math.min(5,Math.max(1,Math.round(h/.34)));for(let k=1;k<levels;k++){const z=h*k/levels;p.path([[x,y+w,z],[x+w,y+w,z],[x+w,y,z]],c,.65);}}
+ #factory(x,y,w,h,c){const p=this.#painter;if(p.isPlan){p.rect(x+w*.16,y+w*.15,w*.28,w*.28,0,c);return;}p.path([[x,y,h],[x+w*.35,y,h+.17],[x+w*.35,y+w,h+.17],[x,y+w,h]],c);p.box(x+w*.62,y+w*.12,w*.20,w*.20,h+.48,c);}
+ #civic(x,y,w,h,c){const p=this.#painter;if(p.isPlan){p.path([[x+w/2,y+.12,0],[x+w/2,y+w-.12,0]],c);p.path([[x+.12,y+w/2,0],[x+w-.12,y+w/2,0]],c);return;}p.box(x+w*.29,y+w*.29,w*.42,w*.42,h+.30,c);}
+ #tree(x,y){const p=this.#painter,c=COLORS.forest;if(p.scale<MAP_STYLE.detailThreshold)return;if(p.isPlan){p.path([[x-.18,y,0],[x,y-.18,0],[x+.18,y,0],[x,y+.18,0]],c,.85,{closed:true});return;}p.path([[x,y,.04],[x,y,.38]],c,.85);p.path([[x-.18,y,.18],[x,y,.64],[x+.18,y,.18],[x-.18,y,.18]],c,.85);}
+}
+class TransportRenderer{
+ #p;#scene;constructor(painter,scene){this.#p=painter;this.#scene=scene;}
+ #route(points,color,dash=[]){this.#p.path(points,'#020806',MAP_STYLE.routeLine+2.5);this.#p.path(points,color,MAP_STYLE.routeLine,{dash});}
+ #stop(x,y,color){const s=MAP_STYLE.stationSize;this.#p.rect(x-s/2,y-s/2,s,s,.05,color,'#07170e',1.4);}
+ draw(){const m=MAP_STYLE,{cx,cy,cols,rows}=m,p=this.#scene.policies,r=this.#scene.outerRadius;
+ const z=.02;
+ if(p.highway>15||p.roads>10){
+  if(p.pedestrian>m.walkThreshold){
+   const d=Math.max(.7,this.#scene.coreRadius*p.pedestrian/100);
+   this.#route([[0,cy+.5,z],[cx-d,cy+.5,z]],COLORS.road);this.#route([[cx+d,cy+.5,z],[cols,cy+.5,z]],COLORS.road);
+   this.#route([[cx+.5,0,z],[cx+.5,cy-d,z]],COLORS.road);this.#route([[cx+.5,cy+d,z],[cx+.5,rows,z]],COLORS.road);
+   this.#p.path([[cx-d,cy+.5,z],[cx+d,cy+.5,z]],COLORS.pedestrian,1.7,{dash:[3,3]});
+   this.#p.path([[cx+.5,cy-d,z],[cx+.5,cy+d,z]],COLORS.pedestrian,1.7,{dash:[3,3]});
+  }else{
+   this.#route([[0,cy+.5,z],[cols,cy+.5,z]],COLORS.road);this.#route([[cx+.5,0,z],[cx+.5,rows,z]],COLORS.road);
+  }
+ }
+ if(p.roads>m.ringThreshold){const a=Math.min(r,10),b=a*.72;this.#route([[cx-a,cy-b,z],[cx+a,cy-b,z],[cx+a,cy+b,z],[cx-a,cy+b,z],[cx-a,cy-b,z]],COLORS.road);}
+ if(p.pedestrian>m.walkThreshold){const d=Math.max(.7,this.#scene.coreRadius*p.pedestrian/100);this.#p.path([[cx-d,cy-d,z],[cx+d,cy-d,z],[cx+d,cy+d,z],[cx-d,cy+d,z]],COLORS.pedestrian,1.8,{closed:true,dash:[5,4]});}
+ if(p.rail>m.transportThreshold){const y=cy-3.5;this.#route([[0,y-2,z],[cx-4,y,z],[cx+4,y,z],[cols,y-2,z]],COLORS.rail);this.#stop(cx,y,COLORS.rail);}
+ if(p.tram>m.transportThreshold){const a=Math.min(r,14),y=cy+.25;this.#route([[cx-a,y,z],[cx+a,y,z]],COLORS.tram);for(const x of [cx-a,cx,cx+a])this.#stop(x,y,COLORS.tram);}
+ if(p.bus>m.transportThreshold){const a=Math.min(r,12);this.#route([[cx-a,cy+4,z],[cx-2,cy+4,z],[cx+2,cy-4,z],[cx+a,cy-4,z]],COLORS.bus,[5,5]);this.#stop(cx,cy,COLORS.bus);}
+ }
+}
+class CityMap{
+ #canvas;#ctx;#mode=MAP_STYLE.viewModes.iso;#focused=false;
+ constructor(canvas){this.#canvas=canvas;this.#ctx=canvas.getContext('2d');}
+ setMode(mode){if(!Object.values(MAP_STYLE.viewModes).includes(mode))throw new Error('Invalid map view');this.#mode=mode;}
+ setFocused(value){this.#focused=Boolean(value);}
+ draw(state,policies,insets={left:0,right:0}){
+  const c=this.#ctx,m=MAP_STYLE,w=this.#canvas.width,h=this.#canvas.height;
+  c.clearRect(0,0,w,h);c.fillStyle=m.background;c.fillRect(0,0,w,h);
+  const scene=new CitySchematic(state,policies);
+  const focusRadius=this.#focused?clamp(scene.coreRadius+m.focusMargin,m.focusMinRadius,m.focusMaxRadius):null;
+  const p=new WirePainter(c,new MapProjection(w,h,this.#mode,insets,focusRadius));
+  this.#terrain(p,scene);
+  // Use the same deterministic order for every year and transport policy.
+  const buildings=new BuildingRenderer(p);
+  for(let diagonal=0;diagonal<m.cols+m.rows-1;diagonal++){
+   for(let x=Math.max(0,diagonal-m.rows+1);x<=Math.min(m.cols-1,diagonal);x++){
+    const y=diagonal-x;buildings.draw(scene.classify(x,y),x,y,scene);
+   }
+  }
+  new TransportRenderer(p,scene).draw();
+  this.#labels(p,scene);
+ }
+ #terrain(p,scene){
+  const m=MAP_STYLE;p.rect(0,0,m.cols,m.rows,0,m.dim,'#04100a',m.outlineLine);
+  for(let x=0;x<m.cols;x++){for(let y=0;y<m.rows;y++){
+   const type=scene.classify(x,y);
+   if(type==='water')continue;
+   if(type==='street'){p.rect(x,y,1,1,0,m.grid,m.roadFill);continue;}
+   p.rect(x,y,1,1,0,m.grid);
+   if(type==='farm'&&scene.noise(x,y,3)<.32&&p.scale>8){const z=.01;for(let i=1;i<4;i++){const d=i*.22;p.path([[x+.12,y+d,z],[x+.88,y+d,z]],COLORS.farm,.55);}}
+  }}
+  const banks=[[],[]];for(let y=0;y<=m.rows;y++){const x=scene.river(y),half=scene.riverWidth/2;banks[0].push([x-half,y,0]);banks[1].push([x+half,y,0]);}
+  p.path([...banks[0],...banks[1].reverse()],COLORS.water,1.5,{closed:true,fill:m.riverFill});
+  const flow=[];for(let y=0;y<=m.rows;y++)flow.push([scene.river(y),y,0]);p.path(flow,COLORS.water,.65,{dash:[3,6]});
+ }
+ #labels(p,scene){
+  const m=MAP_STYLE,s=scene.state,policies=scene.policies;
+  p.label('中心市街地',[m.cx,m.cy,Math.min(2.8,scene.scale*2+.5)],COLORS.housing,{offsetY:p.scale>20?-42:-23,leader:true});
+  if(p.scale>12)p.label('河川',[scene.river(4),4,0],COLORS.water);
+  if(p.scale>12)p.label('緑地',[m.cols-3,3,0],COLORS.forest);
+  if(s.core<.58&&scene.scale>.2&&p.scale>17)p.label('郊外住宅・商業',[m.cx+Math.min(scene.outerRadius*.8,11),m.cy+2,.6],COLORS.housing,{offsetY:8});
+  if(s.vacancy>35)p.label('中心部の空洞化',[m.cx-2,m.cy+3,.2],COLORS.vacant,{offsetY:25,leader:true});
+  if(policies.rail>m.transportThreshold&&p.scale>17)p.label('鉄道・駅',[m.cx,m.cy-3.5,.1],COLORS.rail,{offsetX:52,offsetY:9,leader:true});
+  if(policies.pedestrian>m.walkThreshold)p.label('歩行者優先区域',[m.cx,m.cy+Math.max(.7,scene.coreRadius*policies.pedestrian/100),0],COLORS.pedestrian,{offsetY:18,leader:true});
+ }
+}
+
+// UI components depend on the read-only experiment results; model rules are
+// never modified by a view or by drawing a map.
+const VIEW=Object.freeze({playInterval:420,graphPadding:{left:78,right:25,top:24,bottom:40},graphTicks:4,chartCursor:'#8d9d91',baseColor:'#72cdf4',policyColor:'#85ffab',mapNature:45,mapWater:55,mapIndustry:55,existingRailFactor:1.3,existingBusFactor:.26,newBusFactor:1.3,newTramFactor:1.6});
+class Elements{
+ static get(id){const element=document.getElementById(id);if(!element)throw new Error('Missing UI element: '+id);return element;}
+ static create(tag,text='',className=''){const el=document.createElement(tag);if(text!=='')el.textContent=text;if(className)el.className=className;return el;}
+ static option(value,label){const el=this.create('option',label);el.value=String(value);return el;}
+ static pressed(button,value){button.setAttribute('aria-pressed',String(value));}
+}
+class ExperimentSession{
+ #config;#runner;#scenario=DEFAULT_SCENARIO;#year;
+ constructor(config=new ExperimentConfig(),period=DEFAULT_PERIOD){this.#config=config;this.#runner=new ExperimentRunner(config,period);this.#year=period;}
+ get config(){return this.#config.values;}get year(){return this.#year;}get period(){return this.#runner.period;}
+ get scenario(){return SCENARIOS.find(d=>d.id===this.#scenario);}
+ state(id=this.#scenario,year=this.#year){return this.#runner.state(id,year);}
+ series(id){return this.#runner.series(id);}
+ select(id){if(!SCENARIOS.some(s=>s.id===id))throw new RangeError('Unknown scenario.');this.#scenario=id;}
+ toggle(index){if(!Number.isInteger(index)||index<0||index>=POLICY_FIELDS.length)throw new RangeError('Invalid policy.');const flags=this.scenario.flags.map((v,i)=>i===index?!v:v);this.select(SCENARIOS.find(s=>s.flags.every((v,i)=>v===flags[i])).id);}
+ go(year){if(!Number.isFinite(year))throw new RangeError('Invalid year.');this.#year=clamp(Math.trunc(year),0,this.period);}
+ reset(config,period=this.period){const runner=new ExperimentRunner(config,period);this.#config=config;this.#runner=runner;this.#year=period;}
+ changePeriod(period){this.reset(this.#config,period);}
+}
+// The old wireframe renderer is retained. This adapter turns modern indices
+// into a schematic built environment without feeding visual choices into the model.
+class ModernMapAdapter{
+ static state(s){return {...s,core:fraction(s.core)};}
+ static policies(s,base){
+  const extra=Math.max(0,s.transit-base.transit);
+  return {water:VIEW.mapWater,nature:VIEW.mapNature,industry:VIEW.mapIndustry,mall:INDEX.max-s.core,highway:INDEX.max,roads:clamp(base.car),pedestrian:INDEX.max*s.restriction,rail:clamp(base.transit*VIEW.existingRailFactor),tram:clamp(extra*VIEW.newTramFactor),bus:clamp(base.transit*VIEW.existingBusFactor+extra*VIEW.newBusFactor)};
+ }
+}
+class MapComparisonView{
+ #grid;#cards;#maps;#canvases;#mode=MAP_STYLE.viewModes.iso;#focus=false;
+ constructor(){
+  this.#grid=Elements.get('mapGrid');this.#cards=[Elements.get('baseCard'),Elements.get('policyCard')];this.#canvases=[Elements.get('baseMap'),Elements.get('policyMap')];this.#maps=this.#canvases.map(c=>new CityMap(c));
+  this.#buildLegend();
+ }
+ #buildLegend(){
+  const entries=[['住宅',COLORS.housing,''],['商業',COLORS.commercial,''],['工業',COLORS.industry,''],['公共施設',COLORS.civic,''],['空き区画',COLORS.vacant,''],['道路',COLORS.road,'line'],['鉄道',COLORS.rail,'line'],['トラム',COLORS.tram,'line'],['オンデマンドバス',COLORS.bus,'dashed'],['歩行者優先区域',COLORS.pedestrian,'dashed']];
+  const container=Elements.get('mapLegend');for(const [name,color,kind] of entries){const item=Elements.create('span','','key-item');const icon=Elements.create('i','',kind);icon.style.color=color;item.append(icon,document.createTextNode(name));container.append(item);}
+ }
+ layout(mode){
+  if(!['both','base','policy'].includes(mode))throw new RangeError('Invalid map layout.');
+  this.#cards[0].hidden=mode==='policy';this.#cards[1].hidden=mode==='base';
+  this.#grid.classList.toggle('single',mode!=='both');
+ }
+ toggleMode(){this.#mode=this.#mode===MAP_STYLE.viewModes.iso?MAP_STYLE.viewModes.plan:MAP_STYLE.viewModes.iso;this.#maps.forEach(map=>map.setMode(this.#mode));return this.#mode===MAP_STYLE.viewModes.plan;}
+ toggleFocus(){this.#focus=!this.#focus;this.#maps.forEach(map=>map.setFocused(this.#focus));return this.#focus;}
+ render(session){
+  const base=session.state(BASE_SCENARIO),policy=session.state(),states=[base,policy];const config=session.config;
+  Elements.get('basePopulation').textContent=fmt(base.population)+' 人';Elements.get('policyPopulation').textContent=fmt(policy.population)+' 人';Elements.get('selectedTitle').textContent=session.scenario.id+'　'+session.scenario.name;
+  this.#maps.forEach((map,i)=>{
+   if(this.#cards[i].hidden)return;
+   const canvas=this.#canvases[i],frame=canvas.parentElement;
+   if(frame.clientWidth<=0||frame.clientHeight<=0)return;
+   if(canvas.width!==frame.clientWidth)canvas.width=frame.clientWidth;
+   if(canvas.height!==frame.clientHeight)canvas.height=frame.clientHeight;
+   map.draw(ModernMapAdapter.state(states[i]),ModernMapAdapter.policies(states[i],config));
+  });
+ }
+}
+class TableBuilder{
+ #table;#body;
+ constructor(table,headers){this.#table=table;table.replaceChildren();const head=table.createTHead().insertRow();for(const label of headers){const th=Elements.create('th',label);th.scope='col';head.append(th);}this.#body=table.createTBody();}
+ row(values,className=''){
+  const row=this.#body.insertRow();row.className=className;
+  values.forEach((value,i)=>{
+   if(i===0){const th=Elements.create('th');th.scope='row';if(typeof value==='string')th.textContent=value;else th.append(value);row.append(th);}
+   else{const cell=row.insertCell();if(typeof value==='string')cell.textContent=value;else cell.append(value);}
+  });
+  return row;
+ }
+}
+class ComparisonView{
+ #table;#allTable;#onSelected;
+ constructor(onSelected){this.#table=Elements.get('comparisonTable');this.#allTable=Elements.get('allTable');this.#onSelected=onSelected;}
+ render(session){
+  const base=session.state(BASE_SCENARIO),selected=session.state();
+  const table=new TableBuilder(this.#table,['比較案',...METRICS.map(m=>m.label)]);
+  table.row(['A 現状維持',...METRICS.map(m=>displayValue(base,m))],'baseline-row');
+  table.row([session.scenario.id+' 選択案',...METRICS.map(m=>displayValue(selected,m))],'policy-row');
+  table.row(['差',...METRICS.map(m=>{const diff=metricValue(selected,m.key)-metricValue(base,m.key);const numeric=m.format(diff);const positive=Number(String(numeric).replaceAll(',',''))>0;return (positive?'+':'')+String(numeric)+m.unit;})],'delta-row');
+  Elements.get('resultTitle').textContent=session.year+'年後の比較結果';
+ }
+ renderAll(session){
+  Elements.get('allYear').textContent='経過 '+session.year+'年 ／ 共通初期人口 '+fmt(session.config.population)+'人';
+  const table=new TableBuilder(this.#allTable,['案','車規制','商店街','公共交通',...METRICS.map(m=>m.label)]);
+  for(const scenario of SCENARIOS){
+   const st=session.state(scenario.id);const btn=Elements.create('button',scenario.id+' '+scenario.name,'scenario-choice');btn.type='button';Elements.pressed(btn,session.scenario.id===scenario.id);btn.addEventListener('click',()=>this.#onSelected(scenario.id));
+   const flags=scenario.flags.map(flag=>Elements.create('span',flag?'○':'—',flag?'flag-on':'flag-off'));
+   table.row([btn,...flags,...METRICS.map(m=>displayValue(st,m))],scenario.id===session.scenario.id?'selected':'');
+  }
+ }
+}
+class TrendChart{
+ #canvas;#ctx;#metricSelect;
+ constructor(){this.#canvas=Elements.get('trendChart');this.#ctx=this.#canvas.getContext('2d');this.#metricSelect=Elements.get('chartMetric');METRICS.forEach(m=>this.#metricSelect.append(Elements.option(m.key,m.label)));}
+ render(session){
+  Elements.get('chartSelected').textContent=session.scenario.id+' '+session.scenario.name;
+  const frame=this.#canvas.parentElement,w=frame.clientWidth,h=frame.clientHeight;if(w<=0||h<=0)return;
+  this.#canvas.width=w;this.#canvas.height=h;const c=this.#ctx,p=VIEW.graphPadding,L=p.left,R=w-p.right,T=p.top,B=h-p.bottom;
+  const key=this.#metricSelect.value,metric=METRICS.find(m=>m.key===key)||METRICS[0];
+  const data=[session.series(BASE_SCENARIO),session.series(session.scenario.id)];
+  const values=data.flat().map(s=>metricValue(s,metric.key));const isPop=['population','corePopulation'].includes(metric.key);
+  const max=isPop?Math.max(1,Math.ceil(Math.max(...values)/1000)*1000):INDEX.max;
+  const min=0;const x=year=>L+(R-L)*year/session.period;const y=value=>B-(B-T)*(value-min)/(max-min);
+  c.clearRect(0,0,w,h);c.font='12px system-ui';c.textBaseline='middle';c.fillStyle='#acc8b5';c.strokeStyle='#294c34';c.lineWidth=1;
+  for(let i=0;i<=VIEW.graphTicks;i++){const val=min+(max-min)*i/VIEW.graphTicks,py=y(val);c.beginPath();c.moveTo(L,py);c.lineTo(R,py);c.stroke();c.textAlign='right';c.fillText(isPop?fmt(val):String(round(val)),L-7,py);}
+  for(let i=0;i<=VIEW.graphTicks;i++){const year=Math.round(session.period*i/VIEW.graphTicks),px=x(year);c.textAlign='center';c.fillText(year+'年',px,B+17);}
+  [VIEW.baseColor,VIEW.policyColor].forEach((color,i)=>{c.strokeStyle=color;c.lineWidth=2.5;c.setLineDash(i===0?[5,3]:[]);c.beginPath();data[i].forEach((s,j)=>{const px=x(s.year),py=y(metricValue(s,metric.key));j?c.lineTo(px,py):c.moveTo(px,py);});c.stroke();});
+  c.setLineDash([3,4]);c.strokeStyle=VIEW.chartCursor;c.lineWidth=1;c.beginPath();c.moveTo(x(session.year),T);c.lineTo(x(session.year),B);c.stroke();c.setLineDash([]);
+  [VIEW.baseColor,VIEW.policyColor].forEach((color,i)=>{const s=data[i][session.year],px=x(s.year),py=y(metricValue(s,metric.key));c.fillStyle=color;c.beginPath();c.arc(px,py,4,0,Math.PI*2);c.fill();});
+ }
+}
+class SettingsView{
+ #form;#inputs=new Map();#onApply;#dialog;
+ constructor(onApply){
+  this.#onApply=onApply;this.#form=Elements.get('settingsForm');this.#dialog=Elements.get('settingsDialog');this.#build(Elements.get('initialFields'),CONFIG_FIELDS);this.#build(Elements.get('policyFields'),POLICY_FIELDS);
+  Elements.get('resetDefaults').addEventListener('click',()=>this.#fill(DEFAULTS));
+  this.#form.addEventListener('submit',event=>{event.preventDefault();this.#submit();});
+ }
+ #build(container,fields){
+  for(const field of fields){const box=Elements.create('div','','field'),label=Elements.create('label',field.label),input=Elements.create('input');const id='setting-'+field.key;label.htmlFor=id;
+   Object.assign(input,{id,type:'number',min:String(field.min),max:String(field.max),step:String(field.step),required:true,value:String(field.value)});
+   box.append(label,input);container.append(box);this.#inputs.set(field.key,input);
+  }
+ }
+ #fill(values){for(const [key,input] of this.#inputs)input.value=String(values[key]);Elements.get('settingsError').textContent='';}
+ open(values){this.#fill(values);this.#dialog.showModal();}
+ #submit(){
+  try{const obj=Object.fromEntries(Array.from(this.#inputs,([k,v])=>[k,v.value.trim()===''?NaN:Number(v.value)]));const config=new ExperimentConfig(obj);
+   this.#onApply(config);this.#dialog.close();
+  }catch(error){Elements.get('settingsError').textContent=error.message;console.error(error);}
+ }
+}
+class Playback{
+ #timer=null;#onTick;#button;
+ constructor(onTick){this.#button=Elements.get('play');this.#onTick=onTick;}
+ get running(){return this.#timer!==null;}
+ start(){if(this.running)return;this.#timer=setInterval(()=>this.#onTick(),VIEW.playInterval);this.#button.textContent='停止';}
+ stop(){if(this.running)clearInterval(this.#timer);this.#timer=null;this.#button.textContent='再生';}
+}
+class ModernSimulatorApp{
+ #session;#map;#comparison;#chart;#settings;#playback;#policyButtons;#renderQueued=false;#resizeObserver;
+ constructor(){
+  this.#session=new ExperimentSession();this.#map=new MapComparisonView();this.#comparison=new ComparisonView(id=>{this.#session.select(id);Elements.get('allDialog').close();this.render();});
+  this.#chart=new TrendChart();this.#playback=new Playback(()=>this.#tick());this.#settings=new SettingsView(config=>{this.#session.reset(config);this.render();});
+  this.#policyButtons=['policyRestriction','policyRenewal','policyTransit'].map(Elements.get);
+  this.#initialize();this.#bind();this.render();this.#queueRender();
+ }
+ #initialize(){const period=Elements.get('period');for(const value of PERIODS)period.append(Elements.option(value,value+'年'));period.value=String(this.#session.period);}
+ #bind(){
+  const click=(id,fn)=>Elements.get(id).addEventListener('click',fn);
+  this.#policyButtons.forEach((button,i)=>button.addEventListener('click',()=>{this.#session.toggle(i);this.render();}));
+  Elements.get('period').addEventListener('change',()=>{this.#playback.stop();this.#session.changePeriod(Number(Elements.get('period').value));this.render();});
+  Elements.get('year').addEventListener('input',()=>this.#go(Number(Elements.get('year').value)));
+  click('firstYear',()=>this.#go(0));click('previousYear',()=>this.#go(this.#session.year-1));click('nextYear',()=>this.#go(this.#session.year+1));click('lastYear',()=>this.#go(this.#session.period));
+  click('play',()=>{if(this.#playback.running){this.#playback.stop();return;}if(this.#session.year>=this.#session.period){this.#session.go(0);this.render();}this.#playback.start();});
+  Elements.get('mapLayout').addEventListener('change',()=>{this.#map.layout(Elements.get('mapLayout').value);this.render();this.#queueRender();});
+  click('mapMode',()=>{const plan=this.#map.toggleMode(),button=Elements.get('mapMode');Elements.pressed(button,plan);button.textContent=plan?'鳥瞰図':'平面図';this.render();});
+  click('mapZoom',()=>{const focused=this.#map.toggleFocus(),button=Elements.get('mapZoom');Elements.pressed(button,focused);button.textContent=focused?'全体表示':'中心部拡大';this.render();});
+  click('openSettings',()=>{this.#playback.stop();this.#settings.open(this.#session.config);});
+  click('openAll',()=>{this.#playback.stop();this.#comparison.renderAll(this.#session);Elements.get('allDialog').showModal();});
+  click('openChart',()=>{this.#playback.stop();Elements.get('chartDialog').showModal();this.#chart.render(this.#session);this.#queueRender();});
+  click('openHelp',()=>{this.#playback.stop();Elements.get('helpDialog').showModal();});
+  Elements.get('chartMetric').addEventListener('change',()=>this.#chart.render(this.#session));
+  for(const button of document.querySelectorAll('[data-close]'))button.addEventListener('click',()=>Elements.get(button.dataset.close).close());
+  window.addEventListener('resize',()=>this.#queueRender());
+  window.addEventListener('pagehide',()=>{this.#playback.stop();if(this.#resizeObserver)this.#resizeObserver.disconnect();});
+  if(typeof ResizeObserver!=='undefined'){this.#resizeObserver=new ResizeObserver(()=>this.#queueRender());this.#resizeObserver.observe(Elements.get('mapGrid'));}
+ }
+ #go(year){this.#playback.stop();this.#session.go(year);this.render();}
+ #tick(){this.#session.go(this.#session.year+1);this.render();if(this.#session.year>=this.#session.period)this.#playback.stop();}
+ #queueRender(){if(this.#renderQueued)return;this.#renderQueued=true;requestAnimationFrame(()=>{this.#renderQueued=false;this.#map.render(this.#session);if(Elements.get('chartDialog').open)this.#chart.render(this.#session);});}
+ render(){
+  const s=this.#session;Elements.get('citySummary').textContent='初期人口 '+fmt(s.config.population)+'人';
+  Elements.get('yearLabel').textContent=s.year+' / '+s.period+' 年';
+  const slider=Elements.get('year');slider.max=String(s.period);slider.value=String(s.year);Elements.get('previousYear').disabled=s.year===0;Elements.get('nextYear').disabled=s.year===s.period;
+  this.#policyButtons.forEach((button,i)=>Elements.pressed(button,s.scenario.flags[i]));
+  this.#map.render(s);this.#comparison.render(s);
+  if(Elements.get('chartDialog').open)this.#chart.render(s);if(Elements.get('allDialog').open)this.#comparison.renderAll(s);
+ }
+}
+if(typeof document!=='undefined')new ModernSimulatorApp();
+
+</script>
+</body>
+</html>
