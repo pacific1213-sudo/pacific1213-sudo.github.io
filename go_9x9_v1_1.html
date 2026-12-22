@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>囲碁 9路盤 — V1.1</title>
+<style>
+:root {
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #25302b; background: #f4f1ea; font-size: 16px;
+  --ink: #25302b; --muted: #68736c; --line: #dddcd3;
+  --green: #285849; --green-light: #e6eee8; --paper: #fffefa;
+  --board: #e3ba80; --grid: #71502e; --board-size: 9;
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 280px; }
+button, select { font: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; opacity: .48; }
+button:focus-visible, select:focus-visible, summary:focus-visible { outline: 3px solid #38846a; outline-offset: 3px; }
+.shell { max-width: 1160px; margin: 0 auto; padding: 24px clamp(12px, 3vw, 34px) 14px; }
+header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 22px; }
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand-mark { width: 42px; height: 42px; border-radius: 12px; background: #295548; position: relative; flex: none; }
+.brand-mark::before, .brand-mark::after { content: ""; position: absolute; width: 17px; height: 17px; border-radius: 50%; }
+.brand-mark::before { background: #121b18; border: 1px solid #b0c5b8; left: 7px; top: 7px; }
+.brand-mark::after { background: #f8f6ec; border: 1px solid #dfe3d8; right: 7px; bottom: 7px; }
+h1 { font-size: clamp(21px, 4vw, 29px); line-height: 1.2; letter-spacing: .02em; margin: 0; }
+.subtitle { color: var(--muted); font-size: .79rem; margin-top: 4px; }
+.version { color: var(--muted); font-size: .78rem; white-space: nowrap; }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(268px, 318px); gap: 24px; align-items: start; }
+.play-area { min-width: 0; }
+.board-card { border: 1px solid #cfab77; background: #d6a96f; border-radius: 14px; padding: clamp(7px, 2vw, 13px); box-shadow: 0 10px 30px #5f472919, inset 0 1px 0 #f5dbad; width: min(100%, 660px); margin: auto; }
+.board-frame { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); grid-template-rows: repeat(11, minmax(0, 1fr)); aspect-ratio: 1; background: linear-gradient(125deg, #ebc78f, #dcb078 68%, #d8a56c); border-radius: 7px; box-shadow: inset 0 0 0 1px #b98147; }
+.coordinate { display: grid; place-items: center; font-size: clamp(10px, 1.7vw, 14px); font-weight: 650; color: #654321; user-select: none; }
+.intersection { border: 0; background: transparent; padding: 0; border-radius: 0; position: relative; display: grid; place-items: center; min-width: 0; min-height: 0; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.intersection:disabled { opacity: 1; }
+.intersection::before, .intersection::after { content: ""; position: absolute; background: var(--grid); pointer-events: none; }
+.intersection::before { top: 50%; height: 1px; left: 0; right: 0; }
+.intersection::after { left: 50%; width: 1px; top: 0; bottom: 0; }
+.intersection.left::before { left: 50%; }
+.intersection.right::before { right: 50%; }
+.intersection.top::after { top: 50%; }
+.intersection.bottom::after { bottom: 50%; }
+.star { position: absolute; width: 10%; aspect-ratio: 1; border-radius: 50%; background: var(--grid); z-index: 1; pointer-events: none; }
+.stone { width: 88%; aspect-ratio: 1; border-radius: 50%; display: block; position: relative; z-index: 2; pointer-events: none; visibility: hidden; border: 1px solid transparent; }
+.black .stone, .stone-icon.black { background: radial-gradient(circle at 33% 27%, #545a5b 0%, #282c2e 36%, #101416 74%); border: 1px solid #101716; box-shadow: 1px 3px 4px #563c2b70, inset 0 1px 1px #ffffff3c; visibility: visible; }
+.white .stone, .stone-icon.white { background: radial-gradient(circle at 33% 27%, #fff, #f9f9f3 42%, #dce0dc 90%); border: 1px solid #a6a8a0; box-shadow: 1px 3px 4px #563c2b60, inset 0 -1px 3px #bcc4be66; visibility: visible; }
+.last .stone::after { content: ""; position: absolute; width: 27%; aspect-ratio: 1; border: 2px solid #f9e2a5; border-radius: 50%; top: 50%; left: 50%; transform: translate(-50%, -50%); }
+.last.white .stone::after { border-color: #36624d; }
+.board-frame.human-black .intersection.empty:not(:disabled):hover .stone, .board-frame.human-white .intersection.empty:not(:disabled):hover .stone { visibility: visible; opacity: .28; }
+.board-frame.human-black .intersection.empty:not(:disabled):hover .stone { background: #1a2221; }
+.board-frame.human-white .intersection.empty:not(:disabled):hover .stone { background: #fff; }
+/* Learning markers are layered above the board and do not intercept clicks. */
+.liberty-marker, .atari-marker, .move-marker {
+  position: absolute; z-index: 3; pointer-events: none; visibility: hidden;
+}
+.liberty-marker {
+  width: 74%; aspect-ratio: 1; border: 2px solid #15763d; border-radius: 50%;
+  background: #e2f8de38;
+}
+.atari-marker {
+  width: 98%; aspect-ratio: 1; border: clamp(2px, .32vw, 4px) solid #c9222d;
+  border-radius: 50%; box-shadow: 0 0 0 1px #fff8e3;
+}
+.hint-liberty .liberty-marker, .hint-atari .atari-marker { visibility: visible; }
+.move-marker {
+  z-index: 4; width: 62%; max-width: 32px; aspect-ratio: 1;
+  border: 1px solid #fff9e6; border-radius: 50%; display: grid; place-items: center;
+  font-weight: 800; font-size: clamp(10px, 1.5vw, 15px); line-height: 1;
+}
+.hint-capture .move-marker { visibility: visible; background: #1559ad; color: #fff; }
+.hint-forbidden .move-marker {
+  visibility: visible; background: #fff5e5; border-color: #b3202b; color: #b3202b;
+  font-size: clamp(15px, 2.3vw, 24px);
+}
+.liberty-marker, .move-marker { box-shadow: 0 1px 3px #412c2450; }
+.intersection:focus-visible { z-index: 5; outline: 2px dashed #28614a; outline-offset: -3px; }
+.below-board { width: min(100%, 660px); margin: 12px auto 0; color: var(--muted); font-size: .78rem; display: flex; justify-content: space-between; gap: 10px; align-items: start; }
+.aid-panel {
+  width: min(100%, 660px); margin: 12px auto 0; padding: 11px 13px;
+  background: var(--paper); border: 1px solid var(--line); border-radius: 10px;
+}
+.aid-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.aid-head h2 { font-size: .91rem; margin: 0; }
+.aid-master { display: flex; align-items: center; gap: 6px; font-size: .8rem; font-weight: 650; cursor: pointer; min-height: 30px; }
+.aid-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 10px; margin-top: 8px; }
+.aid-option { display: flex; align-items: center; gap: 7px; font-size: .78rem; cursor: pointer; min-height: 30px; }
+.aid-master input, .aid-option input { flex: none; width: 17px; height: 17px; margin: 0; accent-color: var(--green); }
+.aid-option:has(input:disabled) { opacity: .45; cursor: default; }
+.aid-symbol { flex: none; display: inline-grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; font-weight: 800; line-height: 1; }
+.aid-symbol.liberty { border: 2px solid #15763d; background: #e2f8de; }
+.aid-symbol.atari { border: 3px solid #c9222d; background: #3a3a3a; }
+.aid-symbol.capture { background: #1559ad; color: white; font-size: 11px; }
+.aid-symbol.forbidden { background: #fff5e5; border: 1px solid #b3202b; color: #b3202b; font-size: 17px; }
+.aid-note { margin: 6px 0 0; font-size: .73rem; line-height: 1.5; color: var(--muted); }
+@media (max-width: 760px) { .aid-panel { width: min(100%, 580px); } }
+@media (min-width: 761px) and (max-height: 770px) { .aid-panel { width: min(100%, calc(100vh - 155px), 660px); } }
+.panel { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 17px; box-shadow: 0 3px 14px #29382e08; }
+.panel + .panel { margin-top: 12px; }
+.status { background: var(--green-light); color: var(--green); border-radius: 9px; padding: 13px; margin-bottom: 14px; }
+.status-head { display: flex; align-items: center; gap: 8px; font-size: .97rem; font-weight: 750; }
+.status-dot { width: 10px; height: 10px; border-radius: 50%; background: #3e8868; flex: none; }
+.status.thinking .status-dot { background: #d29145; animation: pulse 1.1s infinite alternate; }
+.status.finished .status-dot { background: #4d5c56; }
+@keyframes pulse { to { opacity: .35; } }
+@media(prefers-reduced-motion:reduce) { * { animation: none !important; } }
+.status-detail { margin: 5px 0 0 18px; color: #496c5c; font-size: .8rem; line-height: 1.5; min-height: 1.2em; }
+.players { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.player { border: 1px solid var(--line); border-radius: 9px; padding: 10px 9px; min-width: 0; }
+.player.active { border-color: #5c8c72; background: #f2f7f2; }
+.player-head { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.stone-icon { display: inline-block; width: 21px; height: 21px; border-radius: 50%; flex: none; }
+.player-name { font-size: .8rem; font-weight: 700; }
+.player-identity { display: block; color: var(--muted); font-size: .72rem; margin: 4px 0 7px; }
+.capture { display: flex; justify-content: space-between; align-items: baseline; color: var(--muted); font-size: .72rem; }
+.capture strong { color: var(--ink); font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+.stats { display: flex; justify-content: space-between; color: var(--muted); font-size: .8rem; margin-top: 11px; gap: 5px; }
+.stats strong { color: var(--ink); font-weight: 650; }
+.actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+.btn { min-height: 44px; border-radius: 8px; border: 1px solid #cbd1ca; background: #fff; color: var(--ink); font-weight: 650; padding: 8px; }
+.btn:not(:disabled):hover { background: #ecf2eb; border-color: #9cb5a5; }
+.btn.primary { background: var(--green); color: white; border-color: var(--green); width: 100%; margin-top: 6px; }
+.btn.primary:not(:disabled):hover { background: #1c4639; }
+.message { font-size: .79rem; color: #a34c22; min-height: 1.3em; margin-top: 10px; overflow-wrap: anywhere; }
+.result { background: #f2f0e5; border: 1px solid #dedbcc; border-radius: 9px; padding: 12px; margin-top: 10px; font-size: .8rem; }
+.result[hidden] { display: none; }
+.result-title { font-size: 1rem; font-weight: 750; margin-bottom: 7px; }
+.score-row { display: flex; justify-content: space-between; gap: 8px; margin-top: 4px; }
+.score-row strong { white-space: nowrap; }
+.settings-title { margin: 0 0 11px; font-size: 1rem; }
+.field { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 10px 0; font-size: .82rem; color: var(--muted); }
+select { background: #fff; color: var(--ink); border: 1px solid #cbd1ca; border-radius: 7px; padding: 8px 10px; min-width: 120px; max-width: 65%; min-height: 40px; }
+.settings-note { color: var(--muted); font-size: .73rem; line-height: 1.5; margin: 8px 0; }
+details { font-size: .81rem; color: var(--muted); line-height: 1.65; }
+summary { cursor: pointer; font-weight: 700; color: var(--ink); }
+details ul { margin: 9px 0 0; padding-left: 1.2rem; }
+footer { text-align: center; color: var(--muted); font-size: .7rem; margin-top: 22px; line-height: 1.6; }
+@media (max-width: 760px) {
+  .shell { padding-top: 12px; }
+  header { margin-bottom: 12px; }
+  .layout { grid-template-columns: 1fr; gap: 12px; }
+  .board-card { width: min(100%, 580px); }
+  .below-board { width: min(100%, 580px); }
+  .sidebar { width: min(100%, 580px); margin: auto; }
+  .panel { padding: 13px; }
+  .status { margin-bottom: 9px; padding: 10px; }
+  .player { padding: 8px; }
+  .actions { margin-top: 10px; }
+  .panel + .panel { margin-top: 10px; }
+}
+@media (min-width: 761px) and (max-height: 770px) {
+  .board-card { width: min(100%, calc(100vh - 155px), 660px); }
+  .below-board { width: min(100%, calc(100vh - 155px), 660px); }
+  header { margin-bottom: 12px; }
+  .shell { padding-top: 12px; }
+}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="brand"><div class="brand-mark" aria-hidden="true"></div><div><h1>囲碁 9路盤</h1><div class="subtitle">コンピューター対戦</div></div></div>
+    <span class="version">V1.1</span>
+  </header>
+  <main class="layout">
+    <section class="play-area" aria-label="囲碁盤">
+      <div class="board-card"><div class="board-frame" id="board" role="group" aria-label="9路盤"></div></div>
+      <div class="below-board"><span>交点をクリック・タップして着手</span><span>白コミ 6.5目</span></div>
+      <section class="aid-panel" aria-labelledby="aid-heading">
+        <div class="aid-head">
+          <h2 id="aid-heading">学習補助</h2>
+          <label class="aid-master"><input id="aids-enabled" type="checkbox" checked> 表示する</label>
+        </div>
+        <div class="aid-options">
+          <label class="aid-option"><input id="aid-liberties" type="checkbox" checked><span class="aid-symbol liberty" aria-hidden="true"></span>呼吸点</label>
+          <label class="aid-option"><input id="aid-atari" type="checkbox" checked><span class="aid-symbol atari" aria-hidden="true"></span>アタリ</label>
+          <label class="aid-option"><input id="aid-captures" type="checkbox" checked><span class="aid-symbol capture" aria-hidden="true">1</span>捕獲可能点</label>
+          <label class="aid-option"><input id="aid-forbidden" type="checkbox" checked><span class="aid-symbol forbidden" aria-hidden="true">×</span>着手禁止点</label>
+        </div>
+        <p class="aid-note">緑＝石の呼吸点、赤い石の輪＝呼吸点が残り1つ。青の数字＝取れる相手の石の数、赤×＝置けない空点。青と×はあなたの手番に表示されます。</p>
+      </section>
+    </section>
+    <aside class="sidebar" aria-label="対局情報と操作">
+      <section class="panel">
+        <div class="status" id="status" role="status" aria-live="polite">
+          <div class="status-head"><span class="status-dot"></span><span id="status-title">あなたの番です</span></div>
+          <div class="status-detail" id="status-detail">黒番</div>
+        </div>
+        <div class="players">
+          <div class="player" id="black-player"><div class="player-head"><span class="stone-icon black" aria-hidden="true"></span><span class="player-name">黒</span></div><span id="black-label" class="player-identity">あなた</span><div class="capture"><span>取った石</span><strong id="black-captures">0</strong></div></div>
+          <div class="player" id="white-player"><div class="player-head"><span class="stone-icon white" aria-hidden="true"></span><span class="player-name">白</span></div><span id="white-label" class="player-identity">コンピューター</span><div class="capture"><span>取った石</span><strong id="white-captures">0</strong></div></div>
+        </div>
+        <div class="stats"><span>手数 <strong id="move-count">0</strong></span><span>直前の手 <strong id="last-move">—</strong></span></div>
+        <div class="actions"><button class="btn" id="pass">パス</button><button class="btn" id="undo">待った</button></div>
+        <div class="message" id="message" role="alert"></div>
+        <div class="result" id="result" hidden>
+          <div class="result-title" id="result-title"></div>
+          <div class="score-row"><span>黒（石＋地）</span><strong id="black-score"></strong></div>
+          <div class="score-row"><span>白（石＋地＋コミ）</span><strong id="white-score"></strong></div>
+          <p class="settings-note">残った石を盤上にあるまま数えます。死石の自動判定は行いません。</p>
+        </div>
+      </section>
+      <section class="panel">
+        <h2 class="settings-title">対局設定</h2>
+        <div class="field"><label for="color">あなたの色</label><select id="color"><option value="1">黒（先手）</option><option value="2">白（後手）</option></select></div>
+        <div class="field"><label for="level">AI思考レベル</label><select id="level"><option value="easy">初級</option><option value="normal" selected>標準</option><option value="hard">上級</option></select></div>
+        <p class="settings-note">色は新規対局時に反映。思考レベルは次のAIの手から反映されます。</p>
+        <button class="btn primary" id="new-game">新規対局</button>
+      </section>
+      <section class="panel">
+        <details>
+          <summary>遊び方・採点ルール</summary>
+          <ul>
+            <li>黒から交互に、空いている交点に石を置きます。</li>
+            <li>上下左右につながった石の逃げ道が全てなくなると、その石を取り除きます。</li>
+            <li>自殺手と同じ盤面を繰り返す着手は禁止です（位置的スーパーコウ）。</li>
+            <li>両者が連続してパスすると終局。盤上の石と囲んだ空点の合計で勝敗を決めます（面積計算・白コミ6.5目）。</li>
+            <li>死石の自動除去はありません。取るべき石は終局前に取り切ってください。</li>
+            <li>待ったはあなたの直前の着手まで対局を戻します。</li>
+          </ul>
+        </details>
+      </section>
+    </aside>
+  </main>
+  <footer>Copyright (c) 2026 Yasuhiro Kaizu. All rights reserved.</footer>
+</div>
+<script>
+'use strict';
+(() => {
+  // Configuration and immutable rule constants.
+  const Stone = Object.freeze({ EMPTY: 0, BLACK: 1, WHITE: 2 });
+  const Move = Object.freeze({ PASS: -1, NONE: -2 });
+  const Rules = Object.freeze({ SIZE: 9, KOMI: 6.5, END_PASSES: 2, COLUMNS: 'ABCDEFGHJ',
+    STAR_POINTS: Object.freeze(['2,2', '2,6', '4,4', '6,2', '6,6']) });
+  const Levels = Object.freeze({
+    easy: Object.freeze({ milliseconds: 300, simulations: 100 }),
+    normal: Object.freeze({ milliseconds: 1100, simulations: 450 }),
+    hard: Object.freeze({ milliseconds: 3000, simulations: 1400 })
+  });
+  const SearchConfig = Object.freeze({
+    EXPLORATION: 1.25, WIDENING: 2.5, MIN_CHILDREN: 5,
+    MAX_ROLLOUT_MOVES: Rules.SIZE * Rules.SIZE * 2,
+    CHUNK_MS: 15, PROGRESS_INTERVAL: 100,
+    OUTCOME_WEIGHT: 0.85, SCORE_SCALE: 30, OPENING_EDGE_DISTANCE: 2,
+    CAPTURE_WEIGHT: 3, SAVE_WEIGHT: 1.7, CONTACT_WEIGHT: 0.17,
+    EDGE_WEIGHT: 0.24, BASE_WEIGHT: 1, SELF_ATARI_FACTOR: 0.14,
+    ROLLOUT_MIN_WEIGHT: 0.3, PASS_PRIORITY: -1, LATE_PASS_PRIORITY: 0.9,
+    TACTICAL_JITTER: 0.75
+  });
+  const StudyAid = Object.freeze({
+    LIBERTIES: 'liberties', ATARI: 'atari', CAPTURES: 'captures', FORBIDDEN: 'forbidden'
+  });
+  const Atari = Object.freeze({ LIBERTY_COUNT: 1 });
+  const other = color => color === Stone.BLACK ? Stone.WHITE : Stone.BLACK;
+  const colorName = color => color === Stone.BLACK ? '黒' : '白';
+
+  // The board geometry is shared; no mutable position data is stored here.
+  class BoardGeometry {
+    #size; #neighbors; #diagonals; #edgeDistances;
+    constructor(size) {
+      this.#size = size;
+      this.#neighbors = [];
+      this.#diagonals = [];
+      this.#edgeDistances = [];
+      for (let index = 0; index < this.count; index++) {
+        const row = Math.floor(index / size), col = index % size;
+        this.#neighbors.push(Object.freeze(this.#offsets(row, col, [[-1, 0], [1, 0], [0, -1], [0, 1]])));
+        this.#diagonals.push(Object.freeze(this.#offsets(row, col, [[-1, -1], [-1, 1], [1, -1], [1, 1]])));
+        this.#edgeDistances.push(Math.min(row, col, size - 1 - row, size - 1 - col));
+      }
+    }
+    get size() { return this.#size; }
+    get count() { return this.#size * this.#size; }
+    isPoint(index) { return Number.isInteger(index) && index >= 0 && index < this.count; }
+    neighbors(index) { return this.#neighbors[index]; }
+    diagonals(index) { return this.#diagonals[index]; }
+    edgeDistance(index) { return this.#edgeDistances[index]; }
+    #offsets(row, col, offsets) {
+      return offsets.map(([dr, dc]) => [row + dr, col + dc])
+        .filter(([r, c]) => r >= 0 && c >= 0 && r < this.#size && c < this.#size)
+        .map(([r, c]) => r * this.#size + c);
+    }
+    label(index) {
+      if (index === Move.PASS) return 'パス';
+      if (!this.isPoint(index)) return '—';
+      return Rules.COLUMNS[index % this.#size] + (this.#size - Math.floor(index / this.#size));
+    }
+  }
+
+  // A position is immutable. Cached group information is derived from its stones.
+  class GoPosition {
+    #geometry; #stones; #history; #turn; #passes; #last; #moveCount; #captures; #groups = null;
+    constructor(geometry, stones, history, turn, passes, last, moveCount, captures) {
+      this.#geometry = geometry;
+      this.#stones = stones;
+      this.#history = history;
+      this.#turn = turn;
+      this.#passes = passes;
+      this.#last = last;
+      this.#moveCount = moveCount;
+      this.#captures = captures;
+    }
+    static initial(geometry) {
+      const stones = new Uint8Array(geometry.count);
+      return new GoPosition(geometry, stones, new Set([GoPosition.#key(stones)]),
+        Stone.BLACK, 0, Move.NONE, 0, [0, 0, 0]);
+    }
+    static #key(stones) { return String.fromCharCode(...stones); }
+    get geometry() { return this.#geometry; }
+    get turn() { return this.#turn; }
+    get passes() { return this.#passes; }
+    get lastMove() { return this.#last; }
+    get moveCount() { return this.#moveCount; }
+    get ended() { return this.#passes >= Rules.END_PASSES; }
+    at(index) { return this.#stones[index]; }
+    capturedBy(color) { return this.#captures[color]; }
+
+    #groupMap() {
+      if (this.#groups) return this.#groups;
+      const map = new Array(this.#geometry.count).fill(null);
+      for (let index = 0; index < this.#geometry.count; index++) {
+        const color = this.at(index);
+        if (color === Stone.EMPTY || map[index]) continue;
+        const group = { stones: [index], liberties: new Set() };
+        map[index] = group;
+        for (let cursor = 0; cursor < group.stones.length; cursor++) {
+          for (const neighbor of this.#geometry.neighbors(group.stones[cursor])) {
+            if (this.at(neighbor) === Stone.EMPTY) group.liberties.add(neighbor);
+            else if (this.at(neighbor) === color && !map[neighbor]) {
+              map[neighbor] = group;
+              group.stones.push(neighbor);
+            }
+          }
+        }
+      }
+      this.#groups = map;
+      return map;
+    }
+
+    // Return independent snapshots without exposing the cached internal groups.
+    stoneGroups() {
+      const groups = new Set(this.#groupMap().filter(Boolean));
+      return Array.from(groups, group => ({
+        stones: [...group.stones],
+        liberties: [...group.liberties]
+      }));
+    }
+
+    #analyze(index) {
+      if (!this.#geometry.isPoint(index) || this.at(index) !== Stone.EMPTY || this.ended) return null;
+      const groups = this.#groupMap();
+      const friendly = new Set(), enemy = new Set(), liberties = new Set();
+      let friendlyContact = 0, enemyContact = 0;
+      for (const neighbor of this.#geometry.neighbors(index)) {
+        const color = this.at(neighbor);
+        if (color === Stone.EMPTY) liberties.add(neighbor);
+        else if (color === this.#turn) { friendly.add(groups[neighbor]); friendlyContact++; }
+        else { enemy.add(groups[neighbor]); enemyContact++; }
+      }
+      const captured = [];
+      for (const group of enemy) {
+        if (group.liberties.size === 1) captured.push(...group.stones);
+      }
+      let saved = 0;
+      for (const group of friendly) {
+        if (group.liberties.size === 1) saved += group.stones.length;
+        for (const liberty of group.liberties) if (liberty !== index) liberties.add(liberty);
+      }
+      if (liberties.size === 0 && captured.length === 0) return null;
+      // Captured neighbors provide at least one liberty, even if no empty points remain.
+      return { captured, saved, friendlyContact, enemyContact, libertyCount: liberties.size };
+    }
+
+    isEye(index) {
+      if (!this.#geometry.isPoint(index) || this.at(index) !== Stone.EMPTY) return false;
+      if (this.#geometry.neighbors(index).some(point => this.at(point) !== this.#turn)) return false;
+      const enemyDiagonals = this.#geometry.diagonals(index).filter(point => this.at(point) === other(this.#turn)).length;
+      return enemyDiagonals < (this.#geometry.edgeDistance(index) === 0 ? 1 : 2);
+    }
+
+    candidate(index) {
+      const analysis = this.#analyze(index);
+      if (!analysis) return null;
+      return {
+        move: index, captures: analysis.captured.length, saved: analysis.saved,
+        contacts: analysis.friendlyContact + analysis.enemyContact,
+        selfAtari: !analysis.captured.length && analysis.libertyCount === 1,
+        eye: this.isEye(index), edgeDistance: this.#geometry.edgeDistance(index)
+      };
+    }
+
+    tryPlay(index) {
+      if (this.ended) return { position: null, reason: '対局は終了しています。' };
+      if (index === Move.PASS) {
+        // Passing does not change the board and is exempt from positional superko.
+        return { position: new GoPosition(this.#geometry, this.#stones, this.#history,
+          other(this.#turn), this.#passes + 1, index, this.#moveCount + 1, this.#captures), reason: '' };
+      }
+      if (!this.#geometry.isPoint(index)) return { position: null, reason: '無効な着手点です。' };
+      if (this.at(index) !== Stone.EMPTY) return { position: null, reason: 'すでに石があります。' };
+      const analysis = this.#analyze(index);
+      if (!analysis) return { position: null, reason: '自分の石の逃げ道がなくなるため、着手できません。' };
+      const stones = this.#stones.slice();
+      stones[index] = this.#turn;
+      for (const point of analysis.captured) stones[point] = Stone.EMPTY;
+      const key = GoPosition.#key(stones);
+      if (this.#history.has(key)) return { position: null, reason: 'コウ：過去と同じ盤面になるため、着手できません。' };
+      const history = new Set(this.#history);
+      history.add(key);
+      const captures = this.#captures.slice();
+      captures[this.#turn] += analysis.captured.length;
+      return { position: new GoPosition(this.#geometry, stones, history, other(this.#turn),
+        0, index, this.#moveCount + 1, captures), reason: '' };
+    }
+  }
+
+  // Read-only teaching analysis uses the same rule engine as real moves.
+  class StudyAidAnalyzer {
+    analyze(position, flags, humanTurn) {
+      const hints = Array.from({ length: position.geometry.count }, () => ({
+        liberty: false, atari: false, captureCount: 0, forbiddenReason: ''
+      }));
+      if (flags[StudyAid.LIBERTIES] || flags[StudyAid.ATARI]) {
+        this.#markGroups(position, flags, hints);
+      }
+      if (humanTurn && !position.ended &&
+          (flags[StudyAid.CAPTURES] || flags[StudyAid.FORBIDDEN])) {
+        this.#markMoves(position, flags, hints);
+      }
+      return hints;
+    }
+    #markGroups(position, flags, hints) {
+      for (const group of position.stoneGroups()) {
+        if (flags[StudyAid.LIBERTIES]) {
+          for (const point of group.liberties) hints[point].liberty = true;
+        }
+        if (flags[StudyAid.ATARI] && group.liberties.length === Atari.LIBERTY_COUNT) {
+          for (const point of group.stones) hints[point].atari = true;
+        }
+      }
+    }
+    #markMoves(position, flags, hints) {
+      const capturedBefore = position.capturedBy(position.turn);
+      for (let point = 0; point < hints.length; point++) {
+        if (position.at(point) !== Stone.EMPTY) continue;
+        const outcome = position.tryPlay(point);
+        if (!outcome.position) {
+          if (flags[StudyAid.FORBIDDEN]) hints[point].forbiddenReason = outcome.reason;
+        } else if (flags[StudyAid.CAPTURES]) {
+          hints[point].captureCount = outcome.position.capturedBy(position.turn) - capturedBefore;
+        }
+      }
+    }
+  }
+
+  // Area scoring counts existing stones and empty regions bordered by only one color.
+  class TerritoryScorer {
+    score(position) {
+      const geometry = position.geometry;
+      const stones = [0, 0, 0], territory = [0, 0, 0];
+      const visited = new Uint8Array(geometry.count);
+      for (let index = 0; index < geometry.count; index++) {
+        const color = position.at(index);
+        if (color !== Stone.EMPTY) { stones[color]++; continue; }
+        if (visited[index]) continue;
+        const region = [index], borders = new Set();
+        visited[index] = 1;
+        for (let cursor = 0; cursor < region.length; cursor++) {
+          for (const neighbor of geometry.neighbors(region[cursor])) {
+            const neighborColor = position.at(neighbor);
+            if (neighborColor !== Stone.EMPTY) borders.add(neighborColor);
+            else if (!visited[neighbor]) { visited[neighbor] = 1; region.push(neighbor); }
+          }
+        }
+        if (borders.size === 1) territory[borders.values().next().value] += region.length;
+      }
+      const black = stones[Stone.BLACK] + territory[Stone.BLACK];
+      const white = stones[Stone.WHITE] + territory[Stone.WHITE] + Rules.KOMI;
+      return { black, white, difference: black - white, stones, territory };
+    }
+  }
+
+  // Heuristic move ordering and stochastic rollout policy for MCTS.
+  class MovePolicy {
+    #random;
+    constructor(random = Math.random) { this.#random = random; }
+    #weight(candidate) {
+      const config = SearchConfig;
+      let weight = config.BASE_WEIGHT + config.CAPTURE_WEIGHT * candidate.captures +
+        config.SAVE_WEIGHT * (candidate.selfAtari ? 0 : candidate.saved) +
+        config.CONTACT_WEIGHT * candidate.contacts +
+        config.EDGE_WEIGHT * Math.min(candidate.edgeDistance, config.OPENING_EDGE_DISTANCE);
+      if (candidate.selfAtari) weight *= config.SELF_ATARI_FACTOR;
+      return weight;
+    }
+    #options(position, rollout) {
+      const options = [];
+      for (let index = 0; index < position.geometry.count; index++) {
+        if (position.at(index) !== Stone.EMPTY) continue;
+        const candidate = position.candidate(index);
+        if (!candidate || candidate.eye) continue;
+        const weight = this.#weight(candidate);
+        if (rollout && weight < SearchConfig.ROLLOUT_MIN_WEIGHT) continue;
+        options.push({ move: index, weight });
+      }
+      return options;
+    }
+    orderedMoves(position) {
+      const options = this.#options(position, false);
+      const ranked = options.map(option => ({
+        move: option.move, priority: option.weight + this.#random() * SearchConfig.TACTICAL_JITTER
+      }));
+      const passPriority = position.passes > 0 ? Infinity :
+        options.length <= position.geometry.size ? SearchConfig.LATE_PASS_PRIORITY : SearchConfig.PASS_PRIORITY;
+      ranked.push({ move: Move.PASS, priority: passPriority });
+      ranked.sort((a, b) => b.priority - a.priority);
+      return ranked.map(option => option.move);
+    }
+    rolloutPlay(position) {
+      const options = this.#options(position, true);
+      // Selecting by weight keeps simulations stochastic instead of deterministic.
+      while (options.length) {
+        let total = 0;
+        for (const option of options) total += option.weight;
+        let target = this.#random() * total;
+        let selected = options.length - 1;
+        for (let index = 0; index < options.length; index++) {
+          target -= options[index].weight;
+          if (target < 0) { selected = index; break; }
+        }
+        const [option] = options.splice(selected, 1);
+        const next = position.tryPlay(option.move).position;
+        if (next) return next;
+      }
+      return position.tryPlay(Move.PASS).position;
+    }
+  }
+
+  // Each node records rewards for the player who made its incoming move.
+  class MctsNode {
+    #position; #parent; #move; #visits = 0; #reward = 0; #children = []; #unexpanded = null;
+    constructor(position, parent = null, move = Move.NONE) {
+      this.#position = position; this.#parent = parent; this.#move = move;
+    }
+    get position() { return this.#position; }
+    get parent() { return this.#parent; }
+    get move() { return this.#move; }
+    get visits() { return this.#visits; }
+    get mean() { return this.#visits ? this.#reward / this.#visits : 0; }
+    record(reward) { this.#visits++; this.#reward += reward; }
+    expand(policy) {
+      if (this.#unexpanded === null) this.#unexpanded = policy.orderedMoves(this.#position);
+      while (this.#unexpanded.length) {
+        const move = this.#unexpanded.shift();
+        const next = this.#position.tryPlay(move).position;
+        if (!next) continue;
+        const child = new MctsNode(next, this, move);
+        this.#children.push(child);
+        return child;
+      }
+      return null;
+    }
+    canExpand() {
+      const limit = Math.max(SearchConfig.MIN_CHILDREN,
+        Math.ceil(SearchConfig.WIDENING * Math.sqrt(this.#visits + 1)));
+      return (this.#unexpanded === null || this.#unexpanded.length > 0) && this.#children.length < limit;
+    }
+    selectChild() {
+      let best = null, maximum = -Infinity;
+      for (const child of this.#children) {
+        const uct = child.visits === 0 ? Infinity : child.mean +
+          SearchConfig.EXPLORATION * Math.sqrt(Math.log(Math.max(1, this.#visits)) / child.visits);
+        if (uct > maximum) { maximum = uct; best = child; }
+      }
+      return best;
+    }
+    winningTerminalChild(scorer) {
+      return this.#children.find(child => {
+        if (!child.position.ended) return false;
+        const difference = scorer.score(child.position).difference;
+        return this.#position.turn === Stone.BLACK ? difference > 0 : difference < 0;
+      }) ?? null;
+    }
+    bestChild() {
+      return this.#children.reduce((best, child) => !best || child.visits > best.visits ||
+        (child.visits === best.visits && child.mean > best.mean) ? child : best, null);
+    }
+  }
+
+  // MCTS: selection, expansion, randomized playout, backpropagation.
+  class MctsSearch {
+    #policy; #scorer;
+    constructor(policy, scorer) { this.#policy = policy; this.#scorer = scorer; }
+    #select(root) {
+      let node = root;
+      while (!node.position.ended) {
+        if (node.canExpand()) {
+          const expanded = node.expand(this.#policy);
+          if (expanded) return expanded;
+        }
+        const child = node.selectChild();
+        if (!child) return node;
+        node = child;
+      }
+      return node;
+    }
+    #simulate(position) {
+      let current = position;
+      for (let count = 0; count < SearchConfig.MAX_ROLLOUT_MOVES && !current.ended; count++) {
+        current = this.#policy.rolloutPlay(current);
+      }
+      return this.#scorer.score(current).difference;
+    }
+    #blackReward(difference) {
+      const win = difference > 0 ? 1 : difference < 0 ? 0 : 0.5;
+      const margin = 0.5 + 0.5 * Math.tanh(difference / SearchConfig.SCORE_SCALE);
+      return SearchConfig.OUTCOME_WEIGHT * win + (1 - SearchConfig.OUTCOME_WEIGHT) * margin;
+    }
+    #iterate(root) {
+      const node = this.#select(root);
+      const blackReward = this.#blackReward(this.#simulate(node.position));
+      for (let current = node; current; current = current.parent) {
+        const incomingColor = other(current.position.turn);
+        current.record(incomingColor === Stone.BLACK ? blackReward : 1 - blackReward);
+      }
+    }
+    async run(position, level, signal, onProgress = () => {}) {
+      if (position.ended) throw new Error('Cannot search a finished position.');
+      const limits = Levels[level];
+      if (!limits) throw new Error('Unknown search level.');
+      const root = new MctsNode(position);
+      const start = performance.now();
+      let lastProgress = start, simulations = 0;
+      do {
+        if (signal.aborted) return null;
+        const chunkStart = performance.now();
+        do {
+          this.#iterate(root);
+          simulations++;
+        } while (simulations < limits.simulations &&
+          performance.now() - start < limits.milliseconds &&
+          performance.now() - chunkStart < SearchConfig.CHUNK_MS);
+        if (performance.now() - lastProgress >= SearchConfig.PROGRESS_INTERVAL) {
+          onProgress(simulations);
+          lastProgress = performance.now();
+        }
+        if (simulations >= limits.simulations || performance.now() - start >= limits.milliseconds) break;
+        await new Promise(resolve => setTimeout(resolve, 0));
+      } while (!signal.aborted);
+      if (signal.aborted) return null;
+      // Prefer a proven immediate win over an estimated rollout win.
+      const best = root.winningTerminalChild(this.#scorer) ?? root.bestChild();
+      if (!best) throw new Error('MCTS produced no legal move.');
+      return { move: best.move, simulations };
+    }
+  }
+
+  // The match owns the position timeline and handles undo independently of the UI.
+  class GoMatch {
+    #geometry; #timeline; #humanColor = Stone.BLACK;
+    constructor(geometry) { this.#geometry = geometry; this.reset(Stone.BLACK); }
+    get position() { return this.#timeline[this.#timeline.length - 1]; }
+    get humanColor() { return this.#humanColor; }
+    get humanTurn() { return !this.position.ended && this.position.turn === this.#humanColor; }
+    get canUndo() { return this.#previousHumanIndex() >= 0; }
+    reset(humanColor) {
+      if (humanColor !== Stone.BLACK && humanColor !== Stone.WHITE) throw new Error('Invalid player color.');
+      this.#humanColor = humanColor;
+      this.#timeline = [GoPosition.initial(this.#geometry)];
+    }
+    play(move) {
+      const outcome = this.position.tryPlay(move);
+      if (outcome.position) this.#timeline.push(outcome.position);
+      return outcome;
+    }
+    #previousHumanIndex() {
+      for (let index = this.#timeline.length - 2; index >= 0; index--) {
+        if (this.#timeline[index].turn === this.#humanColor) return index;
+      }
+      return -1;
+    }
+    undo() {
+      const index = this.#previousHumanIndex();
+      if (index < 0) return false;
+      this.#timeline.length = index + 1;
+      return true;
+    }
+  }
+
+  // Learning controls and marker rendering are independent of match operations.
+  class StudyAidView {
+    #analyzer; #master; #options; #points = [];
+    constructor(documentRef, analyzer) {
+      this.#analyzer = analyzer;
+      this.#master = documentRef.getElementById('aids-enabled');
+      this.#options = new Map(Object.values(StudyAid).map(key =>
+        [key, documentRef.getElementById('aid-' + key)]));
+    }
+    registerPoint(point, documentRef) {
+      const createMarker = className => {
+        const marker = documentRef.createElement('span');
+        marker.className = className;
+        marker.setAttribute('aria-hidden', 'true');
+        point.append(marker);
+        return marker;
+      };
+      createMarker('liberty-marker');
+      createMarker('atari-marker');
+      const moveMarker = createMarker('move-marker');
+      this.#points.push({ point, moveMarker });
+    }
+    bind(onChange) {
+      this.#master.addEventListener('change', onChange);
+      for (const input of this.#options.values()) input.addEventListener('change', onChange);
+    }
+    #flags() {
+      const enabled = this.#master.checked;
+      const flags = {};
+      for (const [key, input] of this.#options) {
+        input.disabled = !enabled;
+        flags[key] = enabled && input.checked;
+      }
+      return flags;
+    }
+    render(position, humanTurn) {
+      const hints = this.#analyzer.analyze(position, this.#flags(), humanTurn);
+      for (let index = 0; index < this.#points.length; index++) {
+        this.#renderPoint(this.#points[index], position, index, hints[index]);
+      }
+    }
+    #renderPoint(entry, position, index, hint) {
+      const { point, moveMarker } = entry;
+      const forbidden = Boolean(hint.forbiddenReason);
+      const capturing = hint.captureCount > 0;
+      point.classList.toggle('hint-liberty', hint.liberty);
+      point.classList.toggle('hint-atari', hint.atari);
+      point.classList.toggle('hint-capture', capturing);
+      point.classList.toggle('hint-forbidden', forbidden);
+      moveMarker.textContent = forbidden ? '×' : capturing ? String(hint.captureCount) : '';
+      const color = position.at(index);
+      const labels = [position.geometry.label(index), color === Stone.EMPTY ? '空点' : colorName(color) + '石'];
+      if (hint.liberty) labels.push('呼吸点');
+      if (hint.atari) labels.push('アタリ（呼吸点が残り1つ）');
+      if (capturing) labels.push('相手の石を' + hint.captureCount + '個取れる');
+      if (forbidden) labels.push('着手禁止：' + hint.forbiddenReason);
+      const label = labels.join('　');
+      point.setAttribute('aria-label', label);
+      point.title = label;
+    }
+  }
+
+  // DOM rendering and event binding are confined to the view.
+  class GoView {
+    #geometry; #elements; #points = []; #aids;
+    constructor(geometry, documentRef, aidView) {
+      this.#geometry = geometry;
+      this.#aids = aidView;
+      const ids = ['board', 'status', 'status-title', 'status-detail', 'black-player', 'white-player',
+        'black-label', 'white-label', 'black-captures', 'white-captures', 'move-count', 'last-move',
+        'pass', 'undo', 'message', 'result', 'result-title', 'black-score', 'white-score',
+        'color', 'level', 'new-game'];
+      this.#elements = Object.fromEntries(ids.map(id => [id, documentRef.getElementById(id)]));
+      this.#createBoard(documentRef);
+    }
+    #createBoard(doc) {
+      const board = this.#elements.board, size = this.#geometry.size;
+      board.style.setProperty('--board-size', size);
+      board.style.gridTemplateColumns = 'repeat(' + (size + 2) + ', minmax(0, 1fr))';
+      board.style.gridTemplateRows = 'repeat(' + (size + 2) + ', minmax(0, 1fr))';
+      const starCoordinates = new Set(Rules.STAR_POINTS);
+      for (let row = -1; row <= size; row++) {
+        for (let col = -1; col <= size; col++) {
+          if (row === -1 || row === size || col === -1 || col === size) {
+            const label = doc.createElement('span');
+            label.className = 'coordinate';
+            label.setAttribute('aria-hidden', 'true');
+            if (col >= 0 && col < size) label.textContent = Rules.COLUMNS[col];
+            else if (row >= 0 && row < size) label.textContent = String(size - row);
+            board.append(label);
+            continue;
+          }
+          const point = doc.createElement('button');
+          const index = row * size + col;
+          point.type = 'button';
+          point.className = 'intersection empty';
+          point.dataset.point = String(index);
+          if (row === 0) point.classList.add('top');
+          if (row === size - 1) point.classList.add('bottom');
+          if (col === 0) point.classList.add('left');
+          if (col === size - 1) point.classList.add('right');
+          if (starCoordinates.has(row + ',' + col)) {
+            const star = doc.createElement('span');
+            star.className = 'star';
+            point.append(star);
+          }
+          const stone = doc.createElement('span');
+          stone.className = 'stone';
+          point.append(stone);
+          this.#aids.registerPoint(point, doc);
+          this.#points.push(point);
+          board.append(point);
+        }
+      }
+    }
+    bind(actions) {
+      this.#elements.board.addEventListener('click', event => {
+        const point = event.target.closest('button[data-point]');
+        if (point && !point.disabled) actions.play(Number(point.dataset.point));
+      });
+      this.#elements.pass.addEventListener('click', actions.pass);
+      this.#elements.undo.addEventListener('click', actions.undo);
+      this.#elements['new-game'].addEventListener('click', actions.newGame);
+      this.#aids.bind(actions.aidsChanged);
+    }
+    get selectedColor() { return Number(this.#elements.color.value); }
+    get selectedLevel() { return this.#elements.level.value; }
+    message(text) { this.#elements.message.textContent = text; }
+    updateProgress(simulations) { this.#elements['status-detail'].textContent = '探索中… ' + simulations + '回'; }
+    #setText(id, value) { this.#elements[id].textContent = String(value); }
+    render(match, scorer, thinking, aiNote = '') {
+      const position = match.position;
+      const humanTurn = match.humanTurn && !thinking;
+      this.#elements.board.classList.toggle('human-black', humanTurn && match.humanColor === Stone.BLACK);
+      this.#elements.board.classList.toggle('human-white', humanTurn && match.humanColor === Stone.WHITE);
+      for (let index = 0; index < this.#points.length; index++) {
+        const point = this.#points[index], color = position.at(index);
+        point.classList.toggle('empty', color === Stone.EMPTY);
+        point.classList.toggle('black', color === Stone.BLACK);
+        point.classList.toggle('white', color === Stone.WHITE);
+        point.classList.toggle('last', position.lastMove === index);
+        point.disabled = !humanTurn || color !== Stone.EMPTY;
+      }
+      this.renderAids(position, humanTurn);
+      for (const [color, prefix] of [[Stone.BLACK, 'black'], [Stone.WHITE, 'white']]) {
+        this.#setText(prefix + '-label', match.humanColor === color ? 'あなた' : 'コンピューター');
+        this.#setText(prefix + '-captures', position.capturedBy(color));
+        this.#elements[prefix + '-player'].classList.toggle('active', !position.ended && position.turn === color);
+      }
+      this.#setText('move-count', position.moveCount);
+      this.#setText('last-move', this.#geometry.label(position.lastMove));
+      this.#elements.pass.disabled = !humanTurn;
+      this.#elements.undo.disabled = !match.canUndo;
+      this.#elements.status.classList.toggle('thinking', thinking);
+      this.#elements.status.classList.toggle('finished', position.ended);
+      this.#elements.result.hidden = !position.ended;
+      if (position.ended) {
+        this.#setText('status-title', '対局終了');
+        this.#setText('status-detail', '双方がパスしました。');
+        this.#renderResult(scorer.score(position), match.humanColor);
+      } else if (thinking) {
+        this.#setText('status-title', 'コンピューター思考中');
+        this.#setText('status-detail', colorName(position.turn) + '番');
+      } else {
+        this.#setText('status-title', humanTurn ? 'あなたの番です' : 'コンピューターの番');
+        this.#setText('status-detail', colorName(position.turn) + '番' +
+          (aiNote ? '　・　' + aiNote : ''));
+      }
+    }
+    renderAids(position, humanTurn) { this.#aids.render(position, humanTurn); }
+    #renderResult(score, humanColor) {
+      const winner = score.difference > 0 ? Stone.BLACK : Stone.WHITE;
+      const result = score.difference === 0 ? '引き分け' :
+        (winner === humanColor ? 'あなたの勝ち' : 'コンピューターの勝ち') +
+        '（' + colorName(winner) + ' ' + Math.abs(score.difference) + '目勝ち）';
+      this.#setText('result-title', result);
+      this.#setText('black-score', score.black + '目');
+      this.#setText('white-score', score.white + '目');
+    }
+  }
+
+  // The controller coordinates asynchronous search and prevents stale AI results.
+  class GoController {
+    #match; #view; #search; #scorer; #request = null; #aiNote = '';
+    constructor(match, view, search, scorer) {
+      this.#match = match; this.#view = view; this.#search = search; this.#scorer = scorer;
+      view.bind({
+        play: move => this.playHuman(move),
+        pass: () => this.playHuman(Move.PASS),
+        undo: () => this.undo(),
+        newGame: () => this.newGame(),
+        aidsChanged: () => this.#view.renderAids(this.#match.position, this.#match.humanTurn && !this.#request)
+      });
+    }
+    start() { this.#render(); this.#scheduleAI(); }
+    #render() { this.#view.render(this.#match, this.#scorer, this.#request !== null, this.#aiNote); }
+    #cancelAI() {
+      if (this.#request) this.#request.abort();
+      this.#request = null;
+    }
+    newGame() {
+      this.#cancelAI();
+      this.#aiNote = '';
+      this.#match.reset(this.#view.selectedColor);
+      this.#view.message('');
+      this.#render();
+      this.#scheduleAI();
+    }
+    undo() {
+      if (!this.#match.canUndo) return;
+      this.#cancelAI();
+      this.#match.undo();
+      this.#aiNote = '';
+      this.#view.message('直前のあなたの手まで戻しました。');
+      this.#render();
+    }
+    playHuman(move) {
+      if (!this.#match.humanTurn || this.#request) return;
+      const outcome = this.#match.play(move);
+      if (!outcome.position) { this.#view.message(outcome.reason); return; }
+      this.#aiNote = '';
+      this.#view.message('');
+      this.#render();
+      this.#scheduleAI();
+    }
+    async #scheduleAI() {
+      if (this.#match.position.ended || this.#match.humanTurn || this.#request) return;
+      const request = new AbortController();
+      this.#request = request;
+      const position = this.#match.position;
+      const level = this.#view.selectedLevel;
+      this.#render();
+      // Let the browser paint the thinking state before beginning CPU work.
+      await new Promise(resolve => setTimeout(resolve, 0));
+      if (request.signal.aborted || this.#request !== request) return;
+      try {
+        const result = await this.#search.run(position, level, request.signal, simulations => {
+          if (this.#request === request) this.#view.updateProgress(simulations);
+        });
+        if (!result || request.signal.aborted || this.#request !== request) return;
+        const outcome = this.#match.play(result.move);
+        if (!outcome.position) throw new Error('AI produced illegal move: ' + outcome.reason);
+        this.#aiNote = result.move === Move.PASS ? 'AIがパス' : 'AI ' + position.geometry.label(result.move);
+      } catch (error) {
+        if (this.#request !== request) return;
+        console.error('AI search failed:', error);
+        this.#view.message('AIの思考処理に失敗しました。待った、または新規対局を選択してください。');
+      } finally {
+        if (this.#request === request) {
+          this.#request = null;
+          this.#render();
+        }
+      }
+    }
+  }
+
+  // Application bootstrap.
+  const geometry = new BoardGeometry(Rules.SIZE);
+  const scorer = new TerritoryScorer();
+  const policy = new MovePolicy();
+  const match = new GoMatch(geometry);
+  const aidView = new StudyAidView(document, new StudyAidAnalyzer());
+  const view = new GoView(geometry, document, aidView);
+  const controller = new GoController(match, view, new MctsSearch(policy, scorer), scorer);
+  controller.start();
+})();
+</script>
+</body>
+</html>
