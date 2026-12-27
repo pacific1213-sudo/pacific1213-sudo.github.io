@@ -1,0 +1,2227 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; img-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Motorcycle Coordination Trainer V2.3</title>
+<style>
+
+:root{
+  color-scheme:dark;
+  --bg:#030b07;--panel:#111e1a;--panel2:#0c1714;--line:#29463b;
+  --fg:#e4f2ea;--muted:#a3c7b0;--green:#8cf7b2;--amber:#ffcf87;
+  --red:#ff9c9c;--accent:#1d5038;--radius:8px;
+  --hud-edge:clamp(12px,1.3vw,24px);
+  --hud-shadow:0 1px 4px #000,0 0 8px #000;
+  --hud-surface:#04100de6;
+  font-family:system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{width:100%;height:100%;margin:0;overflow:hidden}
+body{background:var(--bg);color:var(--fg);font-size:13px;line-height:1.35}
+#appShell{position:absolute;inset:0;width:100%;height:100vh;height:100dvh;transform-origin:top left;display:grid;grid-template-rows:auto minmax(0,1fr) auto;isolation:isolate}
+/* The wireframe renderer fills the entire viewport behind the non-obstructive HUD. */
+.road-view{position:absolute;inset:0;overflow:hidden;z-index:-1;background:var(--bg);pointer-events:none}
+.road-view canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+header,main,footer{position:relative;min-width:0;text-shadow:var(--hud-shadow);pointer-events:none}
+button,summary{pointer-events:auto}
+button{font:inherit;color:var(--green);border:1px solid #37634a;border-radius:5px;background:#06150fd9;cursor:pointer;touch-action:none}
+button:hover{border-color:var(--green);background:#163a28}
+button:focus-visible,summary:focus-visible{outline:2px solid var(--green);outline-offset:3px}
+button:disabled{opacity:.45;cursor:not-allowed}
+button[aria-pressed=true],button.active{background:#143c29;border-color:var(--green);color:var(--green)}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px var(--hud-edge) 5px}
+header h1{font-size:clamp(14px,1.22vw,19px);line-height:1.2;letter-spacing:.06em;margin:0;font-weight:700;color:var(--green)}
+header small{font-size:10px;color:var(--muted);letter-spacing:0}
+.top-actions{display:flex;gap:6px;flex-shrink:0}
+.top-actions button{padding:6px 10px;font-size:12px;white-space:nowrap}
+.sound-controls{display:flex;align-items:center;gap:5px;pointer-events:auto}
+.sound-controls label{color:var(--muted);font-size:11px;white-space:nowrap;display:flex;align-items:center;gap:4px}
+.sound-controls input{width:64px;margin:0;accent-color:var(--green);cursor:pointer}
+.sound-controls input:disabled{opacity:.45;cursor:not-allowed}
+main{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto;gap:7px;padding:0 var(--hud-edge);min-height:0}
+.route-bar{display:flex;gap:12px;align-items:center;justify-content:space-between}
+.lesson-nav{display:flex;gap:5px;min-width:0}
+.lesson-nav button{padding:5px 10px;font-weight:650;white-space:nowrap;line-height:1.15;font-size:12px}
+.lesson-nav button span{color:var(--muted);font-size:10px;display:block;font-weight:400;margin-top:2px}
+
+.course-actions{display:flex;align-items:center;gap:7px;flex-shrink:0;margin-left:auto;pointer-events:none}
+.course-choices{display:flex;gap:4px}
+.course-choices button{font-size:11px;padding:5px 7px;white-space:nowrap}
+.course-map{position:relative;color:var(--green);font-size:11px;pointer-events:auto}
+.course-map[hidden]{display:none}
+.course-map summary{cursor:pointer;white-space:nowrap;padding:4px 5px;border:1px solid #37634a;border-radius:5px;background:#06150fd9}
+.course-map-popup{position:absolute;right:0;top:calc(100% + 8px);z-index:6;padding:7px;border:1px solid #37634a;background:#031008;border-radius:8px;box-shadow:0 12px 35px #0009}
+.course-map-popup canvas{display:block;width:360px;height:330px}
+.course-map-popup p{font:11px system-ui,sans-serif;color:var(--amber);margin:4px 0 0;text-align:center}
+.traffic-side{display:flex;align-items:center;gap:4px;flex-shrink:0}
+.traffic-side button{font-size:11px;white-space:nowrap;padding:5px 8px}
+.panel{min-width:0}
+.dashboard{display:grid;grid-template-columns:minmax(330px,435px) minmax(330px,440px);justify-content:space-between;gap:24px;min-height:0}
+.instruments,.exercise{min-width:0;display:flex;flex-direction:column;gap:4px}
+.instrument-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.eyebrow{color:var(--muted);font-size:11px;letter-spacing:.07em}
+.status{color:var(--green);font:600 11px ui-monospace,monospace;white-space:nowrap}
+.status[data-kind="bad"]{color:var(--red)}
+.status[data-kind="pause"],.status[data-kind="off"]{color:var(--amber)}
+.heading-label{color:var(--green);font:600 12px ui-monospace,monospace;white-space:nowrap}
+.meters{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) minmax(0,.54fr);gap:14px;align-items:end}
+.meter{min-width:0}
+.meter label{display:block;color:var(--muted);font-size:11px;letter-spacing:.08em}
+.readout{font:700 clamp(32px,3vw,48px)/1 ui-monospace,monospace;color:var(--green);font-variant-numeric:tabular-nums;letter-spacing:-.06em;white-space:nowrap}
+.meter:nth-child(2) .readout{font-size:clamp(28px,2.6vw,40px)}
+.readout small{font:400 11px system-ui;color:var(--muted);letter-spacing:0}
+.gear .readout{color:var(--amber)}
+.rpm-track{height:6px;background:repeating-linear-gradient(90deg,#1c3a2b 0,#1c3a2b 9%,#091610 9%,#091610 10%);border-radius:2px;overflow:hidden}
+.rpm-track .fill{height:100%;width:0;background:linear-gradient(90deg,#4cd48a 0%,#a6ef94 65%,#ffb25e 100%);transition:width .08s linear}
+.ticks{display:flex;justify-content:space-between;color:var(--muted);font:10px ui-monospace,monospace}
+.drive-wrap{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.bar{height:4px;background:#080e0b;border:1px solid #294135;border-radius:2px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--green);transition:width .08s linear}
+.bar[data-tone=amber] i{background:var(--amber)}
+.bar-caption{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--muted);gap:6px}
+.bar-caption output{font:12px ui-monospace,monospace;color:var(--green)}
+.steer-track{position:relative}
+.steer-track:after{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--fg)}
+.steer-track i{position:absolute;left:50%;background:var(--green);width:0}
+.exercise{align-self:start;position:relative;padding-left:10px;border-left:1px solid #37634a}
+.exercise h2{margin:0;color:var(--green);font-size:14px;line-height:1.2}
+.instruction{color:var(--green);font-size:15px;font-weight:650;line-height:1.35}
+.feedback{font-size:12px;color:var(--muted);min-height:1em}
+.feedback[data-kind=warn]{color:var(--amber)}
+.feedback[data-kind=bad]{color:var(--red)}
+.feedback[data-kind=good]{color:var(--green)}
+.lesson-steps{position:relative;align-self:flex-end;color:var(--muted);font-size:11px;pointer-events:auto}
+.lesson-steps summary{cursor:pointer;color:var(--green)}
+.steps{position:absolute;top:100%;right:0;z-index:4;display:grid;gap:5px;list-style:none;padding:10px 12px;margin:5px 0 0;width:min(410px,40vw);background:var(--hud-surface);border:1px solid #37634a;border-radius:var(--radius)}
+.steps li{display:flex;gap:7px;align-items:center;font-size:12px;color:var(--muted)}
+.steps li::before{content:"";width:12px;height:12px;flex:0 0 12px;border:1px solid #547265;border-radius:50%}
+.steps li.current{color:var(--fg);font-weight:650}
+.steps li.current::before{border:2px solid var(--green)}
+.steps li.done{color:var(--green)}
+.steps li.done::before{content:"✓";border:none;font-size:15px;line-height:12px}
+.steps:empty::after{content:"自由練習（課題なし）"}
+/* The old control buttons remain available, with a native collapsible HUD strip. */
+.control-dock{grid-row:4;min-width:0;background:linear-gradient(0deg,#020a06ed,#020a06b3 80%,transparent);padding:4px 0 0}
+.control-dock>summary{width:max-content;cursor:pointer;color:var(--green);font-size:12px;font-weight:650;list-style-position:inside;margin:0 0 3px}
+.control-dock>summary span{font-size:10px;color:var(--muted);font-weight:400;margin-left:8px}
+.controls{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
+.control{min-width:0;border-top:1px solid #37634a;padding:4px 0 0}
+.control h3{margin:0 0 3px;font-size:12px;display:flex;justify-content:space-between;gap:5px;color:var(--green)}
+.limb{color:var(--muted);font-size:10px;font-weight:400}
+.control p{margin:3px 0 0;color:var(--muted);font-size:10px}
+.keyrow{display:flex;gap:5px;margin:4px 0 0}
+.keyrow button{display:flex;gap:4px;align-items:center;padding:3px 5px;flex:1;white-space:nowrap;font-size:11px;min-width:0;justify-content:center}
+.keyrow kbd,.key{border:1px solid #547265;background:#06150e;display:inline-block;border-radius:3px;padding:0 5px;color:var(--green);font:bold 12px ui-monospace,monospace;min-width:21px;text-align:center}
+.held{background:#25563c!important;color:var(--green)!important;border-color:var(--green)!important}
+.guide{grid-row:5;display:flex;gap:4px 10px;align-items:center;flex-wrap:wrap;color:var(--muted);font-size:10px;background:#020a06c9}
+.guide strong{color:var(--green)}
+.guide kbd{color:var(--green)}
+.guide>span{white-space:nowrap}
+#startEngine,#stopEngine{padding:3px 7px;white-space:nowrap}
+footer{padding:4px var(--hud-edge) 5px;display:flex;flex-wrap:wrap;justify-content:space-between;column-gap:12px;row-gap:2px;color:var(--muted);font-size:10px;background:#020a06c9}
+footer p{margin:0}
+.warning{color:var(--amber)}
+.pause-cover{display:none;position:fixed;inset:0;background:#06110dcc;z-index:10;align-items:center;justify-content:center;padding:20px}
+.pause-cover.show{display:flex}
+.pause-box{background:var(--panel);border:1px solid var(--green);border-radius:14px;padding:24px;max-width:420px;text-align:center}
+.pause-box h2{margin:0 0 12px}.pause-box button{padding:10px 25px}.pause-box p{color:var(--muted)}
+.help{position:relative;margin:0 0 0 auto;padding:3px 6px;color:var(--muted);font-size:11px;pointer-events:auto}
+.help summary{cursor:pointer;color:var(--green);font-weight:650;white-space:nowrap}
+.help-content{position:absolute;right:0;bottom:calc(100% + 7px);z-index:5;width:min(650px,78vw);max-height:420px;overflow:auto;background:var(--panel);border:1px solid var(--green);border-radius:9px;padding:12px 16px;box-shadow:0 12px 36px #0009;color:var(--fg);font-size:13px;line-height:1.6;text-shadow:none}
+.help p{margin:6px 0}.help strong{color:var(--green)}
+.preset-line{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:8px 0}
+.preset-line select{flex:1;min-width:130px}
+.preset-line button{white-space:normal}
+@media(min-width:1500px){
+  .dashboard{grid-template-columns:minmax(435px,480px) minmax(440px,490px)}
+  .lesson-nav button{padding:6px 14px}
+}
+/* Controller configuration opens separately; the riding screen stays single-page. */
+.controller-cover{display:none;position:fixed;inset:0;z-index:20;background:#04100de8;align-items:center;justify-content:center;padding:12px}
+.controller-cover.show{display:flex}
+.controller-panel{width:min(980px,96vw);max-height:95vh;overflow:auto;background:var(--panel);border:1px solid var(--green);border-radius:12px;padding:16px;color:var(--fg)}
+.controller-panel h2{margin:0 0 6px;font-size:19px}
+.controller-live{font:12px ui-monospace,monospace;overflow-wrap:anywhere;color:var(--green);max-height:100px;overflow:auto}
+.controller-panel p{margin:6px 0;color:var(--muted);font-size:13px}
+.controller-panel select{width:100%;min-width:0;font:inherit;color:var(--fg);background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+.controller-panel button{padding:5px 9px;white-space:nowrap}
+.controller-grid{display:grid;gap:4px;margin:12px 0}
+.controller-row{display:grid;grid-template-columns:minmax(120px,1fr) minmax(190px,2fr) 86px 86px minmax(112px,1fr);gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line)}
+.controller-row label{font-weight:650;font-size:13px}
+.controller-role{display:flex;flex-direction:column;gap:3px;align-items:flex-start}
+.controller-role button{font-size:12px;padding:4px 7px;width:100%;text-align:center}
+.controller-row.learning{background:var(--accent);border-radius:5px}
+.controller-learn{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:8px;justify-content:space-between;padding:7px 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel2);margin:8px 0}
+.controller-learn p{color:var(--green);margin:0}
+.controller-learn[data-active=true]{border-color:var(--green)}
+.controller-learn[data-active=true] p{color:var(--amber)}
+.controller-row output{font:12px ui-monospace,monospace;color:var(--green);white-space:nowrap}
+.controller-row button{font-size:12px}
+.controller-head{color:var(--muted);font-size:12px}
+.controller-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:12px}
+#controllerStorageStatus{color:var(--muted);font-size:12px;min-height:17px;margin:5px 0}.storage-actions{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;align-items:center}.storage-actions button{font-size:12px;white-space:normal}#controllerMessage{color:var(--amber);min-height:20px;font-size:13px}
+#controllerDevices{color:var(--green);overflow-wrap:anywhere}
+@media(max-width:680px){.controller-row{grid-template-columns:1fr 1fr;gap:5px}.controller-row select{grid-column:span 2}.controller-head{display:none}.controller-row output{grid-column:span 2}}
+@media(prefers-reduced-motion:reduce){.bar i,.rpm-track .fill{transition:none}}
+</style>
+</head>
+<body>
+<div id="appShell">
+  <div class="road-view">
+    <canvas id="roadCanvas" width="960" height="240" role="img" aria-label="走行速度と進行方向に連動する緑色のワイヤーフレーム道路と交差点">走行視界はCanvas対応ブラウザーで表示されます。</canvas>
+  </div>
+<header><div><h1>MOTORCYCLE COORDINATION TRAINER <small>V2.3</small></h1><small>二輪教習・四肢協調操作トレーナー</small></div><div class="top-actions"><div class="sound-controls"><button id="engineSoundToggle" type="button" aria-pressed="false" title="クリックしてエンジン音を有効にします。">エンジン音 OFF</button><label for="engineSoundVolume">音量<input id="engineSoundVolume" type="range" min="0" max="100" step="1"></label></div><button id="controllerSetup" type="button">コントローラー設定</button><button id="restart">練習をリセット</button><button id="pause">一時停止</button></div></header>
+<main>
+<div class="route-bar">
+<nav class="lesson-nav" aria-label="練習メニュー" id="lessons"></nav>
+<div class="course-actions">
+  <div id="courseChoices" class="course-choices" role="group" aria-label="走行コース"></div>
+  <details id="courseMap" class="course-map">
+    <summary>コース図</summary>
+    <div class="course-map-popup"><canvas id="courseMapCanvas" width="360" height="330" role="img" aria-label="走行コースの俯瞰図、信号、一時停止、走行位置と進行方向"></canvas>
+    <p id="courseMapStatus">▲ 現在位置・進行方向</p><p id="courseMapLegend" hidden>● 信号（方向別の色）　<span style="color:#ff5252">▼</span> 一時停止</p></div>
+  </details>
+</div>
+    <div class="traffic-side" role="group" aria-label="通行区分">
+      <button id="trafficLeft" type="button" aria-pressed="true">左側通行</button>
+      <button id="trafficRight" type="button" aria-pressed="false">右側通行</button>
+    </div>
+</div>
+<div class="dashboard">
+<section class="panel instruments" aria-label="計器">
+  <div class="instrument-head"><span class="eyebrow">車両状態 / INSTRUMENTS</span>
+    <output class="heading-label" id="headingText">方位 000°</output>
+    <span id="engine" class="status" data-kind="off">ENGINE OFF</span>
+  </div>
+  <div class="meters">
+    <div class="meter"><label>速度</label><div class="readout"><span id="speed">0</span> <small>km/h</small></div></div>
+    <div class="meter"><label>エンジン回転数</label><div class="readout"><span id="rpm">0</span> <small>rpm</small></div></div>
+    <div class="meter gear"><label>ギア</label><div class="readout" id="gear">N</div></div>
+  </div>
+  <div class="rpm-track" aria-hidden="true"><div class="fill" id="rpmFill"></div></div><div class="ticks"><span>0</span><span>2,000</span><span>4,000</span><span>6,000</span><span>8,000</span><span>10,000</span></div>
+  <div class="drive-wrap">
+    <div><div class="bar-caption"><span>クラッチ接続率</span><output id="driveText">0%</output></div><div class="bar" data-tone="amber"><i id="driveBar"></i></div></div>
+    <div><div class="bar-caption"><span>状態</span><output id="motionText">停止</output></div><div class="bar"><i id="speedBar"></i></div></div>
+  </div>
+</section>
+<section class="panel exercise" aria-label="練習課題">
+  <div class="instrument-head"><span class="eyebrow">練習ガイド</span><span id="progress" class="status">0 / 0</span></div>
+  <h2 id="lessonTitle"></h2><div class="instruction" id="instruction" aria-live="polite"></div>
+  <div class="feedback" id="feedback" role="status">教習所の操作を思い出しながら、ゆっくり練習しよう。</div><details class="lesson-steps"><summary>課題の手順</summary><ol class="steps" id="steps"></ol></details>
+</section>
+</div>
+<details class="control-dock" open><summary>操作盤 <span>キーを押している間だけ操作。離すと徐々に戻る。</span></summary>
+<div class="controls">
+  <section class="panel control"><h3>クラッチ <span class="limb">左手</span></h3>
+    <div class="bar-caption"><span id="clutchState">完全接続</span><output id="clutchText">0%</output></div><div class="bar" data-tone="amber"><i id="clutchBar"></i></div>
+    <div class="keyrow"><button data-key="KeyA"><kbd>A</kbd> 全切り</button><button data-key="KeyS"><kbd>S</kbd> 半クラ</button></div><p>握り量を表示。AからSへ、Sから離すと接続。</p>
+  </section>
+  <section class="panel control"><h3>変速ペダル <span class="limb">左足</span></h3>
+    <div class="bar-caption"><span>現在のギア</span><output id="gearText">N</output></div>
+    <div class="keyrow gear-row"><button data-key="KeyW"><kbd>W</kbd> UP</button><button data-key="KeyX"><kbd>X</kbd> DOWN</button></div>
+    <p>全切り状態で操作。停車時のみ <kbd class="key">N</kbd> でニュートラル。</p>
+  </section>
+  <section class="panel control"><h3>アクセル <span class="limb">右手</span></h3>
+    <div class="bar-caption"><span>開度</span><output id="throttleText">0%</output></div><div class="bar"><i id="throttleBar"></i></div>
+    <div class="keyrow"><button data-key="KeyJ"><kbd>J</kbd> 弱く</button><button data-key="KeyI"><kbd>I</kbd> 強め</button></div><p>変速・停止前はキーを離して戻す。</p>
+  </section>
+  <section class="panel control"><h3>前後ブレーキ <span class="limb">右手・右足</span></h3>
+    <div class="bar-caption"><span>前</span><output id="frontText">0%</output></div><div class="bar" data-tone="amber"><i id="frontBar"></i></div>
+    <div class="bar-caption"><span>後</span><output id="rearText">0%</output></div><div class="bar" data-tone="amber"><i id="rearBar"></i></div>
+    <div class="keyrow"><button data-key="KeyK"><kbd>K</kbd> 前</button><button data-key="KeyL"><kbd>L</kbd> 後</button></div>
+  </section>
+  <section class="panel control"><h3>旋回 <span class="limb">左右</span></h3>
+    <div class="bar-caption"><span>操舵</span><output id="steerText">中央</output></div><div class="bar steer-track"><i id="steerBar"></i></div>
+    <div class="keyrow"><button data-key="ArrowLeft"><kbd>←</kbd> 左</button><button data-key="ArrowRight"><kbd>→</kbd> 右</button></div><p>走行中に旋回。離すと操舵が中央へ。</p>
+  </section>
+</div>
+</details>
+<div class="guide"><strong>キー操作：</strong><span><kbd class="key">A</kbd>＋<kbd class="key">X</kbd> 1速へ</span><span><kbd class="key">S</kbd>＋<kbd class="key">J</kbd> 発進</span><span><kbd class="key">A</kbd>＋<kbd class="key">W</kbd> シフトアップ</span><span><kbd class="key">K</kbd>＋<kbd class="key">L</kbd> 減速</span><button id="startEngine"><kbd class="key">R</kbd> 始動</button><button id="stopEngine"><kbd class="key">E</kbd> エンジン停止</button><details class="panel help"><summary>使い方と注意事項</summary><div class="help-content"><p><strong>最初は「発進・停止」から。</strong> 停車状態ではエンジンOFFから開始する（停止操作モードのみ走行中から開始）。Rで始動、Eでエンジン停止。Aを押してクラッチ表示が全切りになってからXで1速。Aを離す直前にSを押し、Jを重ねて発進。速度が上がったらSを離し、滑らかに接続する。減速時はアクセルを戻して前後ブレーキを操作し、停止前にAを押す。実車の操作順・速度・タイミングは教官の指示を優先する。</p><p>画面上部の「エンジン音 OFF」をクリックすると、回転数・アクセル開度に連動したエンジン音が有効になる。音量も調整できる。音は合成音で、実車の録音ではない。エンジン停止・エンスト・一時停止中は消音する。<br>このアプリではキーボードでは半クラッチの位置、アクセル・ブレーキの強さを離散的な入力で近似している。対応するコントローラーでは連続入力を利用できる。エンジンを停止しても車両は即座には停止しない。安全に停止してから、既にNに入っているかAでクラッチを切った状態でRを押して再始動する。エンジン停止中は駆動力を発生せず、惰性とブレーキを簡易的に計算する。ブラウザーによって複数キーの同時押しが認識されない場合は、別のキーボードを使用するか操作ボタンを併用する。</p><p>「仮想教習所」はこのアプリ独自の架空コース。外周路・交差点・S字・クランク・スラローム・一本橋を自由に走行できる。「コース図」で位置と進行方向を確認できる。従来の「格子道路」も選択でき、コース変更時は現在の練習をリセットする。格子道路ではコース図が現在位置を追従し、信号機・一時停止標識・停止線が配置される。信号はシミュレーション時間で変化し、一時停止中は時間も停止する。信号周期・道路配置は架空のゲーム設定であり、違反判定や自動停止は行わない。教習所の障害物と一本橋の高さは視覚表現のみで、衝突・脱輪・転倒の判定はない。左右矢印キーまたはコントローラーで旋回。交差点を曲がり、自由練習ができる。左右通行の切替は初期車線の基準を変更する。操舵は速度に応じた簡易計算であり、実車のカウンターステア、車体傾斜、タイヤ特性、転倒、停止時の足着き、安全確認、実際の卒業検定コースは再現していない。各課題の速度や判定は本アプリ専用の目安であり、実車で達成すべき値や検定基準ではない。</p></div></details></div>
+</main>
+<footer><p class="warning">教育補助用の簡易モデル。実車の物理特性や卒検の採点基準を再現するものではありません。実車では必ず教官の指示に従ってください。</p><p>Copyright (c) 2026 Yasuhiro Kaizu. All rights reserved.</p></footer>
+</div>
+<div class="pause-cover" id="pauseCover" role="dialog" aria-modal="true" aria-labelledby="pauseTitle"><div class="pause-box"><h2 id="pauseTitle">一時停止中</h2><p id="pauseReason">すべての操作入力を解除した。準備ができたら再開しよう。</p><button id="resume">練習を再開</button></div></div>
+<div class="controller-cover" id="controllerCover" role="dialog" aria-modal="true" aria-labelledby="controllerTitle">
+  <section class="controller-panel">
+    <h2 id="controllerTitle">USBゲームコントローラー設定</h2>
+    <p>コントローラーを接続し、一度ボタンなどを操作して認識させてください。操作をすべて離し、割り当てたい項目の「自動割当」をクリックしてください。</p>
+    <p id="controllerDevices" role="status">接続待ち</p>
+    <div class="preset-line"><label for="controllerPresetDevice">標準ゲームパッド</label><select id="controllerPresetDevice"></select><button id="controllerPreset" type="button">標準パッド割当</button></div>
+    <p>プリセット：左スティック左右＝旋回、LT＝クラッチ、RT＝アクセル、右スティック下＝前ブレーキ・右＝後ブレーキ、LB＝DOWN、RB＝UP、上側のフェイスボタン＝N、中央左／右＝停止／始動。割当後に入力値を確認してください。</p>
+    <div id="controllerLive" class="controller-live"></div>
+    <div id="controllerLearn" class="controller-learn">
+      <p id="controllerLearnStatus" role="status" aria-live="polite">自動割当：ボタンを押すか、スティック・トリガーを最大まで動かして戻します。</p>
+      <button id="controllerLearnCancel" type="button" disabled>取消</button>
+    </div>
+    <div class="controller-grid">
+      <div class="controller-row controller-head" aria-hidden="true"><span>操作</span><span>入力源（機器 / 軸・ボタン）</span><span>戻し位置</span><span>最大位置</span><span>入力値</span></div>
+      <div id="controllerRows"></div>
+    </div>
+    <div id="controllerMessage" role="status"></div>
+    <div class="storage-actions" role="group" aria-label="設定の保存と復元">
+      <button id="profileSave" type="button">ブラウザーに保存</button><button id="profileRestore" type="button">保存設定を復元</button>
+      <button id="profileDelete" type="button">保存設定を削除</button>
+    </div>
+    <div id="controllerStorageStatus" role="status"></div>
+    <p>変速の上下や操舵の左右は同一の軸を別方向に割当可能。「自動割当」では軸の戻し・最大位置を記録します。入力源の手動選択・戻し登録・最大登録でも微調整できます。「適用して有効にする」とブラウザーに自動保存します。次回起動時は設定を復元しますが、適用するまで入力は無効です。設定は同じブラウザーの保存領域だけに記録されます。削除はブラウザーの保存分のみです。実車での操作は教官の指示を優先してください。</p>
+    <div class="controller-actions"><button id="controllerDisable" type="button">キーボードのみで閉じる</button><button id="controllerEnable" type="button">適用して有効にする</button></div>
+  </section>
+</div>
+<script>
+'use strict';
+(() => {
+  const TRAFFIC_SIDE=Object.freeze({LEFT:'left',RIGHT:'right'});
+  const ENGINE_STATE=Object.freeze({OFF:'off',RUNNING:'running',STALLED:'stalled'});
+  // All training thresholds and approximate vehicle coefficients are centralized.
+  const CFG = Object.freeze({
+    physics: Object.freeze({idle:1300, maxRpm:10000, rpmPerKph:[0,245,145,105,84,70,61], gearAccel:[0,4.2,3.1,2.45,1.9,1.55,1.3],
+      maxSpeed:100, maxGear:6, kphPerMps:3.6, neutral:0, first:1, clutchRate:3.5, inputRate:4,
+      halfLever:.55, clutchCut:.84, clutchFull:.18, slightThrottle:.26, strongThrottle:.64, frontPressure:.52, rearPressure:.18,
+      frontDecel:6.0, rearDecel:2.35, rolling:.11, drag:.00013, engineBrake:.65, stallRpm:740, stallTime:.55,
+      stallEngagement:.77, lugRpm:1100, shiftClutch:.82, shiftThrottle:.16, stopSpeed:.35, launchAssist:.22, rpmRange:7800}),
+    training:Object.freeze({launchSpeed:8, halfSpeed:1.3, shift2:13, shift3:23, lowMin:3.5, lowMax:9, lowSeconds:3.0,
+      brakeThreshold:.13, lowLeverMin:.35, lowLeverMax:.72, lowThrottle:.12, stopInitialSpeed:25, completeClutch:.82,
+      stepDwell:.18, feedbackSeconds:4, maxStep:.05, second:2, third:3, stopThrottle:.08}),
+    layout:Object.freeze({minimumWidth:1000,minimumHeight:640}),
+    controller:Object.freeze({axisMinimum:-1,axisMaximum:1,buttonMinimum:0,buttonMaximum:1,deadZone:.035,
+      minimumCalibrationSpan:.15,pressThreshold:.65,releaseThreshold:.35,armingThrottleThreshold:.05}),
+    audio:Object.freeze({
+      defaultVolume:.35,masterLimit:.85,rpmPerCycleHz:120,minimumRpm:300,
+      harmonicCount:24,harmonicRolloff:5,harmonicDecay:1.35,
+      firingPulses:Object.freeze([Object.freeze({phase:0,strength:1}),Object.freeze({phase:.25,strength:.82})]),
+      pulseIdle:.20,pulseRpm:.09,pulseThrottle:.49,
+      cutoffBase:550,cutoffRpm:1500,cutoffThrottle:850,filterQ:.7,subBassCutoff:32,
+      noiseSeconds:1.5,noiseIdle:.012,noiseRpm:.025,noiseThrottle:.045,
+      noiseFrequencyBase:750,noiseFrequencyRpm:1200,noiseQ:.8,
+      pitchGlide:.045,toneGlide:.055,volumeGlide:.035,muteGlide:.018
+    }),
+    bindingCapture:Object.freeze({axisActivation:.45,axisRelease:.12,buttonActivation:.65,buttonRelease:.12,timeoutMs:15000}),
+    persistence:Object.freeze({storageKey:'MotorcycleCoordinationTrainer.controllerProfile',format:'motorcycle-coordination-controller',formatVersion:1,
+      maximumCharacters:65536,maximumIdLength:2048,maximumIndex:1023}),
+    steering:Object.freeze({responseRate:3.2,maxCurvature:.22,speedScaleKph:24,armingThreshold:.08,deadZone:.07,displayCenterThreshold:.01}),
+    view:Object.freeze({
+      eyeHeight:1.36, horizonRatio:.28, focalRatio:1.05, farDepth:120,
+      gridSpacing:1.5, dashPeriod:3, dashLength:1.1, roadHalfWidth:3, roadSpacing:60, crossOffset:36,
+      laneCenterFraction:.5, initialSide:TRAFFIC_SIDE.LEFT,
+      maxPixelRatio:2, lineWidth:1, edgeWidth:1.5, centerWidth:1.8,
+      sky:'#030b07',ground:'#08160e',road:'#07100b',
+      grid:'#24543b',roadGrid:'#326c49',edge:'#77e7a0',center:'#99f6b5',horizon:'#305a40',
+      feature:'#97f5b5',cone:'#ffcf87',fence:'#37694a'
+    }),
+    keys:Object.freeze({cut:'KeyA',half:'KeyS',up:'KeyW',down:'KeyX',low:'KeyJ',high:'KeyI',front:'KeyK',rear:'KeyL',neutral:'KeyN',start:'KeyR',stop:'KeyE',steerLeft:'ArrowLeft',steerRight:'ArrowRight'}),
+    lessons:Object.freeze({launch:'launch', shift:'shift', crawl:'crawl', stop:'stop', free:'free'})
+  });
+  const clamp = (n,min,max) => Math.max(min,Math.min(max,n));
+  const approach = (current,target,amount) => current + clamp(target-current,-amount,amount);
+  const pct = n => Math.round(n*100);
+  const P=CFG.physics, T=CFG.training, K=CFG.keys, V=CFG.view, G=CFG.controller, S=CFG.steering, F=CFG.persistence;
+  const CHANNEL_KIND=Object.freeze({AXIS:'axis',BUTTON:'button'});
+  const CONTROL_ROLES=Object.freeze([
+    {name:'clutch',label:'クラッチ',continuous:true},{name:'throttle',label:'アクセル',continuous:true},
+    {name:'front',label:'前ブレーキ',continuous:true},{name:'rear',label:'後ブレーキ',continuous:true},
+    {name:'up',label:'シフトアップ',continuous:false},{name:'down',label:'シフトダウン',continuous:false},
+    {name:'neutral',label:'ニュートラル',continuous:false},{name:'start',label:'エンジン始動',continuous:false},
+    {name:'stop',label:'エンジン停止',continuous:false},
+    {name:'steerLeft',label:'旋回・左',continuous:true},{name:'steerRight',label:'旋回・右',continuous:true}
+  ].map(Object.freeze));
+  const ANALOG_ROLES=Object.freeze(CONTROL_ROLES.filter(role=>role.continuous));
+  const COMMAND_ROLES=Object.freeze(CONTROL_ROLES.filter(role=>!role.continuous));
+  const neutralControls=()=>Object.fromEntries(ANALOG_ROLES.map(role=>[role.name,0]));
+  const mergeControls=(keyboard,controller)=>Object.fromEntries(ANALOG_ROLES.map(role=>
+    [role.name,Math.max(keyboard[role.name]||0,controller[role.name]||0)]));
+
+
+  // Preserve the full desktop layout even when the browser content area is small.
+  // Above the minimum size the interface remains at its natural readable scale.
+  class ViewportFit {
+    #shell; #viewport; #config;
+    constructor(shell,viewport,config){
+      this.#shell=shell;this.#viewport=viewport;this.#config=config;
+      this.#viewport.addEventListener('resize',()=>this.update());
+      this.update();
+    }
+    static dimensions(width,height,config){
+      if(!Number.isFinite(width)||!Number.isFinite(height)||width<=0||height<=0)return null;
+      const scale=Math.min(1,width/config.minimumWidth,height/config.minimumHeight);
+      return {width:width/scale,height:height/scale,scale};
+    }
+    update(){
+      const fit=ViewportFit.dimensions(this.#viewport.innerWidth,this.#viewport.innerHeight,this.#config);
+      if(!fit)return;
+      this.#shell.style.width=fit.width+'px';
+      this.#shell.style.height=fit.height+'px';
+      this.#shell.style.transform='scale('+fit.scale+')';
+    }
+  }
+
+  class InputController {
+    #held=new Set(); #pointers=new Map(); #action; #active; #onInactive;
+    constructor(action,active,onInactive) {
+      this.#action=action; this.#active=active; this.#onInactive=onInactive;
+      const allowed=new Set(Object.values(K));
+      window.addEventListener('keydown',e=>{
+        if(!allowed.has(e.code)||e.ctrlKey||e.metaKey||e.altKey||!this.#active()) return;
+        e.preventDefault();
+        if(!e.repeat&&!this.#held.has(e.code)){this.#held.add(e.code);this.#action(e.code);}
+      });
+      window.addEventListener('keyup',e=>{
+        if(allowed.has(e.code)){if(this.#active())e.preventDefault();this.#held.delete(e.code);}
+      });
+      document.querySelectorAll('[data-key]').forEach(button=>{
+        button.addEventListener('pointerdown',e=>{
+          if(!this.#active()||e.button!==0)return;
+          e.preventDefault();button.setPointerCapture(e.pointerId);
+          this.#pointers.set(e.pointerId,button.dataset.key);this.#action(button.dataset.key);
+        });
+        const release=e=>this.#pointers.delete(e.pointerId);
+        button.addEventListener('pointerup',release);
+        button.addEventListener('pointercancel',release);
+        button.addEventListener('lostpointercapture',release);
+        // Enter/space activates discrete shift actions for keyboard accessibility.
+        button.addEventListener('click',e=>{
+          if(e.detail===0&&this.#active()&&[K.up,K.down].includes(button.dataset.key))this.#action(button.dataset.key);
+        });
+      });
+      window.addEventListener('blur',()=>{this.clear();this.#onInactive();});
+      document.addEventListener('visibilitychange',()=>{if(document.hidden){this.clear();this.#onInactive();}});
+    }
+    has(key){return this.#held.has(key)||[...this.#pointers.values()].includes(key);}
+    clear(){this.#held.clear();this.#pointers.clear();}
+    values(){
+      return {clutch:this.has(K.cut)?1:this.has(K.half)?P.halfLever:0,
+        throttle:this.has(K.high)?P.strongThrottle:this.has(K.low)?P.slightThrottle:0,
+        front:this.has(K.front)?P.frontPressure:0,rear:this.has(K.rear)?P.rearPressure:0,
+        steerLeft:this.has(K.steerLeft)?1:0,steerRight:this.has(K.steerRight)?1:0};
+    }
+  }
+
+  // Read only browser-exposed local controller channels; no network or device-specific drivers.
+  class GamepadReader {
+    #navigator;
+    constructor(browserNavigator){this.#navigator=browserNavigator;}
+    read(){
+      if(!this.#navigator||typeof this.#navigator.getGamepads!=='function'){
+        return {devices:[],message:'このブラウザーではゲームコントローラーAPIが利用できません。'};
+      }
+      try{
+        const devices=Array.from(this.#navigator.getGamepads()||[]).filter(pad=>pad&&pad.connected!==false).map(pad=>({
+          index:pad.index,id:String(pad.id||'Controller '+pad.index),mapping:pad.mapping||'',
+          axes:Array.from(pad.axes||[],value=>Number.isFinite(value)?clamp(value,G.axisMinimum,G.axisMaximum):null),
+          buttons:Array.from(pad.buttons||[],button=>button&&Number.isFinite(button.value)?clamp(button.value,0,1):button?.pressed?1:0)
+        }));
+        return {devices,message:devices.length?devices.map(pad=>pad.id+'（軸 '+pad.axes.length+' / ボタン '+pad.buttons.length+'）').join(' / '):
+          '未検出：接続後、ボタンまたはレバーを操作してください。'};
+      }catch(error){
+        return {devices:[],message:'コントローラー入力を利用できません：'+(error?.name||'UnknownError')};
+      }
+    }
+    static raw(devices,source){
+      const pad=devices.find(device=>device.index===source.deviceIndex&&device.id===source.deviceId);
+      if(!pad)return null;
+      const channel=source.kind===CHANNEL_KIND.AXIS?pad.axes:pad.buttons;
+      const value=channel[source.channel];
+      return Number.isFinite(value)?value:null;
+    }
+    static sources(devices){
+      return devices.flatMap(pad=>[
+        ...pad.axes.map((_,channel)=>({deviceIndex:pad.index,deviceId:pad.id,kind:CHANNEL_KIND.AXIS,channel})),
+        ...pad.buttons.map((_,channel)=>({deviceIndex:pad.index,deviceId:pad.id,kind:CHANNEL_KIND.BUTTON,channel}))
+      ]);
+    }
+    static sourceKey(source){return JSON.stringify([source.deviceIndex,source.deviceId,source.kind,source.channel]);}
+    static label(source){return '機器 '+(source.deviceIndex+1)+' / '+(source.kind===CHANNEL_KIND.AXIS?'軸 ':'ボタン ')+(source.channel+1);}
+  }
+
+  // Capture an intentional change from the rest position without assuming a pad's numbering.
+  const CAPTURE_STATE=Object.freeze({WAITING:'waiting',RETURN:'return',COMPLETE:'complete',FAILED:'failed'});
+  class InputBindingCapture {
+    #channels; #candidate=null; #startedAt=null; #config; #keys; #finished=false;
+    constructor(devices,config){
+      this.#config=config;
+      const sources=GamepadReader.sources(devices);
+      this.#keys=new Set(sources.map(GamepadReader.sourceKey));
+      this.#channels=sources.flatMap(source=>{
+        const rest=GamepadReader.raw(devices,source);
+        return rest===null?[]:[{source,rest,key:GamepadReader.sourceKey(source),
+          ready:source.kind===CHANNEL_KIND.AXIS||rest<=config.buttonRelease}];
+      });
+    }
+    get available(){return this.#channels.length>0;}
+    #finish(result){this.#finished=true;return result;}
+    #fail(message){return this.#finish({state:CAPTURE_STATE.FAILED,message});}
+    #sameChannels(devices){
+      const keys=GamepadReader.sources(devices).map(GamepadReader.sourceKey);
+      return keys.length===this.#keys.size&&keys.every(key=>this.#keys.has(key));
+    }
+    #active(values){
+      const config=this.#config;
+      return this.#channels.filter(channel=>{
+        const raw=values.get(channel.key);
+        if(raw===null)return false;
+        if(channel.source.kind===CHANNEL_KIND.AXIS)return Math.abs(raw-channel.rest)>=config.axisActivation;
+        if(!channel.ready){
+          // A button already held when capture starts is ignored until released.
+          if(raw<=config.buttonRelease)channel.ready=true;
+          return false;
+        }
+        return raw>=config.buttonActivation;
+      });
+    }
+    #complete(channel,endpoints){
+      return this.#finish({state:CAPTURE_STATE.COMPLETE,source:channel.source,endpoints});
+    }
+    #followAxis(values,active){
+      const candidate=this.#candidate,channel=candidate.channel,raw=values.get(channel.key);
+      if(raw===null)return this.#fail('選択した軸の入力を取得できなくなりました。もう一度お試しください。');
+      if(active.some(other=>other.key!==channel.key))return this.#fail('複数の入力を検出しました。1つずつ操作して再試行してください。');
+      const displacement=raw-channel.rest;
+      if(displacement*candidate.direction<=-this.#config.axisActivation)return this.#fail('軸の反対方向も検出しました。片方向だけ操作して再試行してください。');
+      if(displacement*candidate.direction>(candidate.peak-channel.rest)*candidate.direction)candidate.peak=raw;
+      if(Math.abs(displacement)<=this.#config.axisRelease)return this.#complete(channel,{rest:channel.rest,full:candidate.peak});
+      return {state:CAPTURE_STATE.RETURN,source:channel.source};
+    }
+    poll(devices,now){
+      if(this.#finished)return {state:CAPTURE_STATE.FAILED,message:'入力検出は終了しています。'};
+      if(!this.available)return this.#fail('利用可能な入力がありません。');
+      if(Number.isFinite(now)){
+        if(this.#startedAt===null)this.#startedAt=now;
+        if(now-this.#startedAt>=this.#config.timeoutMs)return this.#fail('入力待ちがタイムアウトしました。もう一度、自動割当を選択してください。');
+      }
+      if(!this.#sameChannels(devices))return this.#fail('機器の接続状態が変わりました。接続を確認して再試行してください。');
+      const values=new Map(this.#channels.map(channel=>[channel.key,GamepadReader.raw(devices,channel.source)]));
+      const active=this.#active(values);
+      if(this.#candidate)return this.#followAxis(values,active);
+      if(active.length>1)return this.#fail('複数の入力を検出しました。1つずつ操作して再試行してください。');
+      if(!active.length)return {state:CAPTURE_STATE.WAITING};
+      const channel=active[0],raw=values.get(channel.key);
+      if(channel.source.kind===CHANNEL_KIND.BUTTON)return this.#complete(channel,{rest:G.buttonMinimum,full:G.buttonMaximum});
+      // Continue sampling the peak until the axis is released; preserve its actual polarity.
+      this.#candidate={channel,direction:Math.sign(raw-channel.rest),peak:raw};
+      return {state:CAPTURE_STATE.RETURN,source:channel.source};
+    }
+  }
+
+  // Calibrated endpoints support centered, reversed, full-range and button inputs.
+  class ControllerProfile {
+    #bindings=new Map();
+    binding(role){
+      const binding=this.#bindings.get(role);
+      return binding?{...binding,source:{...binding.source}}:null;
+    }
+    bind(role,source,endpoints=null){
+      if(!CONTROL_ROLES.some(spec=>spec.name===role))throw new RangeError('Unknown controller role');
+      if(!source){this.#bindings.delete(role);return;}
+      if(typeof source.deviceId!=='string'||!source.deviceId.trim()||!Number.isInteger(source.deviceIndex)||source.deviceIndex<0||
+        !Number.isInteger(source.channel)||source.channel<0||
+        !Object.values(CHANNEL_KIND).includes(source.kind))throw new TypeError('Invalid controller channel');
+      const button=source.kind===CHANNEL_KIND.BUTTON;
+      const binding={source:{deviceIndex:source.deviceIndex,deviceId:source.deviceId,kind:source.kind,channel:source.channel},rest:button?G.buttonMinimum:null,full:button?G.buttonMaximum:null};
+      if(endpoints){
+        const minimum=button?G.buttonMinimum:G.axisMinimum,maximum=button?G.buttonMaximum:G.axisMaximum;
+        if(!ControllerProfile.calibrated(endpoints)||[endpoints.rest,endpoints.full].some(value=>value<minimum||value>maximum))throw new RangeError('Invalid calibration endpoints');
+        binding.rest=endpoints.rest;binding.full=endpoints.full;
+      }
+      this.#bindings.set(role,binding);
+    }
+    records(){
+      return CONTROL_ROLES.flatMap(spec=>{
+        const binding=this.binding(spec.name);return binding?[{role:spec.name,...binding}]:[];
+      });
+    }
+    restore(records){
+      // Validate the complete replacement before touching the current profile.
+      if(!Array.isArray(records)||!records.length||records.length>CONTROL_ROLES.length)throw new TypeError('Invalid profile binding count');
+      const candidate=new ControllerProfile(),used=new Set();
+      for(const row of records){
+        if(!row||typeof row!=='object'||!row.source||typeof row.source!=='object'||used.has(row.role))throw new TypeError('Invalid or duplicate role');
+        const source=row.source;
+        if(typeof source.deviceId!=='string'||source.deviceId.length>F.maximumIdLength||
+          source.deviceIndex>F.maximumIndex||source.channel>F.maximumIndex)throw new RangeError('Invalid device identifier');
+        candidate.bind(row.role,source,{rest:row.rest,full:row.full});
+        used.add(row.role);
+      }
+      this.#bindings=candidate.#bindings;
+    }
+    reconcileDevices(devices){
+      // Reassign a changed index only when the saved and connected device ID is unambiguous.
+      const groups=new Map();
+      for(const binding of this.#bindings.values()){
+        const id=binding.source.deviceId;
+        if(!groups.has(id))groups.set(id,[]);
+        groups.get(id).push(binding);
+      }
+      let changed=0;
+      for(const [id,bindings] of groups){
+        const indices=new Set(bindings.map(binding=>binding.source.deviceIndex));
+        const matches=devices.filter(device=>device.id===id);
+        if(indices.size!==1||matches.length!==1)continue;
+        const device=matches[0],oldIndex=indices.values().next().value;
+        if(device.index===oldIndex)continue;
+        if(bindings.some(binding=>GamepadReader.raw(devices,{...binding.source,deviceIndex:device.index})===null))continue;
+        for(const binding of bindings)binding.source={...binding.source,deviceIndex:device.index};
+        changed++;
+      }
+      return changed;
+    }
+    capture(role,endpoint,devices){
+      const binding=this.#bindings.get(role);
+      if(!binding||!['rest','full'].includes(endpoint))return false;
+      const raw=GamepadReader.raw(devices,binding.source);
+      if(raw===null)return false;
+      binding[endpoint]=raw;return true;
+    }
+    static calibrated(binding){
+      return !!binding&&Number.isFinite(binding.rest)&&Number.isFinite(binding.full)&&
+        Math.abs(binding.full-binding.rest)>=G.minimumCalibrationSpan;
+    }
+    static normalized(raw,binding){
+      if(!Number.isFinite(raw)||!ControllerProfile.calibrated(binding))return 0;
+      const value=clamp((raw-binding.rest)/(binding.full-binding.rest),0,1);
+      return value<=G.deadZone?0:(value-G.deadZone)/(1-G.deadZone);
+    }
+    value(role,devices){
+      const binding=this.#bindings.get(role);
+      return binding?ControllerProfile.normalized(GamepadReader.raw(devices,binding.source),binding):0;
+    }
+    validate(devices){
+      if(!this.#bindings.size)return {ok:false,message:'少なくとも1つの操作を割り当ててください。'};
+      for(const spec of CONTROL_ROLES){
+        const binding=this.#bindings.get(spec.name);
+        if(!binding)continue;
+        if(GamepadReader.raw(devices,binding.source)===null)return {ok:false,message:spec.label+'：接続または入力源を確認してください。'};
+        if(!ControllerProfile.calibrated(binding))return {ok:false,message:spec.label+'：戻し位置と最大位置を登録してください。'};
+      }
+      return {ok:true,message:'設定完了'};
+    }
+  }
+
+  // Versioned, data-only serialization for browser storage. Never evaluate stored text as script.
+  class ControllerProfileCodec {
+    static encode(profile){
+      const verified=new ControllerProfile();
+      verified.restore(profile.records());
+      const text=JSON.stringify({format:F.format,formatVersion:F.formatVersion,bindings:verified.records()},null,2);
+      if(text.length>F.maximumCharacters)throw new RangeError('Profile exceeds maximum size');
+      return text;
+    }
+    static decode(text){
+      if(typeof text!=='string'||text.length>F.maximumCharacters)throw new RangeError('Invalid profile size');
+      const data=JSON.parse(text);
+      if(!data||typeof data!=='object'||data.format!==F.format||data.formatVersion!==F.formatVersion)throw new TypeError('Unknown profile format or version');
+      const verified=new ControllerProfile();
+      verified.restore(data.bindings);
+      return verified.records();
+    }
+  }
+
+  // Browser storage can be blocked or unavailable on local file URLs. Keep it optional.
+  class ControllerProfileStore {
+    #browser; #codec;
+    constructor(browser,codec){this.#browser=browser;this.#codec=codec;}
+    #storage(){
+      const storage=this.#browser.localStorage;
+      if(!storage)throw new Error('LocalStorageUnavailable');
+      return storage;
+    }
+    load(){
+      try{
+        const text=this.#storage().getItem(F.storageKey);
+        if(text===null)return {ok:true,found:false,message:'保存済みの設定はありません。'};
+        return {ok:true,found:true,records:this.#codec.decode(text),message:'保存設定を復元しました。入力値を確認して適用してください。'};
+      }catch(error){return {ok:false,message:'保存設定を読み込めません。ブラウザーの保存設定と割当を確認してください。',reason:error?.name||'UnknownError'};}
+    }
+    save(profile){
+      let text;
+      try{text=this.#codec.encode(profile);}
+      catch(error){return {ok:false,message:'未校正の入力があります。割当と戻し・最大位置を確認してください。',reason:error?.name||'InvalidProfile'};}
+      try{
+        this.#storage().setItem(F.storageKey,text);
+        return {ok:true,message:'ブラウザーに設定を保存しました。'};
+      }catch(error){return {ok:false,message:'ブラウザーに保存できません。設定は現在のページ内でのみ利用できます。',reason:error?.name||'UnknownError'};}
+    }
+    remove(){
+      try{this.#storage().removeItem(F.storageKey);return {ok:true,message:'ブラウザーの保存設定を削除しました。現在の割当は保持しています。'};}
+      catch(error){return {ok:false,message:'保存設定を削除できません。',reason:error?.name||'UnknownError'};}
+    }
+  }
+
+  // Canonical Gamepad API mapping; never assume an unknown device uses this layout.
+  class StandardPadProfile {
+    static #mapping='standard';
+    static #layout=Object.freeze([
+      {role:'clutch',kind:CHANNEL_KIND.BUTTON,channel:6,rest:0,full:1},
+      {role:'throttle',kind:CHANNEL_KIND.BUTTON,channel:7,rest:0,full:1},
+      {role:'front',kind:CHANNEL_KIND.AXIS,channel:3,rest:0,full:1},
+      {role:'rear',kind:CHANNEL_KIND.AXIS,channel:2,rest:0,full:1},
+      {role:'up',kind:CHANNEL_KIND.BUTTON,channel:5,rest:0,full:1},
+      {role:'down',kind:CHANNEL_KIND.BUTTON,channel:4,rest:0,full:1},
+      {role:'neutral',kind:CHANNEL_KIND.BUTTON,channel:3,rest:0,full:1},
+      {role:'start',kind:CHANNEL_KIND.BUTTON,channel:9,rest:0,full:1},
+      {role:'stop',kind:CHANNEL_KIND.BUTTON,channel:8,rest:0,full:1},
+      {role:'steerLeft',kind:CHANNEL_KIND.AXIS,channel:0,rest:0,full:-1},
+      {role:'steerRight',kind:CHANNEL_KIND.AXIS,channel:0,rest:0,full:1}
+    ].map(Object.freeze));
+    static supports(device){
+      return device.mapping===this.#mapping&&this.#layout.every(spec=>
+        Number.isFinite((spec.kind===CHANNEL_KIND.AXIS?device.axes:device.buttons)[spec.channel]));
+    }
+    static apply(profile,device){
+      if(!device||!this.supports(device))return false;
+      for(const spec of this.#layout){
+        profile.bind(spec.role,{deviceIndex:device.index,deviceId:device.id,kind:spec.kind,channel:spec.channel},
+          {rest:spec.rest,full:spec.full});
+      }
+      return true;
+    }
+  }
+
+  // Merge continuous input separately from debounced, edge-triggered commands.
+  // On a disconnect, disable the mapped input and let the app pause.
+  class ControllerInput {
+    #profile; #enabled=false; #armed=false; #held=new Map();
+    constructor(profile){this.#profile=profile;}
+    get enabled(){return this.#enabled;}
+    enable(devices){
+      const validation=this.#profile.validate(devices);
+      if(validation.ok){this.#enabled=true;this.suspend();}
+      return validation;
+    }
+    disable(){this.#enabled=false;this.suspend();}
+    suspend(){this.#armed=false;this.#held.clear();}
+    sample(devices){
+      const values=neutralControls(),commands=[];
+      if(!this.#enabled)return {values,commands,lost:false,waiting:false};
+      const validation=this.#profile.validate(devices);
+      if(!validation.ok){this.disable();return {values,commands,lost:true,waiting:false,message:validation.message};}
+      for(const spec of ANALOG_ROLES)values[spec.name]=this.#profile.value(spec.name,devices);
+      const commandValues=COMMAND_ROLES.map(spec=>[spec.name,this.#profile.value(spec.name,devices)]);
+      if(!this.#armed){
+        // Do not accelerate or generate commands from controls held through pause/resume.
+        if(values.throttle>G.armingThrottleThreshold||Math.max(values.steerLeft,values.steerRight)>S.armingThreshold||commandValues.some(([,value])=>value>G.releaseThreshold)){
+          values.throttle=0;values.steerLeft=0;values.steerRight=0;return {values,commands,lost:false,waiting:true};
+        }
+        this.#armed=true;
+      }
+      for(const [role,value] of commandValues){
+        if(value<=G.releaseThreshold)this.#held.set(role,false);
+        else if(value>=G.pressThreshold&&!this.#held.get(role)){this.#held.set(role,true);commands.push(role);}
+      }
+      return {values,commands,lost:false,waiting:false};
+    }
+  }
+
+  class ControllerSettingsView {
+    #profile; #controller; #onClose; #rows=[]; #devices=[]; #sources=new Map(); #signature=null; #open=false;
+    #cover; #deviceText; #live; #message; #enableButton; #disableButton; #setupButton; #presetSelect; #presetButton;
+    #store; #storageStatus; #hasSaved=false; #saveFailed=false;
+    #learnSession=null; #learnPanel; #learnStatus; #learnCancel;
+    constructor(profile,controller,onClose,store){
+      this.#profile=profile;this.#controller=controller;this.#onClose=onClose;this.#store=store;
+      this.#cover=document.getElementById('controllerCover');
+      this.#deviceText=document.getElementById('controllerDevices');
+      this.#live=document.getElementById('controllerLive');
+      this.#message=document.getElementById('controllerMessage');
+      this.#enableButton=document.getElementById('controllerEnable');
+      this.#disableButton=document.getElementById('controllerDisable');
+      this.#setupButton=document.getElementById('controllerSetup');
+      this.#presetSelect=document.getElementById('controllerPresetDevice');
+      this.#presetButton=document.getElementById('controllerPreset');
+      this.#storageStatus=document.getElementById('controllerStorageStatus');
+      this.#learnPanel=document.getElementById('controllerLearn');
+      this.#learnStatus=document.getElementById('controllerLearnStatus');
+      this.#learnCancel=document.getElementById('controllerLearnCancel');
+      this.#learnCancel.addEventListener('click',()=>this.#cancelLearn('自動割当を取り消しました。'));
+      window.addEventListener('blur',()=>this.#cancelLearn('画面が非アクティブになったため、自動割当を取り消しました。'));
+      document.addEventListener('visibilitychange',()=>{if(document.hidden)this.#cancelLearn('画面が非表示になったため、自動割当を取り消しました。');});
+      window.addEventListener('keydown',event=>{if(event.code==='Escape'&&this.#learnSession){event.preventDefault();this.#cancelLearn('自動割当を取り消しました。');}});
+      document.getElementById('profileSave').addEventListener('click',()=>{if(!this.#blockWhileLearning())this.#save();});
+      document.getElementById('profileRestore').addEventListener('click',()=>this.#restore());
+      document.getElementById('profileDelete').addEventListener('click',()=>{
+        if(typeof window.confirm==='function'&&!window.confirm('ブラウザーに保存した設定を削除しますか？ 現在の割当は保持します。'))return;
+        const result=this.#store.remove();this.#storageStatus.textContent=result.message;
+        if(result.ok){this.#hasSaved=false;this.#saveFailed=false;}
+        this.updateStatus(false);
+      });
+      this.#presetButton.addEventListener('click',()=>{
+        this.#cancelLearn('自動割当を取り消しました。');
+        const device=this.#devices.find(pad=>String(pad.index)===this.#presetSelect.value);
+        if(!StandardPadProfile.apply(this.#profile,device)){this.#message.textContent='標準マッピングの対応機器を選択してください。';return;}
+        this.#updateOptions(GamepadReader.sources(this.#devices));
+        for(const row of this.#rows)this.#refreshRow(row);
+        this.#message.textContent='標準パッドの割当完了。各操作の入力値・校正を確認し、適用してください。';this.#markDirty();
+      });
+      const container=document.getElementById('controllerRows');
+      for(const spec of CONTROL_ROLES)this.#rows.push(this.#createRow(container,spec));
+      this.#enableButton.addEventListener('click',()=>{
+        if(this.#blockWhileLearning())return;
+        const result=this.#controller.enable(this.#devices);
+        if(result.ok){this.#save();this.#close();}else this.#message.textContent=result.message;
+      });
+      this.#disableButton.addEventListener('click',()=>{this.#controller.disable();this.#close();});
+      this.#restore();
+    }
+    get isOpen(){return this.#open;}
+    #markDirty(){
+
+      this.#storageStatus.textContent='未保存の変更があります。適用またはブラウザーに保存してください。';
+    }
+    #save(){
+
+      const result=this.#store.save(this.#profile);
+      this.#storageStatus.textContent=result.message;
+      this.#saveFailed=!result.ok;
+      if(result.ok)this.#hasSaved=true;
+      this.updateStatus(false);
+      return result.ok;
+    }
+    #applyRecords(records){
+      this.#profile.restore(records);
+      this.#controller.disable();
+      const changed=this.#profile.reconcileDevices(this.#devices);
+      this.#message.textContent=changed?'同一IDの機器番号を更新しました。入力値を確認してください。':'';
+      this.#updateOptions(GamepadReader.sources(this.#devices));
+      for(const row of this.#rows)this.#refreshRow(row);
+    }
+    #restore(){
+      this.#cancelLearn('自動割当を取り消しました。');
+      const result=this.#store.load();
+      this.#storageStatus.textContent=result.message;
+      if(result.ok&&result.found){
+        this.#applyRecords(result.records);this.#hasSaved=true;this.#saveFailed=false;
+      }else if(result.ok){this.#hasSaved=false;}
+      this.updateStatus(false);
+    }
+    #createRow(container,spec){
+      const row=document.createElement('div');row.className='controller-row';
+      const roleCell=document.createElement('div');roleCell.className='controller-role';
+      const label=document.createElement('label');label.textContent=spec.label;
+      const auto=document.createElement('button');auto.type='button';auto.textContent='自動割当';
+      auto.setAttribute('aria-label',spec.label+'の自動割当');auto.setAttribute('aria-pressed','false');
+      roleCell.append(label,auto);
+      const select=document.createElement('select');select.id='controller-map-'+spec.name;label.htmlFor=select.id;
+      const rest=document.createElement('button');rest.type='button';rest.textContent='戻し登録';
+      const full=document.createElement('button');full.type='button';full.textContent='最大登録';
+      const output=document.createElement('output');
+      row.append(roleCell,select,rest,full,output);container.append(row);
+      const item={spec,row,auto,select,rest,full,output};
+      auto.addEventListener('click',()=>this.#startLearn(item));
+      select.addEventListener('change',()=>{
+        this.#cancelLearn('自動割当を取り消しました。');
+        const source=this.#sources.get(select.value);
+        this.#profile.bind(spec.name,source||null);this.#message.textContent='';this.#markDirty();
+        this.#refreshRow(item);
+      });
+      rest.addEventListener('click',()=>this.#capture(item,'rest'));
+      full.addEventListener('click',()=>this.#capture(item,'full'));
+      return item;
+    }
+    #capture(row,endpoint){
+      this.#cancelLearn('自動割当を取り消しました。');
+      if(!this.#profile.capture(row.spec.name,endpoint,this.#devices)){
+        this.#message.textContent='入力源を選択し、機器の接続を確認してください。';return;
+      }
+      this.#message.textContent=row.spec.label+'：'+(endpoint==='rest'?'戻し位置':'最大位置')+'を登録しました。';this.#markDirty();
+      this.#refreshRow(row);
+    }
+    open(snapshot){
+      this.#open=true;this.#signature=null;this.#message.textContent='';
+      this.#setLearnMessage('自動割当：ボタンを押すか、スティック・トリガーを最大まで動かして戻します。');
+      this.#cover.classList.toggle('show',true);
+      this.refresh(snapshot);this.#disableButton.focus();
+    }
+    #close(){
+      this.#cancelLearn('自動割当を取り消しました。');
+      this.#open=false;this.#cover.classList.toggle('show',false);
+      this.updateStatus(false);this.#onClose();
+    }
+    updateStatus(waiting){
+      const state=this.#controller.enabled?(waiting?'（入力待ち）':this.#saveFailed?'（有効・未保存）':'（有効）'):
+        this.#hasSaved?'（保存設定あり）':'';
+      const text='コントローラー設定'+state;
+      if(this.#setupButton.textContent!==text)this.#setupButton.textContent=text;
+    }
+    refresh(snapshot,now){
+      if(!this.#open)return;
+      this.#devices=snapshot.devices;
+      if(this.#deviceText.textContent!==snapshot.message)this.#deviceText.textContent=snapshot.message;
+      const live=this.#devices.map(pad=>{
+        const axes=pad.axes.map((v,i)=>'軸'+(i+1)+':'+(v===null?'—':v.toFixed(2)));
+        const buttons=pad.buttons.map((v,i)=>'B'+(i+1)+':'+v.toFixed(2));
+        return '機器 '+(pad.index+1)+'　'+[...axes,...buttons].join('　');
+      }).join(' / ');
+      if(this.#live.textContent!==live)this.#live.textContent=live;
+      const sources=GamepadReader.sources(this.#devices);
+      const signature=JSON.stringify([sources.map(GamepadReader.sourceKey),this.#devices.map(pad=>pad.mapping)]);
+      if(signature!==this.#signature){
+        if(this.#signature!==null)this.#cancelLearn('機器の接続状態が変わりました。接続を確認して再試行してください。');
+        this.#signature=signature;
+        if(this.#profile.reconcileDevices(this.#devices)>0)this.#message.textContent='同一IDの機器番号を更新しました。入力値を確認してください。';
+        this.#updateOptions(sources);this.#updatePresets();
+      }
+      this.#pollLearn(now);
+      for(const row of this.#rows)this.#refreshRow(row);
+    }
+    #setLearnMessage(message){
+      if(this.#learnStatus.textContent!==message)this.#learnStatus.textContent=message;
+    }
+    #showLearnState(){
+      const role=this.#learnSession?.row.spec.name;
+      this.#learnPanel.dataset.active=String(!!role);
+      this.#learnCancel.disabled=!role;
+      for(const row of this.#rows){
+        const active=row.spec.name===role;
+        row.row.classList.toggle('learning',active);
+        row.auto.setAttribute('aria-pressed',String(active));
+        row.auto.textContent=active?'取消':'自動割当';
+      }
+    }
+    #startLearn(row){
+      if(!this.#open)return;
+      if(this.#learnSession?.row===row){this.#cancelLearn('自動割当を取り消しました。');return;}
+      const capture=new InputBindingCapture(this.#devices,CFG.bindingCapture);
+      if(!capture.available){
+        this.#cancelLearn('自動割当を取り消しました。');
+        this.#setLearnMessage('コントローラーが未検出です。接続してボタンを押し、認識されてから再試行してください。');return;
+      }
+      this.#learnSession={row,capture};
+      this.#message.textContent='';
+      this.#showLearnState();
+      this.#setLearnMessage(row.spec.label+'：入力待ち。割り当てるボタンを押すか、軸を片方向いっぱいまで動かして戻してください。');
+    }
+    #cancelLearn(message){
+      if(!this.#learnSession)return;
+      this.#learnSession=null;this.#showLearnState();this.#setLearnMessage(message);
+    }
+    #blockWhileLearning(){
+      if(!this.#learnSession)return false;
+      this.#setLearnMessage(this.#learnSession.row.spec.label+'：自動割当を完了するか、取消してから適用・保存してください。');return true;
+    }
+    #sameDirectionBindings(role,source,endpoints){
+      const key=GamepadReader.sourceKey(source),direction=Math.sign(endpoints.full-endpoints.rest);
+      return this.#profile.records().filter(binding=>binding.role!==role&&GamepadReader.sourceKey(binding.source)===key&&
+        (source.kind===CHANNEL_KIND.BUTTON||Math.sign(binding.full-binding.rest)===direction))
+        .map(binding=>CONTROL_ROLES.find(spec=>spec.name===binding.role).label);
+    }
+    #pollLearn(now){
+      if(!this.#learnSession)return;
+      const {row,capture}=this.#learnSession,result=capture.poll(this.#devices,now);
+      if(result.state===CAPTURE_STATE.FAILED){this.#cancelLearn(result.message);return;}
+      if(result.state===CAPTURE_STATE.RETURN){
+        this.#setLearnMessage(row.spec.label+'：'+GamepadReader.label(result.source)+' を検出。最大まで動かし、元の位置へ戻してください。');return;
+      }
+      if(result.state!==CAPTURE_STATE.COMPLETE)return;
+      const conflicts=this.#sameDirectionBindings(row.spec.name,result.source,result.endpoints);
+      this.#profile.bind(row.spec.name,result.source,result.endpoints);
+      this.#updateOptions(GamepadReader.sources(this.#devices));
+      this.#markDirty();
+      const detail=conflicts.length?'（同じ入力は '+conflicts.join('・')+' にも割当済み。必要なら変更してください。）':'。';
+      this.#cancelLearn(row.spec.label+'：'+GamepadReader.label(result.source)+' に自動割当しました'+detail);
+    }
+    #updatePresets(){
+      const previous=this.#presetSelect.value;
+      const pads=this.#devices.filter(pad=>StandardPadProfile.supports(pad));
+      this.#presetSelect.replaceChildren(this.#option('','標準機器を選択'));
+      for(const pad of pads)this.#presetSelect.append(this.#option(String(pad.index),pad.id));
+      this.#presetSelect.value=pads.some(pad=>String(pad.index)===previous)?previous:pads.length?String(pads[0].index):'';
+      this.#presetButton.disabled=pads.length===0;
+    }
+    #option(value,label){
+      const option=document.createElement('option');option.value=value;option.textContent=label;return option;
+    }
+    #updateOptions(sources){
+      this.#sources=new Map(sources.map(source=>[GamepadReader.sourceKey(source),source]));
+      for(const row of this.#rows){
+        const selected=this.#profile.binding(row.spec.name);
+        const selectedKey=selected?GamepadReader.sourceKey(selected.source):'';
+        row.select.replaceChildren(this.#option('','未割当'));
+        for(const source of sources)row.select.append(this.#option(GamepadReader.sourceKey(source),GamepadReader.label(source)));
+        if(selected&&!this.#sources.has(selectedKey))row.select.append(this.#option(selectedKey,GamepadReader.label(selected.source)+'（未接続）'));
+        row.select.value=selectedKey;
+      }
+    }
+    #refreshRow(row){
+      const binding=this.#profile.binding(row.spec.name);
+      const raw=binding?GamepadReader.raw(this.#devices,binding.source):null;
+      row.rest.disabled=raw===null;row.full.disabled=raw===null;
+      row.rest.textContent=binding&&Number.isFinite(binding.rest)?'戻し '+binding.rest.toFixed(2):'戻し登録';
+      row.full.textContent=binding&&Number.isFinite(binding.full)?'最大 '+binding.full.toFixed(2):'最大登録';
+      row.output.textContent=raw===null?'—':raw.toFixed(2)+' / '+(ControllerProfile.calibrated(binding)?
+        pct(ControllerProfile.normalized(raw,binding))+'%':'未校正');
+    }
+  }
+
+  class MotorcycleModel {
+    #s; #stallDuration=0;
+    constructor(){this.reset(false);}
+    reset(moving){
+      this.#s={speed:moving?T.stopInitialSpeed:0,rpm:moving?T.stopInitialSpeed*P.rpmPerKph[T.second]:0,
+        gear:moving?T.second:P.neutral,clutch:0,throttle:0,front:0,rear:0,engineState:moving?ENGINE_STATE.RUNNING:ENGINE_STATE.OFF,engagement:1};
+      this.#stallDuration=0;
+    }
+    get state(){return {...this.#s,running:this.#s.engineState===ENGINE_STATE.RUNNING,
+      engagement:this.#s.gear===P.neutral?0:this.#s.engagement};}
+    #response(text,kind='warn'){return {text,kind};}
+    shift(direction){
+      const s=this.#s;
+      if(s.engineState!==ENGINE_STATE.RUNNING)return this.#response('エンジン停止中。Rで始動しよう。');
+      if(s.clutch<P.shiftClutch)return this.#response('クラッチが十分に切れていない。Aを握ってから変速。');
+      if(s.throttle>P.shiftThrottle)return this.#response('アクセルを戻してから変速。');
+      let next=s.gear===P.neutral?(direction>0?T.second:P.first):s.gear+direction;
+      next=clamp(next,P.first,P.maxGear);
+      if(next===s.gear)return this.#response(direction>0?'これ以上シフトアップできない。':'1速。停止後にNを選択できる。','info');
+      if(s.speed*P.rpmPerKph[next]>P.maxRpm)return this.#response('この速度では低速ギアに入れると過回転になる。まず減速。');
+      s.gear=next;
+      return this.#response(next+'速に変速した。','good');
+    }
+    neutral(){
+      const s=this.#s;
+      if(s.speed>P.stopSpeed||s.clutch<P.shiftClutch)return this.#response('Nの選択は停止・クラッチ全切り状態で行う。');
+      s.gear=P.neutral;return this.#response('ニュートラルに入れた。','good');
+    }
+    start(){
+      const s=this.#s;
+      if(s.engineState===ENGINE_STATE.RUNNING)return this.#response('エンジンは始動済み。','info');
+      if(s.speed>P.stopSpeed||(s.gear!==P.neutral&&s.clutch<P.shiftClutch))return this.#response('停止して、クラッチを完全に切るかNに入れてから始動。');
+      s.engineState=ENGINE_STATE.RUNNING;s.rpm=P.idle;this.#stallDuration=0;
+      return this.#response('エンジン始動。練習を続けよう。','good');
+    }
+    stop(){
+      const s=this.#s;
+      if(s.engineState===ENGINE_STATE.OFF)return this.#response('エンジンは停止済み。','info');
+      s.engineState=ENGINE_STATE.OFF;s.rpm=0;this.#stallDuration=0;
+      return this.#response(s.speed>P.stopSpeed?'エンジン停止。惰性走行中。ブレーキで安全に停止しよう。':'エンジン停止。','info');
+    }
+    tick(dt,input){
+      const s=this.#s;
+      for(const key of ['clutch','throttle','front','rear']){
+        s[key]=approach(s[key],input[key],(key==='clutch'?P.clutchRate:P.inputRate)*dt);
+      }
+      s.engagement=clamp((P.clutchCut-s.clutch)/(P.clutchCut-P.clutchFull),0,1);
+      const coupling=s.gear===P.neutral?0:s.engagement;
+      const shaftRpm=s.speed*P.rpmPerKph[s.gear];
+      const running=s.engineState===ENGINE_STATE.RUNNING;
+      if(running){
+        const freeRpm=P.idle+P.rpmRange*s.throttle;
+        const targetRpm=freeRpm*(1-coupling)+shaftRpm*coupling;
+        s.rpm=clamp(approach(s.rpm,targetRpm,P.maxRpm*dt),0,P.maxRpm);
+      }else{s.rpm=approach(s.rpm,0,P.maxRpm*dt);}
+      const idleAssist=clamp(1-s.speed/(P.idle/P.rpmPerKph[Math.max(P.first,s.gear)]),0,1)*P.launchAssist;
+      const drive=running&&s.gear!==P.neutral?coupling*P.gearAccel[s.gear]*(s.throttle+idleAssist):0;
+      const engineBrake=running&&shaftRpm>P.idle?coupling*P.engineBrake*(1-s.throttle):0;
+      const resistance=P.rolling+P.drag*s.speed*s.speed;
+      const brakes=P.frontDecel*s.front+P.rearDecel*s.rear;
+      s.speed=clamp(s.speed+(drive-engineBrake-resistance-brakes)*dt*P.kphPerMps,0,P.maxSpeed);
+      if(s.speed<P.stopSpeed&&brakes>0)s.speed=0;
+      if(running&&s.gear!==P.neutral&&coupling>P.stallEngagement&&s.rpm<P.stallRpm){
+        this.#stallDuration+=dt;
+        if(this.#stallDuration>=P.stallTime){s.engineState=ENGINE_STATE.STALLED;s.rpm=0;this.#stallDuration=0;return this.#response('エンスト。停止してクラッチを切り、Rで再始動。','bad');}
+      }else{this.#stallDuration=0;}
+      return null;
+    }
+  }
+
+  // Lessons observe model snapshots; they never mutate vehicle state.
+  const stopped=s=>s.speed<=P.stopSpeed;
+  const cut=s=>s.clutch>=T.completeClutch;
+  const half=s=>s.clutch>=T.lowLeverMin&&s.clutch<=T.lowLeverMax;
+  const bothBrakes=s=>s.front>=T.brakeThreshold&&s.rear>=T.brakeThreshold;
+  const step=(label,test,dwell=T.stepDwell,detail=label)=>Object.freeze({label,test,dwell,detail});
+  const LESSONS=Object.freeze([
+    {id:CFG.lessons.launch,name:'発進・停止',subtitle:'基本操作',steps:[
+      step('クラッチを切って1速に入れる',s=>s.gear===P.first&&cut(s)&&stopped(s),T.stepDwell,'Aで全切り → Xで1速'),
+      step('半クラッチとアクセルで発進',s=>s.gear===P.first&&half(s)&&s.throttle>=T.lowThrottle&&s.speed>=T.halfSpeed,T.stepDwell,'Sで半クラッチ、Jで軽くアクセル'),
+      step('クラッチを接続して走行',s=>s.gear===P.first&&s.speed>=T.launchSpeed&&s.clutch<=P.clutchFull,T.stepDwell,'速度が上がったらSを離して接続'),
+      step('アクセルを戻し、前後ブレーキで減速',s=>s.throttle<=T.stopThrottle&&bothBrakes(s),T.stepDwell,'Jを離す → K・Lで滑らかに減速'),
+      step('クラッチを切って1速のまま停止',s=>stopped(s)&&cut(s)&&s.gear===P.first,T.stepDwell,'停止前にAを握り、前後ブレーキで停止')
+    ]},
+    {id:CFG.lessons.shift,name:'シフト操作',subtitle:'1 → 2 → 3 → 1',steps:[
+      step('1速で発進し、加速',s=>s.gear===P.first&&s.speed>=T.shift2&&s.clutch<=P.clutchFull,T.stepDwell,'A＋Xで1速 → S＋Jで発進 → Sを離して加速'),
+      step('2速へ変速して接続',s=>s.gear===T.second&&s.clutch<=P.clutchFull&&s.speed>=T.launchSpeed,T.stepDwell,'Jを離す → A → W → Aを離しJ'),
+      step('3速へ変速して接続',s=>s.gear===T.third&&s.clutch<=P.clutchFull&&s.speed>=T.shift3,T.stepDwell,'2速でIで加速 → アクセルを戻す・クラッチ・W'),
+      step('減速して2速に下げる',s=>s.gear===T.second&&s.speed<=T.shift3,T.stepDwell,'Jを離して減速 → A・Xで2速'),
+      step('1速へ下げて停止',s=>stopped(s)&&s.gear===P.first&&cut(s),T.stepDwell,'さらに減速 → A・Xで1速 → K・Lで停止')
+    ]},
+    {id:CFG.lessons.crawl,name:'低速走行',subtitle:'半クラッチ',steps:[
+      step('1速で半クラッチ発進',s=>s.gear===P.first&&half(s)&&s.speed>=T.halfSpeed,T.stepDwell,'A・Xで1速 → S・Jで発進'),
+      step('半クラッチ・アクセル・後ブレーキを協調（3秒）',s=>s.gear===P.first&&half(s)&&s.rear>=T.brakeThreshold&&s.throttle>=T.lowThrottle&&s.speed>=T.lowMin&&s.speed<=T.lowMax,T.lowSeconds,'S・J・Lで低速を維持（画面上の目安 3.5～9 km/h）'),
+      step('クラッチを切って停止',s=>s.gear===P.first&&stopped(s)&&cut(s),T.stepDwell,'Jを離す → Aを握る → K・Lで停止')
+    ]},
+    {id:CFG.lessons.stop,name:'停止操作',subtitle:'走行状態から',steps:[
+      step('アクセルを戻して前後ブレーキで減速',s=>s.throttle<=T.stopThrottle&&bothBrakes(s),T.stepDwell,'2速で走行中。K・Lで滑らかに減速'),
+      step('クラッチを切って1速へ',s=>s.gear===P.first&&cut(s),T.stepDwell,'十分に減速 → A・Xで1速へ'),
+      step('クラッチを切ったまま停止',s=>stopped(s)&&s.gear===P.first&&cut(s),T.stepDwell,'車体を直立させるイメージで停止')
+    ]},
+    {id:CFG.lessons.free,name:'自由練習',subtitle:'制限なし',steps:[]}
+  ].map(x=>Object.freeze({...x,steps:Object.freeze(x.steps)})));
+
+  class LessonTracker {
+    #lesson; #index=0; #dwell=0;
+    constructor(lesson){this.reset(lesson);}
+    reset(lesson){this.#lesson=lesson;this.#index=0;this.#dwell=0;}
+    get snapshot(){return {lesson:this.#lesson,index:this.#index,held:this.#dwell,complete:this.#lesson.steps.length>0&&this.#index>=this.#lesson.steps.length};}
+    tick(dt,s){
+      const active=this.#lesson.steps[this.#index];
+      if(!active)return null;
+      if(s.running&&active.test(s)){this.#dwell+=dt;}else{this.#dwell=0;}
+      if(this.#dwell<active.dwell)return null;
+      this.#index++;this.#dwell=0;
+      return {text:this.snapshot.complete?'課題完了。次の課題へ進むか、リセットして反復しよう。':'操作を確認した。次の工程へ。',kind:'good'};
+    }
+  }
+
+  // Approximate planar path. Direction is defined in world space, not as a screen animation.
+  class VehiclePath {
+    #x=0; #z=0; #heading=0; #steering=0; #physics; #config; #view;
+    constructor(physics,config,view){this.#physics=physics;this.#config=config;this.#view=view;}
+    reset(){this.#x=0;this.#z=0;this.#heading=0;this.releaseSteering();}
+    releaseSteering(){this.#steering=0;}
+    pose(side){
+      const lane=(side===TRAFFIC_SIDE.LEFT?-1:1)*this.#view.roadHalfWidth*this.#view.laneCenterFraction;
+      return {x:this.#x+lane,z:this.#z,heading:this.#heading,steering:this.#steering};
+    }
+    advance(dt,speedKph,left,right){
+      if(!Number.isFinite(dt)||dt<=0||!Number.isFinite(speedKph))return;
+      const input=clamp((Number.isFinite(right)?right:0)-(Number.isFinite(left)?left:0),-1,1);
+      const magnitude=Math.abs(input),deadZone=this.#config.deadZone;
+      const target=magnitude<=deadZone?0:Math.sign(input)*(magnitude-deadZone)/(1-deadZone);
+      this.#steering=approach(this.#steering,target,this.#config.responseRate*dt);
+      if(speedKph<=this.#physics.stopSpeed)return;
+      const distance=speedKph/this.#physics.kphPerMps*dt;
+      const curvature=this.#config.maxCurvature/(1+(speedKph/this.#config.speedScaleKph)**2);
+      const turn=distance*curvature*this.#steering;
+      const middle=this.#heading+turn/2;
+      this.#x+=Math.sin(middle)*distance;this.#z+=Math.cos(middle)*distance;
+      this.#heading=Math.atan2(Math.sin(this.#heading+turn),Math.cos(this.#heading+turn));
+    }
+  }
+
+  // Traffic selection affects only the viewpoint, not the vehicle or lesson.
+  class TrafficSideSelector {
+    #buttons; #side;
+    constructor(leftButton,rightButton,initialSide){
+      this.#buttons=new Map([[TRAFFIC_SIDE.LEFT,leftButton],[TRAFFIC_SIDE.RIGHT,rightButton]]);
+      for(const [side,button] of this.#buttons){
+        button.addEventListener('click',()=>this.select(side));
+      }
+      this.select(initialSide);
+    }
+    get side(){return this.#side;}
+    select(side){
+      if(!this.#buttons.has(side))throw new RangeError('Unsupported traffic side');
+      this.#side=side;
+      for(const [value,button] of this.#buttons)button.setAttribute('aria-pressed',String(value===side));
+    }
+  }
+
+  // Pinhole camera transformation with near/far and lateral frustum clipping.
+  class GroundProjection {
+    #config; #width; #height; #focal; #horizon; #pose; #cos; #sin; #slope;
+    constructor(config,width,height,pose){
+      this.#config=config;this.#width=width;this.#height=height;this.#pose=pose;
+      this.#cos=Math.cos(pose.heading);this.#sin=Math.sin(pose.heading);
+      this.#focal=height*config.focalRatio;this.#horizon=height*config.horizonRatio;
+      this.#slope=width/(2*this.#focal);
+    }
+    get horizon(){return this.#horizon;}
+    get nearDepth(){return this.#focal*this.#config.eyeHeight/(this.#height-this.#horizon);}
+    camera(point){
+      const dx=point.x-this.#pose.x,dz=point.z-this.#pose.z;
+      return {x:dx*this.#cos-dz*this.#sin,z:dx*this.#sin+dz*this.#cos,y:point.y??0};
+    }
+    #world(point){return {x:this.#pose.x+point.x*this.#cos+point.z*this.#sin,
+      z:this.#pose.z-point.x*this.#sin+point.z*this.#cos};}
+    get bounds(){
+      const corners=[this.nearDepth,this.#config.farDepth].flatMap(z=>[-1,1].map(sign=>this.#world({x:sign*z*this.#slope,z})));
+      return {minX:Math.min(...corners.map(p=>p.x)),maxX:Math.max(...corners.map(p=>p.x)),
+        minZ:Math.min(...corners.map(p=>p.z)),maxZ:Math.max(...corners.map(p=>p.z))};
+    }
+    #planes(){return [p=>p.z-this.nearDepth,p=>this.#config.farDepth-p.z,p=>p.x+this.#slope*p.z,p=>this.#slope*p.z-p.x];}
+    #at(a,b,t){return {x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t,y:a.y+(b.y-a.y)*t};}
+    #screen(p){return {x:this.#width/2+this.#focal*p.x/p.z,y:this.#horizon+this.#focal*(this.#config.eyeHeight-p.y)/p.z};}
+    line(a,b){
+      const first=this.camera(a),last=this.camera(b);
+      let lo=0,hi=1;
+      for(const plane of this.#planes()){
+        const u=plane(first),v=plane(last);
+        if(u<0&&v<0)return null;
+        if(u>=0&&v>=0)continue;
+        const t=u/(u-v);
+        if(u<0)lo=Math.max(lo,t);else hi=Math.min(hi,t);
+        if(lo>hi)return null;
+      }
+      return [this.#screen(this.#at(first,last,lo)),this.#screen(this.#at(first,last,hi))];
+    }
+    polygon(points){
+      let clipped=points.map(point=>this.camera(point));
+      for(const plane of this.#planes()){
+        if(!clipped.length)return [];
+        const next=[];
+        for(let i=0;i<clipped.length;i++){
+          const a=clipped[i],b=clipped[(i+1)%clipped.length],u=plane(a),v=plane(b);
+          if(u>=0)next.push(a);
+          if((u>=0)!==(v>=0))next.push(this.#at(a,b,u/(u-v)));
+        }
+        clipped=next;
+      }
+      return clipped.map(point=>this.#screen(point));
+    }
+  }
+
+  // Repeating, stationary road network. Intersections interrupt edges and center dashes.
+  class RoadNetwork {
+    #config;
+    constructor(config){this.#config=config;}
+    *positions(min,max,spacing,offset=0){
+      for(let i=Math.ceil((min-offset)/spacing);i<=Math.floor((max-offset)/spacing);i++)yield i*spacing+offset;
+    }
+    roads(bounds){
+      const v=this.#config,h=v.roadHalfWidth,s=v.roadSpacing;
+      return [
+        ...Array.from(this.positions(bounds.minX-h,bounds.maxX+h,s),center=>({vertical:true,center,min:bounds.minZ,max:bounds.maxZ,crossOffset:v.crossOffset})),
+        ...Array.from(this.positions(bounds.minZ-h,bounds.maxZ+h,s,v.crossOffset),center=>({vertical:false,center,min:bounds.minX,max:bounds.maxX,crossOffset:0}))
+      ];
+    }
+    point(road,lateral,length){return road.vertical?{x:road.center+lateral,z:length}:{x:length,z:road.center+lateral};}
+    surface(road){
+      const h=this.#config.roadHalfWidth;
+      return [this.point(road,-h,road.min),this.point(road,h,road.min),this.point(road,h,road.max),this.point(road,-h,road.max)];
+    }
+    *segments(road){
+      const v=this.#config,h=v.roadHalfWidth,s=v.roadSpacing;
+      let cursor=road.min;
+      for(const crossing of this.positions(road.min-h,road.max+h,s,road.crossOffset)){
+        const end=Math.min(road.max,crossing-h);
+        if(end>cursor)yield [cursor,end];
+        cursor=Math.max(cursor,crossing+h);
+      }
+      if(cursor<road.max)yield [cursor,road.max];
+    }
+  }
+
+  // Original fictional training area. All dimensions are in game metres.
+  const COURSE_ID=Object.freeze({SCHOOL:'school',GRID:'grid'});
+  const freezeCourseData=value=>{
+    if(value&&typeof value==='object'){
+      for(const child of Object.values(value))freezeCourseData(child);
+      Object.freeze(value);
+    }
+    return value;
+  };
+  const SCHOOL=freezeCourseData({
+    geometry:Object.freeze({sampleSpacing:1.5,epsilon:1e-7,arcSamples:12,minimumMiterDot:.5}),
+    bounds:Object.freeze({minX:-12,maxX:112,minZ:-36,maxZ:104}),
+    outer:Object.freeze({points:[[0,-24],[0,92],[100,92],[100,-24]],radius:12,width:6}),
+    access:Object.freeze([
+      {points:[[0,15],[100,15]],width:6},
+      {points:[[0,62],[100,62]],width:6},
+      {points:[[50,-24],[50,92]],width:6}
+    ]),
+    sBend:Object.freeze({curves:[
+      [[20,15],[20,26],[34,27],[34,38]],
+      [[34,38],[34,49],[20,51],[20,62]]
+    ],width:3.6}),
+    crank:Object.freeze({points:[[69,15],[69,32],[86,32],[86,62]],radius:8,width:3.6}),
+    slalom:Object.freeze({points:[[25,62],[25,92]],width:6,coneX:25,coneStart:67,coneCount:5,coneSpacing:4.7}),
+    bridge:Object.freeze({points:[[75,62],[75,92]],width:5,centerX:75,start:69,length:15,deckWidth:.38,height:.08}),
+    cone:Object.freeze({radius:.22,height:.48,sides:8}),
+    stop:Object.freeze({x:50,z:7,halfWidth:3,startZ:-15}),
+    start:Object.freeze({x:0,z:6,halfWidth:3}),
+    fence:Object.freeze({height:.75,postSpacing:8}),
+    labels:Object.freeze([
+      {x:13,z:2,text:'START'},{x:66,z:0,text:'STRAIGHT'},
+      {x:17,z:39,text:'S-CURVE'},{x:69,z:45,text:'CRANK'},
+      {x:37,z:79,text:'SLALOM'},{x:87,z:79,text:'BRIDGE'},
+      {x:50,z:98,text:'OUTER LOOP'}
+    ]),
+    palette:Object.freeze({mapBg:'#031008',mapRoad:'#173a28',mapEdge:'#5ba879',mapText:'#c0e9cc',mapMarker:'#ffcf87'}),
+    map:Object.freeze({padding:18,labelSize:11,markerSize:6})
+  });
+  const schoolPoint=([x,z])=>({x,z});
+  const pointDistance=(a,b)=>Math.hypot(b.x-a.x,b.z-a.z);
+  const mixPoint=(a,b,t)=>({x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t});
+  const cross2=(a,b)=>a.x*b.z-a.z*b.x;
+  const vectorBetween=(a,b)=>({x:b.x-a.x,z:b.z-a.z});
+
+  // Sample curves in world space, independently of canvas resolution.
+  class CoursePath {
+    #config;
+    constructor(config){this.#config=config;}
+    #append(points,point){
+      if(!points.length||pointDistance(points[points.length-1],point)>this.#config.epsilon)points.push(point);
+    }
+    #line(points,a,b){
+      const count=Math.max(1,Math.ceil(pointDistance(a,b)/this.#config.sampleSpacing));
+      for(let i=0;i<=count;i++)this.#append(points,mixPoint(a,b,i/count));
+    }
+    #quadratic(points,a,b,c){
+      const count=Math.max(2,Math.ceil((pointDistance(a,b)+pointDistance(b,c))/this.#config.sampleSpacing));
+      for(let i=0;i<=count;i++){
+        const t=i/count;this.#append(points,mixPoint(mixPoint(a,b,t),mixPoint(b,c,t),t));
+      }
+    }
+    #corners(points,radius,closed){
+      return points.map((p,i)=>{
+        if(!closed&&(i===0||i===points.length-1))return {entry:p,vertex:p,exit:p};
+        const before=points[(i+points.length-1)%points.length],after=points[(i+1)%points.length];
+        const previousLength=pointDistance(p,before),nextLength=pointDistance(p,after);
+        const cut=Math.min(radius,previousLength/2,nextLength/2);
+        return {entry:mixPoint(p,before,cut/previousLength),vertex:p,exit:mixPoint(p,after,cut/nextLength)};
+      });
+    }
+    rounded(rawPoints,radius=0,closed=false){
+      const vertices=rawPoints.map(schoolPoint);
+      if(vertices.length<2||vertices.some((p,i)=>!Number.isFinite(p.x)||!Number.isFinite(p.z)||(i>0&&pointDistance(p,vertices[i-1])<=this.#config.epsilon)))throw new RangeError('Invalid course path');
+      if(closed&&(vertices.length<3||pointDistance(vertices[0],vertices[vertices.length-1])<=this.#config.epsilon))throw new RangeError('Invalid closed path');
+      if(!Number.isFinite(radius)||radius<0)throw new RangeError('Invalid corner radius');
+      const corners=this.#corners(vertices,radius,closed),points=[];
+      for(let i=0;i<corners.length;i++){
+        const {entry,vertex,exit}=corners[i];
+        this.#quadratic(points,entry,vertex,exit);
+        if(i+1<corners.length||closed)this.#line(points,exit,corners[(i+1)%corners.length].entry);
+      }
+      if(closed&&pointDistance(points[0],points[points.length-1])<=this.#config.epsilon)points.pop();
+      return points;
+    }
+    cubic(curves){
+      const points=[];
+      for(const raw of curves){
+        if(raw.length!==4||raw.some(point=>point.length!==2||point.some(value=>!Number.isFinite(value))))throw new RangeError('Invalid cubic curve');
+        const [a,b,c,d]=raw.map(schoolPoint);
+        if(points.length&&pointDistance(points[points.length-1],a)>this.#config.epsilon)throw new RangeError('Disconnected cubic curve');
+        const count=Math.max(this.#config.arcSamples,Math.ceil((pointDistance(a,b)+pointDistance(b,c)+pointDistance(c,d))/this.#config.sampleSpacing));
+        for(let i=0;i<=count;i++){
+          const t=i/count,ab=mixPoint(a,b,t),bc=mixPoint(b,c,t),cd=mixPoint(c,d,t);
+          this.#append(points,mixPoint(mixPoint(ab,bc,t),mixPoint(bc,cd,t),t));
+        }
+      }
+      return points;
+    }
+  }
+
+  // A ribbon is composed of convex strips; this also makes curved-road clipping safe.
+  class CourseRibbon {
+     #points;#width;#closed;#config;#left;#right;
+    constructor(points,width,closed,config){
+      if(points.length<2||!Number.isFinite(width)||width<=0)throw new RangeError('Invalid ribbon');
+      this.#points=points.map(point=>({...point}));this.#width=width;this.#closed=closed;this.#config=config;
+      this.#left=points.map((p,i)=>this.#offset(p,i,1));
+      this.#right=points.map((p,i)=>this.#offset(p,i,-1));
+    }
+    #normal(a,b){
+      const d=pointDistance(a,b);if(d<=this.#config.epsilon)throw new RangeError('Degenerate ribbon segment');
+      return {x:-(b.z-a.z)/d,z:(b.x-a.x)/d};
+    }
+    #offset(p,i,side){
+      const n=this.#points.length,prev=i>0?this.#points[i-1]:this.#closed?this.#points[n-1]:null;
+      const next=i<n-1?this.#points[i+1]:this.#closed?this.#points[0]:null;
+      const a=prev?this.#normal(prev,p):this.#normal(p,next);
+      const b=next?this.#normal(p,next):a;
+      const length=Math.hypot(a.x+b.x,a.z+b.z);
+      const normal=length>this.#config.epsilon?{x:(a.x+b.x)/length,z:(a.z+b.z)/length}:b;
+      const dot=Math.max(this.#config.minimumMiterDot,normal.x*b.x+normal.z*b.z);
+      const offset=this.#width*side/(2*dot);
+      return {x:p.x+normal.x*offset,z:p.z+normal.z*offset};
+    }
+    get points(){return this.#points.map(p=>({...p}));}
+    get width(){return this.#width;}
+    get closed(){return this.#closed;}
+    #pairs(){
+      const n=this.#points.length,count=this.#closed?n:n-1;
+      return Array.from({length:count},(_,i)=>[i,(i+1)%n]);
+    }
+    surfaces(){return this.#pairs().map(([i,j])=>[this.#left[i],this.#right[i],this.#right[j],this.#left[j]]);}
+    edges(){return this.#pairs().flatMap(([i,j])=>[[this.#left[i],this.#left[j]],[this.#right[i],this.#right[j]]]);}
+    crossLines(){return this.#left.map((p,i)=>[p,this.#right[i]]);}
+    dashes(period,length){
+      const lines=[];let distance=0;
+      for(const [i,j] of this.#pairs()){
+        const a=this.#points[i],b=this.#points[j],span=pointDistance(a,b),end=distance+span;
+        for(let dash=Math.floor(distance/period)*period;dash<end;dash+=period){
+          const from=Math.max(distance,dash),to=Math.min(end,dash+length);
+          if(to-from>this.#config.epsilon)lines.push([mixPoint(a,b,(from-distance)/span),mixPoint(a,b,(to-distance)/span)]);
+        }
+        distance=end;
+      }
+      return lines;
+    }
+  }
+
+  // Remove lane markings crossing overlapping road surfaces at junctions.
+  class JunctionClipper {
+    #epsilon;
+    constructor(epsilon){this.#epsilon=epsilon;}
+    prepare(polygon){
+      const area=polygon.reduce((sum,p,i)=>sum+cross2(p,polygon[(i+1)%polygon.length]),0);
+      return {polygon,sign:Math.sign(area),minX:Math.min(...polygon.map(p=>p.x)),maxX:Math.max(...polygon.map(p=>p.x)),
+        minZ:Math.min(...polygon.map(p=>p.z)),maxZ:Math.max(...polygon.map(p=>p.z))};
+    }
+    #insideInterval(a,b,shape){
+      if(Math.max(a.x,b.x)<shape.minX||Math.min(a.x,b.x)>shape.maxX||
+        Math.max(a.z,b.z)<shape.minZ||Math.min(a.z,b.z)>shape.maxZ)return null;
+      let lo=0,hi=1;
+      const {polygon,sign}=shape;
+      for(let i=0;i<polygon.length;i++){
+        const p=polygon[i],q=polygon[(i+1)%polygon.length],edge=vectorBetween(p,q);
+        const u=sign*cross2(edge,vectorBetween(p,a)),v=sign*cross2(edge,vectorBetween(p,b));
+        if(u< -this.#epsilon&&v< -this.#epsilon)return null;
+        if(u>=-this.#epsilon&&v>=-this.#epsilon)continue;
+        const t=clamp(u/(u-v),0,1);
+        if(u< -this.#epsilon)lo=Math.max(lo,t);else hi=Math.min(hi,t);
+        if(lo>=hi)return null;
+      }
+      return [lo,hi];
+    }
+    outside([a,b],shapes){
+      const blocked=shapes.map(shape=>this.#insideInterval(a,b,shape)).filter(Boolean).sort((u,v)=>u[0]-v[0]);
+      const lines=[];let cursor=0;
+      for(const [lo,hi] of blocked){
+        if(lo-cursor>this.#epsilon)lines.push([mixPoint(a,b,cursor),mixPoint(a,b,lo)]);
+        cursor=Math.max(cursor,hi);
+      }
+      if(1-cursor>this.#epsilon)lines.push([mixPoint(a,b,cursor),b]);
+      return lines;
+    }
+  }
+
+  // Static geometry for the original fictional school. Geometry, rendering and input remain separate.
+  class SchoolCourse {
+    #config;#view;#geometry;#map;
+    constructor(config,view){
+      this.#config=config;this.#view=view;
+      const roads=this.#buildRoads(),geometry=this.#compile(roads);
+      this.#geometry=freezeCourseData(geometry);
+      this.#map=Object.freeze({bounds:config.bounds,roads:Object.freeze(roads.map(({ribbon})=>ribbon)),labels:config.labels,geometry:this.#geometry});
+    }
+    get name(){return '仮想教習所';}
+    get mapData(){return this.#map;}
+    mapAt(){return this.#map;}
+    visualKey(){return '';}
+    geometry(){return this.#geometry;}
+    #buildRoads(){
+      const c=this.#config,path=new CoursePath(c.geometry);
+      const ribbon=(points,width,closed=false,dashed=true)=>({ribbon:new CourseRibbon(points,width,closed,c.geometry),dashed});
+      const straight=spec=>ribbon(path.rounded(spec.points),spec.width);
+      const feature=spec=>ribbon(path.rounded(spec.points,spec.radius||0),spec.width,false,false);
+      return [
+        ribbon(path.rounded(c.outer.points,c.outer.radius,true),c.outer.width,true),
+        ...c.access.map(straight),
+        ribbon(path.cubic(c.sBend.curves),c.sBend.width,false,false),
+        feature(c.crank),feature(c.slalom),feature(c.bridge)
+      ];
+    }
+    #compile(roads){
+      const clipper=new JunctionClipper(this.#config.geometry.epsilon),v=this.#view;
+      const surfaces=roads.map(({ribbon})=>ribbon.surfaces());
+      const shapes=surfaces.map(list=>list.map(poly=>clipper.prepare(poly)));
+      const result={surfaces:surfaces.flat(),gridLines:[],edges:[],centers:[],features:[],cones:[],fence:[]};
+      for(const [i,{ribbon,dashed}] of roads.entries()){
+        const other=shapes.flatMap((list,j)=>j===i?[]:list);
+        const clip=lines=>lines.flatMap(line=>clipper.outside(line,other));
+        result.gridLines.push(...clip(ribbon.crossLines()));
+        result.edges.push(...clip(ribbon.edges()));
+        if(dashed)result.centers.push(...clip(ribbon.dashes(v.dashPeriod,v.dashLength)));
+      }
+      this.#addFeatures(result);
+      return result;
+    }
+    #addFeatures(result){
+      const c=this.#config,b=c.bridge,s=c.slalom;
+      const bar=(x,z,halfWidth)=>[{x:x-halfWidth,z},{x:x+halfWidth,z}];
+      result.features.push(bar(c.start.x,c.start.z,c.start.halfWidth),bar(c.stop.x,c.stop.z,c.stop.halfWidth),bar(c.stop.x,c.stop.startZ,c.stop.halfWidth));
+      const deck=this.#rectangle(b.centerX-b.deckWidth/2,b.start,b.centerX+b.deckWidth/2,b.start+b.length);
+      for(let i=0;i<deck.length;i++){
+        const a=deck[i],next=deck[(i+1)%deck.length],top={...a,y:b.height};
+        result.features.push([a,next],[top,{...next,y:b.height}],[a,top]);
+      }
+      for(let i=0;i<s.coneCount;i++)this.#cone(result.cones,s.coneX,s.coneStart+i*s.coneSpacing);
+      this.#fence(result.fence);
+    }
+    #rectangle(minX,minZ,maxX,maxZ){
+      return [{x:minX,z:minZ},{x:maxX,z:minZ},{x:maxX,z:maxZ},{x:minX,z:maxZ}];
+    }
+    #cone(lines,x,z){
+      const c=this.#config.cone,base=Array.from({length:c.sides},(_,i)=>{
+        const angle=i*2*Math.PI/c.sides;return {x:x+Math.cos(angle)*c.radius,z:z+Math.sin(angle)*c.radius};
+      });
+      const top={x,z,y:c.height};
+      for(let i=0;i<base.length;i++)lines.push([base[i],base[(i+1)%base.length]],[base[i],top]);
+    }
+    #fence(lines){
+      const {bounds:b,fence:f}=this.#config,vertices=this.#rectangle(b.minX,b.minZ,b.maxX,b.maxZ);
+      for(let i=0;i<vertices.length;i++){
+        const a=vertices[i],next=vertices[(i+1)%vertices.length];
+        lines.push([a,next],[{...a,y:f.height},{...next,y:f.height}]);
+        const count=Math.ceil(pointDistance(a,next)/f.postSpacing);
+        for(let j=0;j<count;j++){const p=mixPoint(a,next,j/count);lines.push([p,{...p,y:f.height}]);}
+      }
+    }
+  }
+
+  // Grid intersection controls are deterministic world data, independent of the camera.
+  const SIGNAL_STATE=Object.freeze({GREEN:'green',AMBER:'amber',RED:'red'});
+  const CONTROL_KIND=Object.freeze({SIGNAL:'signal',STOP:'stop'});
+  const ROAD_AXIS=Object.freeze({NS:'ns',EW:'ew'});
+  const GRID_TRAFFIC=freezeCourseData({
+    mapRadius:120,
+    signal:{greenSeconds:12,amberSeconds:3,allRedSeconds:2,offsetX:7,offsetZ:5,
+      setback:.9,poleOffset:.85,height:3.7,headWidth:1.38,headHeight:.48,lampRadius:.16,lampSpacing:.43,lampSides:14},
+    stop:{setback:1.3,poleOffset:.65,height:1.85,width:.92,heightTriangle:.82,letterWidth:.12,letterHeight:.14,letterGap:.025},
+    marking:{setback:1.1,width:.19},
+    map:{approachOffset:8.7,signalRadius:3.3,stopRadius:4.3,northMargin:10},
+    palette:{green:'#52fa95',amber:'#ffcb4c',red:'#ff5252',inactive:'#345241',housing:'#09130f',
+      structure:'#86bc94',marking:'#d3eedc',sign:'#a91422',signBorder:'#f0f6ee',mapBorder:'#031008'}
+  });
+  const DEFAULT_TRAFFIC_FRAME=Object.freeze({elapsed:0,side:TRAFFIC_SIDE.LEFT});
+  const positiveMod=(value,period)=>((value%period)+period)%period;
+  const APPROACHES=freezeCourseData([
+    {axis:ROAD_AXIS.NS,x:0,z:1},{axis:ROAD_AXIS.NS,x:0,z:-1},
+    {axis:ROAD_AXIS.EW,x:1,z:0},{axis:ROAD_AXIS.EW,x:-1,z:0}
+  ]);
+
+  class TrafficClock {
+    #elapsed=0;
+    get elapsed(){return this.#elapsed;}
+    reset(){this.#elapsed=0;}
+    advance(dt){if(Number.isFinite(dt)&&dt>0)this.#elapsed+=dt;}
+    frame(side){return {elapsed:this.#elapsed,side};}
+  }
+
+  // Opposing approaches share a phase. Conflicting axes never receive simultaneous green.
+  class SignalCycle {
+    #config;#halfPeriod;
+    constructor(config){
+      this.#config=config;this.#halfPeriod=config.greenSeconds+config.amberSeconds+config.allRedSeconds;
+      if(!Number.isFinite(this.#halfPeriod)||[config.greenSeconds,config.amberSeconds,config.allRedSeconds].some(s=>s<=0))throw new RangeError('Invalid signal timing');
+    }
+    get period(){return this.#halfPeriod*2;}
+    state(axis,elapsed,i,j){
+      const c=this.#config,offset=i*c.offsetX+j*c.offsetZ;
+      const t=positiveMod(elapsed+offset-(axis===ROAD_AXIS.EW?this.#halfPeriod:0),this.period);
+      return t<c.greenSeconds?SIGNAL_STATE.GREEN:t<c.greenSeconds+c.amberSeconds?SIGNAL_STATE.AMBER:SIGNAL_STATE.RED;
+    }
+  }
+
+  // Positive longitudinal displacement follows the vehicle approach; lateral is to its right.
+  const trafficPoint=(control,longitudinal,lateral,y=0)=>({
+    x:control.x+control.direction.x*longitudinal+control.direction.z*lateral,
+    z:control.z+control.direction.z*longitudinal-control.direction.x*lateral,y
+  });
+
+  class GridTrafficLayout {
+    #view;#config;#cycle;#network;
+    constructor(view,config){this.#view=view;this.#config=config;this.#cycle=new SignalCycle(config.signal);this.#network=new RoadNetwork(view);}
+    intersection(i,j){
+      const signal=positiveMod(i+j,2)===0;
+      return {x:i*this.#view.roadSpacing,z:j*this.#view.roadSpacing+this.#view.crossOffset,i,j,
+        kind:signal?CONTROL_KIND.SIGNAL:CONTROL_KIND.STOP,stopAxis:positiveMod(i,2)===0?ROAD_AXIS.NS:ROAD_AXIS.EW};
+    }
+    controls(bounds,frame=DEFAULT_TRAFFIC_FRAME){
+      const v=this.#view,c=this.#config;
+      const padding=v.roadHalfWidth+Math.max(c.signal.setback+c.signal.poleOffset,c.stop.setback+c.stop.poleOffset,c.map.approachOffset);
+      const result=[],n=this.#network,side=frame.side===TRAFFIC_SIDE.RIGHT?1:-1;
+      for(const x of n.positions(bounds.minX-padding,bounds.maxX+padding,v.roadSpacing)){
+        for(const z of n.positions(bounds.minZ-padding,bounds.maxZ+padding,v.roadSpacing,v.crossOffset)){
+          const i=Math.round(x/v.roadSpacing),j=Math.round((z-v.crossOffset)/v.roadSpacing),junction=this.intersection(i,j);
+          for(const direction of APPROACHES){
+            if(junction.kind===CONTROL_KIND.STOP&&direction.axis!==junction.stopAxis)continue;
+            result.push({...junction,direction,side,
+              state:junction.kind===CONTROL_KIND.SIGNAL?this.#cycle.state(direction.axis,frame.elapsed,i,j):null});
+          }
+        }
+      }
+      return result;
+    }
+  }
+
+  // Geometry uses world coordinates, including sign faces, signal housings and stop lines.
+  class TrafficDeviceGeometry {
+    #view;#config;
+    constructor(view,config){this.#view=view;this.#config=config;}
+    #face(control,longitudinal,lateral,y){
+      return (dx,dy)=>trafficPoint(control,longitudinal,lateral+dx,y+dy);
+    }
+    #rectangle(face,width,height){
+      return [face(-width/2,height/2),face(width/2,height/2),face(width/2,-height/2),face(-width/2,-height/2)];
+    }
+    stopLine(control){
+      const h=this.#view.roadHalfWidth,m=this.#config.marking;
+      const t=-(h+m.setback),side=control.side*h;
+      return [trafficPoint(control,t-m.width/2,0),trafficPoint(control,t-m.width/2,side),
+        trafficPoint(control,t+m.width/2,side),trafficPoint(control,t+m.width/2,0)];
+    }
+    describe(control){
+      return control.kind===CONTROL_KIND.SIGNAL?this.#signal(control):this.#stop(control);
+    }
+    #signal(control){
+      const h=this.#view.roadHalfWidth,s=this.#config.signal;
+      const longitudinal=h+s.setback,poleLateral=control.side*(h+s.poleOffset),lane=control.side*h*this.#view.laneCenterFraction;
+      const face=this.#face(control,longitudinal,lane,s.height);
+      const pole=trafficPoint(control,longitudinal,poleLateral),top=trafficPoint(control,longitudinal,poleLateral,s.height);
+      const lamps=[SIGNAL_STATE.GREEN,SIGNAL_STATE.AMBER,SIGNAL_STATE.RED].map((state,i)=>{
+        const x=(i-1)*s.lampSpacing;
+        const polygon=Array.from({length:s.lampSides},(_,j)=>{
+          const a=j*2*Math.PI/s.lampSides;return face(x+Math.cos(a)*s.lampRadius,Math.sin(a)*s.lampRadius);
+        });
+        return {state,polygon};
+      });
+      return {pole:[[pole,top],[top,face(0,0)]],faceCenter:face(0,0),housing:this.#rectangle(face,s.headWidth,s.headHeight),lamps};
+    }
+    #stop(control){
+      const h=this.#view.roadHalfWidth,s=this.#config.stop;
+      const longitudinal=-(h+s.setback),lateral=control.side*(h+s.poleOffset),face=this.#face(control,longitudinal,lateral,s.height);
+      const pole=trafficPoint(control,longitudinal,lateral),top=face(0,s.heightTriangle/2);
+      const polygon=[face(-s.width/2,s.heightTriangle/2),face(s.width/2,s.heightTriangle/2),face(0,-s.heightTriangle/2)];
+      return {pole:[[pole,top]],faceCenter:face(0,0),housing:polygon,letters:this.#letterLines(face)};
+    }
+    #letterLines(face){
+      // Compact vector glyphs remain legible without any platform font or image asset.
+      const glyphs=[
+        [[[1,1],[0,1],[0,.5],[1,.5],[1,0],[0,0]]],
+        [[[0,1],[1,1]],[[.5,1],[.5,0]]],
+        [[[0,0],[0,1],[1,1],[1,0],[0,0]]],
+        [[[0,0],[0,1],[1,1],[1,.5],[0,.5]]]
+      ];
+      const {letterWidth:w,letterHeight:h,letterGap:gap}=this.#config.stop;
+      const total=glyphs.length*w+(glyphs.length-1)*gap;
+      const point=(i,[x,y])=>face(-total/2+i*(w+gap)+x*w,y*h);
+      return glyphs.flatMap((glyph,i)=>glyph.flatMap(path=>path.slice(1).map((p,j)=>[point(i,path[j]),point(i,p)])));
+    }
+  }
+
+  // Draw colored traffic controls only on the front of each signal or stop sign.
+  class TrafficDeviceRenderer {
+    #ctx;#geometry;#config;#view;
+    constructor(context,geometry,config,view){this.#ctx=context;this.#geometry=geometry;this.#config=config;this.#view=view;}
+    #lines(projection,segments,color,width){
+      const c=this.#ctx;c.beginPath();c.strokeStyle=color;c.lineWidth=width;
+      for(const [a,b] of segments){const line=projection.line(a,b);if(!line)continue;c.moveTo(line[0].x,line[0].y);c.lineTo(line[1].x,line[1].y);}
+      c.stroke();
+    }
+    #polygon(projection,polygon,fill,stroke=null,width=1){
+      const points=projection.polygon(polygon);if(points.length<3)return;
+      const c=this.#ctx;c.beginPath();c.moveTo(points[0].x,points[0].y);
+      for(const point of points.slice(1))c.lineTo(point.x,point.y);
+      c.closePath();c.fillStyle=fill;c.fill();
+      if(stroke){c.strokeStyle=stroke;c.lineWidth=width;c.stroke();}
+    }
+    #front(control,center,pose){
+      return (pose.x-center.x)*control.direction.x+(pose.z-center.z)*control.direction.z<0;
+    }
+    #drawDevice(projection,control,pose){
+      const g=this.#geometry.describe(control),p=this.#config.palette,v=this.#view,front=this.#front(control,g.faceCenter,pose);
+      this.#lines(projection,g.pole,p.structure,v.edgeWidth);
+      const stop=control.kind===CONTROL_KIND.STOP;
+      this.#polygon(projection,g.housing,front&&stop?p.sign:p.housing,front&&stop?p.signBorder:p.structure,v.edgeWidth);
+      if(!front)return;
+      if(stop){this.#lines(projection,g.letters,p.signBorder,v.lineWidth);return;}
+      for(const lamp of g.lamps){
+        const active=lamp.state===control.state;
+        this.#polygon(projection,lamp.polygon,active?p[lamp.state]:p.housing,active?p[lamp.state]:p.inactive,v.lineWidth);
+      }
+    }
+    render(projection,controls,pose){
+      const p=this.#config.palette;
+      for(const control of controls)this.#polygon(projection,this.#geometry.stopLine(control),p.marking);
+      const ordered=[...controls].sort((a,b)=>Math.hypot(b.x-pose.x,b.z-pose.z)-Math.hypot(a.x-pose.x,a.z-pose.z));
+      for(const control of ordered)this.#drawDevice(projection,control,pose);
+    }
+  }
+
+  // Map symbols are approach-specific, so they match the same states shown in the world.
+  class TrafficMapRenderer {
+    #ctx;#config;
+    constructor(context,config){this.#ctx=context;this.#config=config;}
+    render(controls,screen,bounds){
+      const c=this.#ctx,m=this.#config.map,p=this.#config.palette;
+      for(const control of controls){
+        const world=trafficPoint(control,-m.approachOffset,0);
+        if(world.x<bounds.minX||world.x>bounds.maxX||world.z<bounds.minZ||world.z>bounds.maxZ)continue;
+        const point=screen(world);c.beginPath();
+        if(control.kind===CONTROL_KIND.SIGNAL){
+          c.arc(point.x,point.y,m.signalRadius,0,2*Math.PI);c.fillStyle=p[control.state];
+        }else{
+          const d={x:control.direction.x,y:-control.direction.z},right={x:-d.y,y:d.x},r=m.stopRadius;
+          c.moveTo(point.x+d.x*r,point.y+d.y*r);
+          for(const sign of [-1,1])c.lineTo(point.x-d.x*r+right.x*r*sign,point.y-d.y*r+right.y*r*sign);
+          c.closePath();c.fillStyle=p.red;
+        }
+        c.fill();c.strokeStyle=p.mapBorder;c.lineWidth=1;c.stroke();
+      }
+    }
+  }
+
+  // Adapt the earlier infinite road network to the same course interface.
+  class GridCourse {
+    #network;#config;#traffic;#trafficConfig;
+    constructor(config,trafficConfig=GRID_TRAFFIC){this.#config=config;this.#network=new RoadNetwork(config);this.#trafficConfig=trafficConfig;this.#traffic=new GridTrafficLayout(config,trafficConfig);}
+    get name(){return '格子道路';}
+    visualKey(frame=DEFAULT_TRAFFIC_FRAME){return frame.side+':'+Math.floor(frame.elapsed);}
+    mapAt(pose,frame=DEFAULT_TRAFFIC_FRAME){
+      const r=this.#trafficConfig.mapRadius,bounds={minX:pose.x-r,maxX:pose.x+r,minZ:pose.z-r,maxZ:pose.z+r};
+      const n=this.#network,v=this.#config;
+      const roads=n.roads(bounds).map(road=>({points:[n.point(road,0,road.min),n.point(road,0,road.max)],width:v.roadHalfWidth*2,closed:false}));
+      return {bounds,roads,labels:[],geometry:this.geometry(bounds,frame,false),tracking:true,trafficLegend:true};
+    }
+    geometry(bounds,frame=DEFAULT_TRAFFIC_FRAME,includeGrid=true){
+      const n=this.#network,v=this.#config,h=v.roadHalfWidth,roads=n.roads(bounds);
+      const g={surfaces:roads.map(road=>n.surface(road)),gridLines:[],edges:[],centers:[],features:[],cones:[],fence:[],traffic:this.#traffic.controls(bounds,frame)};
+      for(const road of roads){
+        if(includeGrid)for(const z of n.positions(road.min,road.max,v.gridSpacing))g.gridLines.push([n.point(road,-h,z),n.point(road,h,z)]);
+        for(const [start,end] of n.segments(road)){
+          for(const side of [-1,1])g.edges.push([n.point(road,side*h,start),n.point(road,side*h,end)]);
+          const first=Math.floor(start/v.dashPeriod)*v.dashPeriod;
+          for(let z=first;z<end;z+=v.dashPeriod){
+            const a=Math.max(start,z),b=Math.min(z+v.dashLength,end);
+            if(b>a)g.centers.push([n.point(road,0,a),n.point(road,0,b)]);
+          }
+        }
+      }
+      return g;
+    }
+  }
+
+  // Course catalog keeps the school independent from future course definitions.
+  class CourseCatalog {
+    #entries;
+    constructor(entries){
+      this.#entries=new Map(entries);
+      if(!this.#entries.size)throw new RangeError('No courses');
+    }
+    get(id){const course=this.#entries.get(id);if(!course)throw new RangeError('Unknown course');return course;}
+    get entries(){return [...this.#entries.entries()];}
+  }
+
+  class CourseSelector {
+    #buttons=new Map();#catalog;#onSelect;#id;
+    constructor(container,catalog,initialId,onSelect){
+      this.#catalog=catalog;this.#onSelect=onSelect;
+      for(const [id,course] of catalog.entries){
+        const button=document.createElement('button');button.type='button';button.textContent=course.name;
+        button.dataset.course=id;button.title='コース変更時は練習をリセット';
+        button.addEventListener('click',()=>this.select(id));
+        this.#buttons.set(id,button);container.append(button);
+      }
+      this.#id=initialId;this.#sync();
+    }
+    #sync(){for(const [id,b] of this.#buttons)b.setAttribute('aria-pressed',String(id===this.#id));}
+    select(id){
+      if(id===this.#id)return;
+      const scene=this.#catalog.get(id);
+      this.#id=id;this.#sync();this.#onSelect(scene);
+    }
+  }
+
+  // The map is optional and only rendered while open; the pose is never changed by it.
+  class CourseMapView {
+    #details;#canvas;#ctx;#scene=null;#lastKey='';#config;#status;#view;#legend;#trafficRenderer;
+    constructor(details,canvas,status,config,view,legend=null){this.#details=details;this.#canvas=canvas;this.#ctx=canvas.getContext('2d');this.#status=status;this.#config=config;this.#view=view;this.#legend=legend;this.#trafficRenderer=new TrafficMapRenderer(this.#ctx,GRID_TRAFFIC);}
+    setCourse(scene){
+      this.#scene=scene;this.#details.hidden=typeof scene.mapAt!=='function';
+      if(this.#legend)this.#legend.hidden=true;
+      this.#details.open=false;this.#lastKey='';
+    }
+    render(pose,frame=DEFAULT_TRAFFIC_FRAME){
+      if(!this.#scene||this.#details.hidden||!this.#details.open||!this.#ctx){this.#lastKey='';return;}
+      const canvas=this.#canvas,c=this.#ctx,width=canvas.width,height=canvas.height;
+      const key=[pose.x,pose.z,pose.heading,width,height,this.#scene.visualKey(frame)].join(',');
+      if(this.#lastKey===key)return;
+      this.#lastKey=key;
+      const {bounds:b,roads,geometry:g,labels,tracking,trafficLegend}=this.#scene.mapAt(pose,frame),p=this.#config.palette,m=this.#config.map;
+      if(this.#legend)this.#legend.hidden=!trafficLegend;
+      const scale=Math.min((width-m.padding*2)/(b.maxX-b.minX),(height-m.padding*2)/(b.maxZ-b.minZ));
+      const centerX=(b.minX+b.maxX)/2,centerZ=(b.minZ+b.maxZ)/2;
+      const screen=point=>({x:width/2+(point.x-centerX)*scale,y:height/2-(point.z-centerZ)*scale});
+      c.fillStyle=p.mapBg;c.fillRect(0,0,width,height);
+      c.lineJoin='round';c.lineCap='round';
+      for(const ribbon of roads){
+        const points=ribbon.points.map(screen);
+        c.beginPath();c.moveTo(points[0].x,points[0].y);
+        for(const point of points.slice(1))c.lineTo(point.x,point.y);
+        if(ribbon.closed)c.closePath();
+        c.strokeStyle=p.mapRoad;c.lineWidth=ribbon.width*scale;c.stroke();
+      }
+      const lines=(segments,color,strokeWidth)=>{
+        c.beginPath();for(const [a,b] of segments){const start=screen(a),end=screen(b);c.moveTo(start.x,start.y);c.lineTo(end.x,end.y);}
+        c.strokeStyle=color;c.lineWidth=strokeWidth;c.stroke();
+      };
+      lines(g.edges,p.mapEdge,1);lines(g.features,this.#view.feature,1.5);lines(g.cones,this.#view.cone,1.5);
+      if(g.traffic)this.#trafficRenderer.render(g.traffic,screen,b);
+      c.font='600 '+m.labelSize+'px system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';
+      for(const label of labels){
+        const pt=screen(label);c.strokeStyle=p.mapBg;c.lineWidth=3;c.strokeText(label.text,pt.x,pt.y);
+        c.fillStyle=p.mapText;c.fillText(label.text,pt.x,pt.y);
+      }
+      const outside=pose.x<b.minX||pose.x>b.maxX||pose.z<b.minZ||pose.z>b.maxZ;
+      const status=tracking?'▲ 現在位置・進行方向／X '+Math.round(pose.x)+'m　Z '+Math.round(pose.z)+'m':outside?'▲ 敷地範囲外（矢印は進行方向）':'▲ 現在位置・進行方向';
+      if(tracking){c.fillStyle=p.mapText;c.fillText('N ↑',width/2,GRID_TRAFFIC.map.northMargin);}
+      if(this.#status.textContent!==status)this.#status.textContent=status;
+      const marker=screen({x:clamp(pose.x,b.minX,b.maxX),z:clamp(pose.z,b.minZ,b.maxZ)}),x=marker.x,y=marker.y;
+      const s=m.markerSize,angle=pose.heading;
+      const direction={x:Math.sin(angle),y:-Math.cos(angle)},right={x:Math.cos(angle),y:Math.sin(angle)};
+      c.beginPath();c.moveTo(x+direction.x*s*1.5,y+direction.y*s*1.5);
+      for(const sign of [-1,1])c.lineTo(x-direction.x*s+right.x*s*sign,y-direction.y*s+right.y*s*sign);
+      c.closePath();c.fillStyle=p.mapMarker;c.fill();c.strokeStyle=p.mapBg;c.lineWidth=1;c.stroke();
+    }
+  }
+
+  class WireframeRoadView {
+    #canvas; #ctx; #config; #network; #course; #lastKey=''; #trafficRenderer;
+    constructor(canvas,config,course=new GridCourse(config)){
+      this.#canvas=canvas;this.#config=config;this.#ctx=canvas.getContext('2d');this.#network=new RoadNetwork(config);this.#course=course;
+      this.#trafficRenderer=new TrafficDeviceRenderer(this.#ctx,new TrafficDeviceGeometry(config,GRID_TRAFFIC),GRID_TRAFFIC,config);
+    }
+    setCourse(course){this.#course=course;this.#lastKey='';}
+    render(pose,frame=DEFAULT_TRAFFIC_FRAME){
+      if(!this.#ctx||!pose||![pose.x,pose.z,pose.heading].every(Number.isFinite))return;
+      const rect=this.#canvas.getBoundingClientRect(),width=rect.width,height=rect.height;
+      if(width<=0||height<=0)return;
+      const ratio=clamp(window.devicePixelRatio||1,1,this.#config.maxPixelRatio);
+      const key=[pose.x,pose.z,pose.heading,width,height,ratio,this.#course.visualKey(frame)].join(',');
+      if(key===this.#lastKey)return;
+      const bitmapWidth=Math.max(1,Math.round(width*ratio)),bitmapHeight=Math.max(1,Math.round(height*ratio));
+      if(this.#canvas.width!==bitmapWidth)this.#canvas.width=bitmapWidth;
+      if(this.#canvas.height!==bitmapHeight)this.#canvas.height=bitmapHeight;
+      this.#ctx.setTransform(bitmapWidth/width,0,0,bitmapHeight/height,0,0);
+      this.#lastKey=key;this.#draw(width,height,pose,frame);
+    }
+    #line(a,b){this.#ctx.moveTo(a.x,a.y);this.#ctx.lineTo(b.x,b.y);}
+    #worldLine(projection,a,b){const line=projection.line(a,b);if(line)this.#line(...line);}
+    #stroke(color,width,draw){
+      const c=this.#ctx;c.beginPath();c.strokeStyle=color;c.lineWidth=width;draw();c.stroke();
+    }
+
+    #draw(width,height,pose,frame){
+      const c=this.#ctx,v=this.#config,p=new GroundProjection(v,width,height,pose),bounds=p.bounds;
+      c.fillStyle=v.sky;c.fillRect(0,0,width,height);
+      c.fillStyle=v.ground;c.fillRect(0,p.horizon,width,height-p.horizon);
+      this.#drawGrid(p,bounds);
+      const g=this.#course.geometry(bounds,frame);
+      this.#drawSurfaces(p,g.surfaces);
+      this.#drawLines(p,g.gridLines,v.roadGrid,v.lineWidth);
+      this.#drawLines(p,g.edges,v.edge,v.edgeWidth);
+      this.#drawLines(p,g.centers,v.center,v.centerWidth);
+      this.#drawLines(p,g.fence,v.fence,v.lineWidth);
+      this.#drawLines(p,g.features,v.feature,v.edgeWidth);
+      this.#drawLines(p,g.cones,v.cone,v.edgeWidth);
+      this.#stroke(v.horizon,v.lineWidth,()=>this.#line({x:0,y:p.horizon},{x:width,y:p.horizon}));
+      if(g.traffic)this.#trafficRenderer.render(p,g.traffic,pose);
+    }
+    #drawLines(projection,lines,color,width){
+      if(lines.length)this.#stroke(color,width,()=>{for(const [a,b] of lines)this.#worldLine(projection,a,b);});
+    }
+    #drawGrid(p,b){
+      const n=this.#network,v=this.#config;
+      this.#stroke(v.grid,v.lineWidth,()=>{
+        for(const x of n.positions(b.minX,b.maxX,v.gridSpacing))this.#worldLine(p,{x,z:b.minZ},{x,z:b.maxZ});
+        for(const z of n.positions(b.minZ,b.maxZ,v.gridSpacing))this.#worldLine(p,{x:b.minX,z},{x:b.maxX,z});
+      });
+    }
+
+    #drawSurfaces(p,surfaces){
+      const c=this.#ctx,v=this.#config;c.fillStyle=v.road;
+      for(const surface of surfaces){
+        const points=p.polygon(surface);if(points.length<3)continue;
+        c.beginPath();c.moveTo(points[0].x,points[0].y);
+        for(const point of points.slice(1))c.lineTo(point.x,point.y);
+        c.closePath();c.fill();
+      }
+    }
+  }
+
+  class TrainerView {
+    #elements=new Map(); #buttons; #lastStep=-1; #lessonId='';
+    constructor(onLesson){
+      const nav=document.getElementById('lessons');
+      for(const lesson of LESSONS){
+        const button=document.createElement('button');button.type='button';button.dataset.lesson=lesson.id;
+        button.append(document.createTextNode(lesson.name));
+        const sub=document.createElement('span');sub.textContent=lesson.subtitle;button.append(sub);
+        button.addEventListener('click',()=>onLesson(lesson));nav.append(button);
+      }
+      this.#buttons=[...document.querySelectorAll('[data-key]')];
+    }
+    #el(id){if(!this.#elements.has(id))this.#elements.set(id,document.getElementById(id));return this.#elements.get(id);}
+    #text(id,value){const el=this.#el(id),str=String(value);if(el.textContent!==str)el.textContent=str;}
+    #bar(id,value){this.#el(id).style.width=pct(clamp(value,0,1))+'%';}
+    feedback(message){this.#text('feedback',message.text);this.#el('feedback').dataset.kind=message.kind;}
+    paused(value){
+      this.#el('pauseCover').classList.toggle('show',value);
+      this.#el('pause').textContent=value?'一時停止中':'一時停止';
+      if(value)this.#el('resume').focus();
+    }
+    showLesson(tracker,state){
+      const {lesson,index,held,complete}=tracker;
+      if(this.#lessonId!==lesson.id||this.#lastStep!==index){
+        this.#lessonId=lesson.id;this.#lastStep=index;
+        document.querySelectorAll('[data-lesson]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lesson===lesson.id)));
+        this.#text('lessonTitle',lesson.name);
+        const list=this.#el('steps');list.replaceChildren();
+        for(const [i,item] of lesson.steps.entries()){
+          const li=document.createElement('li');li.textContent=item.label;
+          li.className=i<index?'done':i===index?'current':'';
+          list.append(li);
+        }
+      }
+      this.#text('progress',lesson.steps.length?index+' / '+lesson.steps.length:'FREE');
+      const active=lesson.steps[index];
+      const duration=active&&active.dwell>T.stepDwell?'　'+Math.min(active.dwell,held).toFixed(1)+' / '+active.dwell.toFixed(1)+' 秒':'';
+      const normalInstruction=active?active.detail+duration:'自由に発進、変速、旋回、低速走行、停止を練習。';
+      const engineInstruction=state.speed>P.stopSpeed?'前後ブレーキで停止 → Rで再始動':'Nまたはクラッチ全切りでRを押して始動';
+      this.#text('instruction',complete?'練習完了　もう一度繰り返せる。':state.running?normalInstruction:engineInstruction);
+    }
+    renderSteering(pose){
+      const steer=pose.steering,amount=Math.abs(steer),angle=(Math.round(pose.heading*180/Math.PI)+360)%360;
+      this.#text('headingText','方位 '+String(angle).padStart(3,'0')+'°');
+      this.#text('steerText',amount<S.displayCenterThreshold?'中央':(steer<0?'左 ':'右 ')+pct(amount)+'%');
+      const bar=this.#el('steerBar');
+      bar.style.left=(steer<0?50-amount*50:50)+'%';bar.style.width=amount*50+'%';
+    }
+    render(s,input,paused){
+      this.#text('speed',Math.round(s.speed));this.#text('rpm',Math.round(s.rpm/10)*10);
+      const gear=s.gear===P.neutral?'N':String(s.gear);
+      this.#text('gear',gear);this.#text('gearText',gear);
+      this.#bar('rpmFill',s.rpm/P.maxRpm);this.#bar('driveBar',s.engagement);this.#text('driveText',pct(s.engagement)+'%');
+      this.#bar('speedBar',s.speed/P.maxSpeed);
+      this.#text('motionText',s.speed<=P.stopSpeed?(s.engineState===ENGINE_STATE.STALLED?'エンスト':'停止'):
+        !s.running?'惰性走行':s.gear!==P.neutral&&s.rpm<P.lugRpm&&s.engagement>P.stallEngagement?'回転不足':'走行');
+      const status=this.#el('engine');
+      status.textContent=paused?'PAUSED':s.running?'ENGINE ON':s.engineState===ENGINE_STATE.STALLED?'ENGINE STALL':'ENGINE OFF';
+      status.dataset.kind=paused?'pause':s.running?'ok':s.engineState===ENGINE_STATE.STALLED?'bad':'off';
+      this.#text('clutchState',s.clutch>=P.shiftClutch?'全切り':s.clutch<=P.clutchFull?'接続':'半クラッチ');
+      for(const key of ['clutch','throttle','front','rear']){this.#text(key+'Text',pct(s[key])+'%');this.#bar(key+'Bar',s[key]);}
+      this.#buttons.forEach(button=>button.classList.toggle('held',input.has(button.dataset.key)));
+    }
+  }
+
+  // Derive a combustion-pulse sound from the same vehicle state used by the HUD.
+  // This is a generic four-stroke twin, not a recording or a specific motorcycle.
+  class EngineSoundProfile {
+    #config;#physics;
+    constructor(config,physics){this.#config=config;this.#physics=physics;}
+    get idleFrequency(){return this.#physics.idle/this.#config.rpmPerCycleHz;}
+    waveform(){
+      const c=this.#config,real=new Float32Array(c.harmonicCount+1),imag=new Float32Array(c.harmonicCount+1);
+      // Two unequal exhaust pulses per four-stroke cycle, with an uneven firing interval.
+      for(let harmonic=1;harmonic<=c.harmonicCount;harmonic++){
+        const envelope=1/(1+Math.pow(harmonic/c.harmonicRolloff,c.harmonicDecay));
+        for(const pulse of c.firingPulses){
+          const phase=2*Math.PI*harmonic*pulse.phase;
+          real[harmonic]+=envelope*pulse.strength*Math.cos(phase);
+          imag[harmonic]+=envelope*pulse.strength*Math.sin(phase);
+        }
+      }
+      return {real,imag};
+    }
+    tone(state,paused){
+      if(paused||!state?.running||!Number.isFinite(state.rpm)||!Number.isFinite(state.throttle))return null;
+      const c=this.#config,p=this.#physics,rpm=clamp(state.rpm,c.minimumRpm,p.maxRpm);
+      const rev=clamp((rpm-p.idle)/(p.maxRpm-p.idle),0,1),load=clamp(state.throttle,0,1);
+      return {
+        frequency:rpm/c.rpmPerCycleHz,
+        cutoff:c.cutoffBase+c.cutoffRpm*rev+c.cutoffThrottle*load,
+        noiseFrequency:c.noiseFrequencyBase+c.noiseFrequencyRpm*rev,
+        pulseGain:c.pulseIdle+c.pulseRpm*rev+c.pulseThrottle*load,
+        noiseGain:c.noiseIdle+c.noiseRpm*rev+c.noiseThrottle*load
+      };
+    }
+  }
+
+  // Own a single continuous Web Audio graph. Parameters glide instead of restarting samples.
+  class EngineAudioVoice {
+    #context;#config;#oscillator;#noise;#pulseFilter;#noiseFilter;#pulseGain;#noiseGain;#master;
+    #lastTargets=new Map();
+    constructor(context,profile,config){
+      this.#context=context;this.#config=config;
+      const wave=profile.waveform();
+      this.#oscillator=context.createOscillator();
+      this.#oscillator.setPeriodicWave(context.createPeriodicWave(wave.real,wave.imag));
+      this.#oscillator.frequency.value=profile.idleFrequency;
+      this.#pulseFilter=this.#filter('lowpass',config.cutoffBase,config.filterQ);
+      this.#pulseGain=this.#gain();
+      this.#noise=context.createBufferSource();
+      this.#noise.buffer=this.#noiseBuffer();this.#noise.loop=true;
+      this.#noiseFilter=this.#filter('bandpass',config.noiseFrequencyBase,config.noiseQ);
+      this.#noiseGain=this.#gain();
+      this.#master=this.#gain();
+      const highpass=this.#filter('highpass',config.subBassCutoff,config.filterQ);
+      this.#oscillator.connect(this.#pulseFilter);this.#pulseFilter.connect(this.#pulseGain);this.#pulseGain.connect(this.#master);
+      this.#noise.connect(this.#noiseFilter);this.#noiseFilter.connect(this.#noiseGain);this.#noiseGain.connect(this.#master);
+      this.#master.connect(highpass);highpass.connect(context.destination);
+      this.#oscillator.start();this.#noise.start();
+    }
+    #gain(){const node=this.#context.createGain();node.gain.value=0;return node;}
+    #filter(type,frequency,q){
+      const filter=this.#context.createBiquadFilter();filter.type=type;filter.frequency.value=frequency;filter.Q.value=q;
+      return filter;
+    }
+    #noiseBuffer(){
+      const context=this.#context,frames=Math.ceil(context.sampleRate*this.#config.noiseSeconds);
+      const buffer=context.createBuffer(1,frames,context.sampleRate),samples=buffer.getChannelData(0);
+      // Uncorrelated exhaust/mechanical noise generated entirely in memory.
+      for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1;
+      return buffer;
+    }
+    get running(){return this.#context.state==='running';}
+    async resume(){
+      if(!this.running)await this.#context.resume();
+      if(!this.running)throw new Error('AudioContext did not enter the running state');
+    }
+    #target(parameter,value,timeConstant){
+      if(this.#lastTargets.get(parameter)===value)return;
+      const now=this.#context.currentTime;
+      parameter.cancelScheduledValues(now);
+      parameter.setTargetAtTime(value,now,timeConstant);
+      this.#lastTargets.set(parameter,value);
+    }
+    render(tone,volume){
+      const c=this.#config;
+      if(!tone||volume<=0){this.silence();return;}
+      this.#target(this.#oscillator.frequency,tone.frequency,c.pitchGlide);
+      this.#target(this.#pulseFilter.frequency,tone.cutoff,c.toneGlide);
+      this.#target(this.#noiseFilter.frequency,tone.noiseFrequency,c.toneGlide);
+      this.#target(this.#pulseGain.gain,tone.pulseGain,c.toneGlide);
+      this.#target(this.#noiseGain.gain,tone.noiseGain,c.toneGlide);
+      this.#target(this.#master.gain,volume*c.masterLimit,c.volumeGlide);
+    }
+    silence(){this.#target(this.#master.gain,0,this.#config.muteGlide);}
+    close(){return this.#context.close();}
+  }
+
+  const AUDIO_STATUS=Object.freeze({OFF:'off',STARTING:'starting',ON:'on',UNAVAILABLE:'unavailable',ERROR:'error'});
+  // Keep browser audio activation and its asynchronous failure separate from the vehicle model.
+  class EngineSound {
+    #config;#profile;#factory;#voice=null;#status;#revision=0;#tone=null;#volume;#reason='';
+    constructor(config,profile,factory){
+      this.#config=config;this.#profile=profile;this.#factory=factory;this.#volume=config.defaultVolume;
+      this.#status=factory?AUDIO_STATUS.OFF:AUDIO_STATUS.UNAVAILABLE;
+    }
+    get status(){return this.#status;}
+    get volume(){return this.#volume;}
+    get reason(){return this.#reason;}
+    setVolume(value){
+      if(!Number.isFinite(value))return;
+      this.#volume=clamp(value,0,1);this.#render();
+    }
+    update(state,paused){
+      this.#tone=this.#profile.tone(state,paused);
+      if(this.#status===AUDIO_STATUS.ON&&!this.#voice.running){
+        this.#status=AUDIO_STATUS.ERROR;this.#reason='音声が中断されました。もう一度クリックして再開してください。';
+      }
+      this.#render();
+    }
+    #render(){
+      if(!this.#voice)return;
+      try{
+        if(this.#status===AUDIO_STATUS.ON)this.#voice.render(this.#tone,this.#volume);
+        else this.#voice.silence();
+      }catch(error){
+        if(this.#status===AUDIO_STATUS.ON){
+          this.#status=AUDIO_STATUS.ERROR;
+          this.#reason='音声を出力できませんでした。再試行してください。 ('+(error?.name||'AudioError')+')';
+        }
+        this.#revision++;this.#disposeVoice();
+      }
+    }
+    async toggle(){
+      if(this.#status===AUDIO_STATUS.UNAVAILABLE)return;
+      if(this.#status===AUDIO_STATUS.ON||this.#status===AUDIO_STATUS.STARTING){this.disable();return;}
+      const revision=++this.#revision;
+      this.#status=AUDIO_STATUS.STARTING;this.#reason='';
+      try{
+        if(!this.#voice)this.#voice=this.#factory(this.#profile,this.#config);
+        await this.#voice.resume();
+        if(revision!==this.#revision)return;
+        this.#status=AUDIO_STATUS.ON;this.#render();
+      }catch(error){
+        if(revision!==this.#revision)return;
+        this.#status=AUDIO_STATUS.ERROR;
+        this.#reason='音声を開始できませんでした。再試行してください。 ('+(error?.name||'AudioError')+')';
+        this.#disposeVoice();
+      }
+    }
+    disable(){
+      if(this.#status===AUDIO_STATUS.UNAVAILABLE)return;
+      this.#revision++;this.#status=AUDIO_STATUS.OFF;this.#reason='';this.#render();
+    }
+    #disposeVoice(){
+      const voice=this.#voice;this.#voice=null;
+      if(!voice)return;
+      try{
+        Promise.resolve(voice.close()).catch(error=>console.warn('Engine audio close failed:',error));
+      }catch(error){console.warn('Engine audio close failed:',error);}
+    }
+    dispose(){this.disable();this.#disposeVoice();}
+    static browserFactory(browser){
+      const AudioContextClass=browser.AudioContext||browser.webkitAudioContext;
+      if(typeof AudioContextClass!=='function')return null;
+      return (profile,config)=>{
+        const context=new AudioContextClass({latencyHint:'interactive'});
+        try{return new EngineAudioVoice(context,profile,config);}
+        catch(error){
+          try{Promise.resolve(context.close()).catch(closeError=>console.warn('Engine audio close failed:',closeError));}
+          catch(closeError){console.warn('Engine audio close failed:',closeError);}
+          throw error;
+        }
+      };
+    }
+  }
+
+  // The browser may require an explicit click before it permits playback, especially for gamepads.
+  class EngineSoundControls {
+    #sound;#button;#slider;#rendered='';
+    constructor(sound,button,slider){
+      this.#sound=sound;this.#button=button;this.#slider=slider;
+      this.#slider.value=String(pct(sound.volume));
+      this.#button.addEventListener('click',()=>this.#toggle());
+      this.#slider.addEventListener('input',()=>{
+        this.#sound.setVolume(Number(this.#slider.value)/100);this.render();
+      });
+      // Arrow keys adjust a focused volume slider without also steering the bike.
+      const rangeKeys=new Set(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End','PageUp','PageDown']);
+      for(const event of ['keydown','keyup'])this.#slider.addEventListener(event,e=>{if(rangeKeys.has(e.code))e.stopPropagation();});
+      this.render();
+    }
+    async #toggle(){
+      const operation=this.#sound.toggle();this.render();await operation;this.render();
+    }
+    render(){
+      const status=this.#sound.status,reason=this.#sound.reason;
+      const key=status+'|'+reason;
+      if(key===this.#rendered)return;
+      this.#rendered=key;
+      const labels={
+        [AUDIO_STATUS.OFF]:'エンジン音 OFF',[AUDIO_STATUS.STARTING]:'音声 準備中',
+        [AUDIO_STATUS.ON]:'エンジン音 ON',[AUDIO_STATUS.UNAVAILABLE]:'音声 非対応',
+        [AUDIO_STATUS.ERROR]:'音声 再試行'
+      };
+      this.#button.textContent=labels[status];
+      this.#button.title=reason||(status===AUDIO_STATUS.UNAVAILABLE?'このブラウザーはWeb Audioに対応していません。':'クリックしてエンジン音を切り替えます。');
+      this.#button.setAttribute('aria-pressed',String(status===AUDIO_STATUS.ON));
+      this.#button.disabled=status===AUDIO_STATUS.UNAVAILABLE;
+      this.#slider.disabled=status===AUDIO_STATUS.UNAVAILABLE;
+    }
+  }
+
+  class TrainingApp {
+    #model=new MotorcycleModel(); #tracker=new LessonTracker(LESSONS[0]); #view; #input;
+    #paused=false; #last=null; #feedbackRemaining=0;
+    #path=new VehiclePath(P,S,V);
+    #roadView; #viewportFit; #trafficSide; #courseSelector; #mapView; #trafficClock=new TrafficClock();
+    #padReader=new GamepadReader(typeof navigator==='undefined'?null:navigator);
+    #controllerProfile=new ControllerProfile();
+    #controllerInput=new ControllerInput(this.#controllerProfile);
+    #controllerSettings;#sound;#soundControls;
+    constructor(){
+      this.#viewportFit=new ViewportFit(document.getElementById('appShell'),window,CFG.layout);
+      this.#view=new TrainerView(lesson=>this.select(lesson));
+      this.#sound=new EngineSound(CFG.audio,new EngineSoundProfile(CFG.audio,P),EngineSound.browserFactory(window));
+      this.#soundControls=new EngineSoundControls(this.#sound,document.getElementById('engineSoundToggle'),document.getElementById('engineSoundVolume'));
+      window.addEventListener('pagehide',()=>{this.#sound.dispose();this.#soundControls.render();});
+      const courses=new CourseCatalog([[COURSE_ID.SCHOOL,new SchoolCourse(SCHOOL,V)],[COURSE_ID.GRID,new GridCourse(V)]]);
+      const initialCourse=courses.get(COURSE_ID.SCHOOL);
+      this.#roadView=new WireframeRoadView(document.getElementById('roadCanvas'),V,initialCourse);
+      this.#mapView=new CourseMapView(document.getElementById('courseMap'),document.getElementById('courseMapCanvas'),document.getElementById('courseMapStatus'),SCHOOL,V,document.getElementById('courseMapLegend'));
+      this.#mapView.setCourse(initialCourse);
+      this.#courseSelector=new CourseSelector(document.getElementById('courseChoices'),courses,COURSE_ID.SCHOOL,course=>{
+        this.#roadView.setCourse(course);this.#mapView.setCourse(course);this.select(this.#tracker.snapshot.lesson);
+      });
+      this.#trafficSide=new TrafficSideSelector(document.getElementById('trafficLeft'),document.getElementById('trafficRight'),V.initialSide);
+      this.#input=new InputController(key=>this.#action(key),()=>!this.#paused,()=>this.pause());
+      this.#controllerSettings=new ControllerSettingsView(this.#controllerProfile,this.#controllerInput,()=>{
+        document.getElementById('resume').focus();
+      },new ControllerProfileStore(window,ControllerProfileCodec));
+      document.getElementById('controllerSetup').addEventListener('click',()=>{
+        this.pause();this.#controllerSettings.open(this.#padReader.read());
+      });
+      document.getElementById('restart').addEventListener('click',()=>this.select(this.#tracker.snapshot.lesson));
+      document.getElementById('pause').addEventListener('click',()=>this.pause());
+      document.getElementById('resume').addEventListener('click',()=>this.resume());
+      document.getElementById('startEngine').addEventListener('click',()=>this.#engineCommand(K.start));
+      document.getElementById('stopEngine').addEventListener('click',()=>this.#engineCommand(K.stop));
+      this.select(LESSONS[0]);
+      requestAnimationFrame(t=>this.#frame(t));
+    }
+    select(lesson){
+      this.#input.clear();this.#controllerInput.suspend();this.#model.reset(lesson.id===CFG.lessons.stop);this.#tracker.reset(lesson);
+      this.#path.reset();this.#trafficClock.reset();this.#renderRoad();
+      const state=this.#model.state;
+      this.#show({text:state.running?'準備完了。キーを確認してゆっくり操作しよう。':'エンジンOFF。Rで始動しよう。',kind:'info'});
+      this.#view.showLesson(this.#tracker.snapshot,state);this.#view.render(state,this.#input,this.#paused);this.#updateSound();
+    }
+    pause(reason='すべての操作入力を解除した。準備ができたら再開しよう。'){
+      if(this.#paused)return;
+      document.getElementById('pauseReason').textContent=reason;
+      this.#paused=true;this.#input.clear();this.#controllerInput.suspend();this.#path.releaseSteering();this.#view.paused(true);
+      this.#view.render(this.#model.state,this.#input,true);this.#updateSound();
+    }
+    resume(){
+      if(this.#controllerSettings.isOpen)return;
+      this.#paused=false;this.#input.clear();this.#controllerInput.suspend();this.#last=null;this.#view.paused(false);
+      document.getElementById('pause').focus();this.#updateSound();
+    }
+    #show(message){
+      if(!message)return;
+      this.#view.feedback(message);this.#feedbackRemaining=T.feedbackSeconds;
+    }
+    #engineCommand(key){
+      if(this.#paused)return;
+      if(key===K.start)this.#show(this.#model.start());
+      else if(key===K.stop)this.#show(this.#model.stop());
+      this.#updateSound();
+    }
+    #action(key){
+      if(key===K.up)this.#show(this.#model.shift(1));
+      else if(key===K.down)this.#show(this.#model.shift(-1));
+      else if(key===K.neutral)this.#show(this.#model.neutral());
+      else if(key===K.start||key===K.stop)this.#engineCommand(key);
+    }
+    #frame(now){
+      const dt=this.#last===null?0:clamp((now-this.#last)/1000,0,T.maxStep);
+      this.#last=now;
+      const pads=this.#padReader.read();
+      this.#controllerSettings.refresh(pads,now);
+      if(!this.#paused){this.#simulate(dt,pads.devices);if(!this.#paused)this.#trafficClock.advance(dt);}
+      this.#renderRoad();this.#updateSound();
+      requestAnimationFrame(t=>this.#frame(t));
+    }
+    #updateSound(){this.#sound.update(this.#model.state,this.#paused);this.#soundControls.render();}
+    #renderRoad(){
+      const pose=this.#path.pose(this.#trafficSide.side);
+      const frame=this.#trafficClock.frame(this.#trafficSide.side);
+      this.#roadView.render(pose,frame);this.#mapView.render(pose,frame);this.#view.renderSteering(pose);
+    }
+    #simulate(dt,devices){
+      const controller=this.#controllerInput.sample(devices);
+      this.#controllerSettings.updateStatus(controller.waiting);
+      if(controller.lost){
+        this.pause('コントローラー切断または入力異常により入力を無効化しました。再開後、設定を確認してください。');
+        this.#show({text:'コントローラー切断または入力異常。設定を確認してください。',kind:'warn'});
+        return;
+      }
+      for(const command of controller.commands)this.#action(K[command]);
+      const controls=mergeControls(this.#input.values(),controller.values);
+      const event=this.#model.tick(dt,controls);
+      const state=this.#model.state;
+      this.#path.advance(dt,state.speed,controls.steerLeft,controls.steerRight);
+      const progress=this.#tracker.tick(dt,state);
+      if(event||progress)this.#show(event||progress);
+      if(this.#feedbackRemaining>0){
+        this.#feedbackRemaining-=dt;
+        if(this.#feedbackRemaining<=0){
+          const message=state.running?{text:'次の工程を確認し、落ち着いて操作しよう。',kind:'info'}:
+            state.engineState===ENGINE_STATE.STALLED?{text:'エンスト中。安全に停止するイメージで再始動しよう。',kind:'bad'}:
+            {text:'エンジンOFF。停止後、始動できる状態でRを押す。',kind:'info'};
+          this.#view.feedback(message);
+        }
+      }
+      this.#view.showLesson(this.#tracker.snapshot,state);this.#view.render(state,this.#input,false);
+    }
+  }
+  // Offline by design: only controller assignments/calibration are persisted locally, never transmitted.
+  new TrainingApp();
+})();
+</script>
+</body>
+</html>
