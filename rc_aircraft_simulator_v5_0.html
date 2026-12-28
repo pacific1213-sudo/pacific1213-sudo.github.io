@@ -1,0 +1,2030 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>RC Flight Simulator V5.0</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1218;--panel:#121e27;--line:#30404a;--dim:#a5b4c0;--green:#a8e4b1;--amber:#ffd388;--ink:#edf4f6;--accent:#79d4a4;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);height:100dvh;min-height:400px;display:flex;flex-direction:column;overflow:hidden}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 20px;border-bottom:1px solid var(--line);background:#101b23;flex-wrap:wrap}
+.brand{display:flex;align-items:baseline;gap:12px}.brand strong{font-size:21px;letter-spacing:.025em}.brand span{color:var(--accent);font:12px ui-monospace,monospace}.actions{display:flex;gap:8px;flex-wrap:wrap}
+button,select,input{font:inherit}button,select{border:1px solid #425561;color:var(--ink);background:#1c2b35;border-radius:5px;padding:8px 13px;cursor:pointer}button:hover,select:hover{border-color:var(--accent)}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}button.primary{background:var(--accent);color:#13271c;font-weight:700;border-color:var(--accent)}button:disabled{opacity:.45;cursor:not-allowed}#autoZoomToggle[aria-pressed="true"],#soundToggle[aria-pressed="true"]{color:var(--green);border-color:#527e66}
+#stage{position:relative;flex:1;min-height:0;overflow:hidden;background:#83b2d4}canvas#view{width:100%;height:100%;display:block}#hud{position:absolute;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;padding:16px;gap:12px}
+.topHUD,.bottomHUD{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.bottomHUD{align-items:flex-end}.hudPanel{background:rgba(10,22,28,.83);border:1px solid rgba(186,224,214,.33);border-radius:5px;padding:10px 13px;box-shadow:0 2px 12px #0002;color:#f0f8f5;font-variant-numeric:tabular-nums}
+.telemetry{display:grid;grid-template-columns:repeat(3,minmax(72px,1fr));gap:10px 20px}.metric small{display:block;color:#b5d2cb;font-size:11px;margin-bottom:3px}.metric b{font-family:ui-monospace,monospace;font-size:25px;line-height:1.1;color:#dfffe8}.metric i{font:11px system-ui;color:#b5d2cb;margin-left:2px}.state{font-size:13px;font-weight:650;color:var(--green)}.warning{color:var(--amber)}
+.viewPanel{text-align:right;font-size:12px;line-height:1.7}.viewPanel b{color:#e2f5e5}.inputPanel{display:flex;align-items:center;gap:14px;font-size:12px}.stick{display:block;width:80px;height:80px;background:#09141b;border:1px solid #61747e;border-radius:7px;position:relative}.stick:before,.stick:after{content:"";position:absolute;background:#52646a}.stick:before{width:1px;height:100%;left:50%}.stick:after{height:1px;width:100%;top:50%}.dot{position:absolute;left:50%;top:50%;width:11px;height:11px;border-radius:50%;background:#a1ffc2;transform:translate(-50%,-50%);z-index:1;box-shadow:0 0 9px #a1ffc280}.stickLabel{text-align:center;color:#c6dadd;font-size:10px;margin-bottom:4px}.throttle{width:12px;height:80px;border:1px solid #627d72;background:#08140f;position:relative;border-radius:3px;overflow:hidden}.throttle div{position:absolute;bottom:0;width:100%;background:#8be7aa;height:0%}.throttleLabel{font-size:10px;color:#c6dadd;margin-bottom:4px;white-space:nowrap}
+#helpHUD{font-size:12px;line-height:1.6;max-width:330px}.overlay{position:absolute;inset:0;display:grid;place-items:center;background:#09141b85;backdrop-filter:blur(3px);padding:16px;z-index:5;overflow:auto}.overlay[hidden]{display:none}.dialog{background:#121f28;border:1px solid #49616a;box-shadow:0 20px 80px #0007;padding:23px;border-radius:10px;width:min(700px,100%);max-height:100%;overflow:auto}.dialog h1,.dialog h2{margin:0 0 10px;font-weight:650}.dialog h1{font-size:30px}.dialog p{color:#c4d0da;font-size:14px;line-height:1.65;margin:8px 0}.dialog .intro{color:var(--accent);font:12px ui-monospace,monospace;letter-spacing:.1em}.dialog .buttons{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}.keygrid{display:grid;grid-template-columns:1fr 1fr;gap:5px 16px;font-size:13px;margin:14px 0}.keygrid>span{display:flex;justify-content:space-between;border-bottom:1px solid #293c46;padding:5px 0;gap:8px}.keygrid b{font:12px ui-monospace,monospace;color:#a6e8b6}#mapping{display:grid;gap:9px;margin:14px 0}.mapRow{display:grid;grid-template-columns:125px 100px 90px 1fr;gap:12px;align-items:center;font-size:13px}.mapRow label{white-space:nowrap}.axisTrack{height:8px;position:relative;background:#071218;border:1px solid #4b6569;border-radius:2px}.axisTrack div{position:absolute;top:-3px;left:50%;height:12px;width:3px;background:#9fffc6}.settingRow{display:flex;gap:14px;align-items:center;margin:9px 0;flex-wrap:wrap}.settingRow label{min-width:105px;font-size:13px;color:#d0e2e5}.settingRow input[type=range]{accent-color:var(--accent);flex:1;min-width:90px;max-width:230px}input[type=checkbox]{accent-color:var(--accent)}#rawAxes{font:12px ui-monospace,monospace;color:#b9d6de;overflow-wrap:anywhere}#settingsNotice{font-size:12px;color:var(--amber);min-height:16px}
+footer{padding:7px 15px;display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--dim);font-size:11px;border-top:1px solid var(--line);background:#101b23;flex-wrap:wrap}footer span:last-child{color:#c4d0d7}
+@media(max-width:800px){header{padding:8px 12px}.brand strong{font-size:17px}.actions{gap:5px}.actions button{font-size:12px;padding:6px 8px}.telemetry{gap:8px;grid-template-columns:repeat(3,minmax(53px,1fr))}.metric b{font-size:18px}.hudPanel{padding:7px 9px}#hud{padding:8px}.stick{width:53px;height:53px}.throttle{height:53px}#helpHUD{display:none}.viewPanel{font-size:11px}.mapRow{grid-template-columns:85px 75px 65px 1fr;gap:5px}.dialog{padding:15px}.keygrid{grid-template-columns:1fr}.inputPanel{gap:8px}}
+
+/* A broad, compact settings sheet keeps the controls and diagnostics visible together. */
+#settingsOverlay{position:fixed;inset:0;z-index:10;padding:10px}
+#settingsOverlay .dialog{width:min(980px,100%);max-height:calc(100dvh - 20px);padding:16px 20px;line-height:1.4}
+#settingsOverlay h2{font-size:21px;margin:0}
+#settingsOverlay .settingsHeading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+#settingsOverlay .settingsGrid{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:12px}
+#settingsOverlay .settingsColumn{min-width:0;display:flex;flex-direction:column;gap:8px}
+#settingsOverlay .settingsCard{border:1px solid #30434c;border-radius:6px;padding:10px 12px;min-width:0;background:#101c24}
+#settingsOverlay .settingsCard h3{font-size:13px;font-weight:650;color:#b9e6c8;margin:0 0 7px}
+#settingsOverlay .settingRow{margin:5px 0;gap:8px;flex-wrap:nowrap}
+#settingsOverlay .settingRow label{min-width:93px;font-size:12px}
+#settingsOverlay .settingRow input[type=range]{min-width:50px;max-width:none;flex:1}
+#settingsOverlay button,#settingsOverlay select{font-size:13px;padding:5px 9px}
+#settingsOverlay #mapping{margin:8px 0 0;gap:5px}
+#settingsOverlay .mapRow{grid-template-columns:minmax(88px,1fr) 84px 57px minmax(36px,1fr);gap:7px;font-size:12px}
+#settingsOverlay .mapRow select{width:100%;min-width:0}
+#settingsOverlay .mapRow label{white-space:nowrap}
+#settingsOverlay .mapRow input[type=checkbox]{margin:0 2px 0 0;vertical-align:middle}
+#settingsOverlay p{font-size:12px;line-height:1.45;margin:5px 0;overflow-wrap:anywhere}
+#settingsOverlay #settingsPad{font-weight:600;color:#d3e8db;margin:0 0 6px}
+#settingsOverlay #rawAxes,#settingsOverlay #rawButtons{font:11px/1.5 ui-monospace,monospace;overflow-wrap:anywhere}
+#settingsOverlay #padMappingNotice:empty{display:none}
+#settingsOverlay .settingsFooter{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px}
+#settingsOverlay #settingsNotice{flex:1;min-width:0;overflow-wrap:anywhere}
+#settingsOverlay .buttons{margin:0;flex-shrink:0}
+@media(max-height:640px) and (min-width:720px){
+  #settingsOverlay .dialog{padding:10px 14px}
+  #settingsOverlay .settingsCard{padding:7px 9px}
+  #settingsOverlay .settingsHeading{margin-bottom:6px}
+  #settingsOverlay .settingsGrid,#settingsOverlay .settingsColumn{gap:6px}
+  #settingsOverlay .settingsFooter{margin-top:6px}
+  #settingsOverlay .settingRow{margin:3px 0}
+}
+@media(max-width:719px){
+  #settingsOverlay .settingsGrid{grid-template-columns:1fr}
+  #settingsOverlay .dialog{padding:12px}
+  #settingsOverlay .settingsFooter{flex-wrap:wrap}
+  #settingsOverlay .buttons{margin-left:auto}
+}
+
+#flightSetupOverlay{position:fixed;inset:0;z-index:10;padding:10px}
+#flightSetupOverlay .dialog{width:min(940px,100%);max-height:calc(100dvh - 20px);padding:16px 20px;line-height:1.4}
+#flightSetupOverlay .settingsHeading{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+#flightSetupOverlay h2{font-size:21px;margin:0}
+#flightSetupOverlay .settingsGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+#flightSetupOverlay .settingsColumn{min-width:0;display:flex;flex-direction:column;gap:8px}
+#flightSetupOverlay .settingsCard{padding:10px 12px;background:#101c24;border:1px solid #30434c;border-radius:6px;min-width:0}
+#flightSetupOverlay h3{font-size:13px;color:#b9e6c8;margin:0 0 6px}
+#flightSetupOverlay .settingRow{margin:7px 0;gap:8px;flex-wrap:nowrap}
+#flightSetupOverlay .settingRow label{min-width:95px;font-size:12px}
+#flightSetupOverlay .settingRow input[type=range]{min-width:60px;flex:1}
+#flightSetupOverlay output{min-width:54px;text-align:right;font-size:12px;font-variant-numeric:tabular-nums}
+#flightSetupOverlay button,#flightSetupOverlay select{font-size:13px;padding:5px 9px}
+#flightSetupOverlay p{font-size:12px;line-height:1.5;margin:7px 0 0}
+#flightSetupOverlay .specGrid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:9px}
+#flightSetupOverlay .specGrid div{font-size:12px;color:#b8c8cd;padding:6px 8px;border:1px solid #2c414a;border-radius:4px}
+#flightSetupOverlay .specGrid b{display:block;color:#e6f8ec;font:600 15px ui-monospace,monospace;margin-top:3px}
+#flightSetupOverlay .settingsFooter{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px}
+#flightSetupNotice{flex:1;color:var(--amber);font-size:12px}
+#flightSetupOverlay .buttons{margin:0;flex-shrink:0}
+@media(max-height:640px) and (min-width:720px){
+ #flightSetupOverlay .dialog{padding:10px 14px}
+ #flightSetupOverlay .settingsCard{padding:7px 9px}
+ #flightSetupOverlay .settingsGrid,#flightSetupOverlay .settingsColumn{gap:6px}
+}
+@media(max-width:719px){#flightSetupOverlay .settingsGrid{grid-template-columns:1fr}#flightSetupOverlay .settingsFooter{flex-wrap:wrap}#flightSetupOverlay .buttons{margin-left:auto}}
+#heliAssistRow[hidden],#rotorStatus[hidden],#hoverBandStatus[hidden],#motorToggle[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+<div class="brand"><strong>RC FLIGHT SIMULATOR</strong><span>V5.0 · FIXED-WING / HELI</span></div>
+<div class="actions"><button id="pause" disabled>一時停止</button><button id="reset" disabled>再配置</button><button id="autoZoomToggle" aria-pressed="true" title="距離に応じて機体を拡大">自動ズーム ON</button><button id="soundToggle" aria-pressed="true">音声 ON</button><button id="motorToggle" hidden disabled aria-pressed="true" title="H キーでも切替可能。飛行中の停止は揚力を失います。">ローター駆動 ON</button><button id="flightSetup">飛行条件</button><button id="settings">操縦設定</button><button id="fullscreen">全画面</button></div>
+</header>
+<main id="stage">
+<canvas id="view" aria-label="ラジコン飛行場の3D表示"></canvas>
+<div id="hud">
+<div class="topHUD">
+<div class="hudPanel"><div class="telemetry">
+<div class="metric"><small>対気速度</small><b id="speed">0</b><i>km/h</i></div>
+<div class="metric"><small>高度 AGL</small><b id="alt">0.0</b><i>m</i></div>
+<div class="metric"><small>距離</small><b id="distance">0</b><i>m</i></div>
+<div class="metric"><small id="powerLabel">スロットル</small><b id="power">0</b><i>%</i></div>
+<div class="metric"><small>方位</small><b id="heading">000</b><i>°</i></div>
+<div class="metric"><small>飛行時間</small><b id="time">0:00</b></div>
+</div><div id="flightState" class="state" style="margin-top:9px">準備中</div></div>
+<div class="hudPanel viewPanel"><div id="padStatus">接続確認中</div><div>地上定点追尾 · <b id="zoomLabel">1.0×</b></div><div id="modeLabel">MODE 2</div><div id="aircraftLabel">低速高翼練習機</div><div id="rotorStatus" hidden></div><div id="hoverBandStatus" hidden></div><div id="fieldLabel">草原飛行場</div><div id="windLabel">風：なし</div><div>対地速度 <b id="groundSpeed">0</b> km/h</div></div>
+</div>
+<div class="bottomHUD"><div class="hudPanel inputPanel">
+<div><div class="stickLabel" id="leftLabel">RUD / THR</div><div class="stick"><div id="leftDot" class="dot"></div></div></div>
+<div><div class="stickLabel" id="rightLabel">AIL / ELE</div><div class="stick"><div id="rightDot" class="dot"></div></div></div>
+<div><div class="throttleLabel" id="throttleLabel">THR</div><div class="throttle"><div id="throttleBar"></div></div></div>
+</div><div id="helpHUD" class="hudPanel"><span id="helpControl1">W / S：出力増減　A / D：ラダー</span><br><span id="helpControl2">← →：エルロン　↑ ↓：機首 下げ / 上げ</span><br>＋ / −：ズーム　<span id="pauseHelp">P / START：一時停止・再開</span><br><span id="helpReset">R：再配置</span></div></div>
+</div>
+<div class="overlay" id="startOverlay"><section class="dialog" aria-labelledby="startTitle">
+<div class="intro">FIXED-WING &amp; ROTORCRAFT</div><h1 id="startTitle">RC Flight Simulator</h1>
+<p>地上の操縦者から機体を追尾するラジコン航空機シミュレーター。固定翼機3機種とヘリコプター3機種から選択できます。</p>
+<div class="keygrid"><span><span id="startPowerLabel">スロットル増減</span><b>W / S</b></span><span><span id="startRudderLabel">ラダー</span><b>A / D</b></span><span><span id="startAileronLabel">エルロン</span><b>← / →</b></span><span><span id="startElevatorLabel">機首下げ / 上げ</span><b>↑ / ↓</b></span><span>ズーム<b>＋ / −</b></span><span>一時停止・再開 / 再配置<b id="startPauseKey">P / START / R</b></span></div>
+<p>F310r は USB 接続後、このページをクリックしてから A ボタンを一度押してください。初期設定は Mode 2。<span id="startThrottleHint">スロットルは中央復帰スティックでも出力を保持する増減式です。</span></p><p id="startPadStatus" class="state" role="status">ゲームパッド接続確認中…</p>
+<p><span id="startFlightHint">離陸は出力を上げ、十分に加速してから機首をゆっくり上げます。</span> 初期状態は自動ズーム ON。遠方でも機体を拡大し、＋／−キーで大きさを調整できます。物理モデルは簡易的なもので、実機訓練の代替ではありません。</p>
+<p id="startConditions" class="state">低速高翼練習機 · 無風</p><div class="buttons"><button id="startSetup">飛行条件</button><button id="startSettings">操縦設定</button><button class="primary" id="start">飛行開始</button></div>
+</section></div>
+<div class="overlay" id="pausedOverlay" hidden><section class="dialog"><h2 id="pauseTitle">一時停止</h2><p id="pauseMessage">飛行を停止しました。</p><p id="pauseControlHint" class="state">START または P キーで再開</p><div class="buttons"><button id="pauseReset">再配置</button><button class="primary" id="resume">再開</button></div></section></div>
+<div class="overlay" id="settingsOverlay" hidden><section class="dialog" aria-labelledby="settingsTitle">
+<div class="settingsHeading"><h2 id="settingsTitle">操縦設定</h2><div><button id="checkPad">ゲームパッド接続確認</button></div></div>
+<div class="settingsGrid">
+<div class="settingsColumn">
+<div class="settingsCard">
+<h3>プロポ・軸割り当て</h3>
+<div class="settingRow"><label for="mode">プロポモード</label><select id="mode"><option value="2">Mode 2</option><option value="1">Mode 1</option></select><button id="defaults">標準設定</button></div>
+<div id="mapping"></div>
+<p>スティックを動かして反応を確認。各操作に異なる軸を割り当ててください。</p>
+</div>
+<div class="settingsCard">
+<h3>操縦感度</h3>
+<div class="settingRow"><label for="deadzone">デッドゾーン</label><input id="deadzone" type="range" min="0" max=".3" step=".01"><output id="deadzoneValue"></output></div>
+<div class="settingRow"><label for="sensitivity">舵の感度</label><input id="sensitivity" type="range" min=".35" max="1" step=".05"><output id="sensitivityValue"></output></div>
+</div>
+</div>
+<div class="settingsColumn">
+<div class="settingsCard">
+<h3>接続・入力診断</h3>
+<p id="settingsPad" role="status">ゲームパッドを接続してください。</p>
+<div id="rawAxes">Axes: —</div><div id="rawButtons">Buttons: —</div>
+<p id="padMappingNotice" class="warning"></p>
+<p>未検出の場合は A ボタンを押し、接続確認をクリック。</p>
+</div>
+<div class="settingsCard">
+<h3>カメラ・ボタン操作</h3>
+<div class="settingRow"><label for="autozoom">自動ズーム</label><input type="checkbox" id="autozoom"><span style="font-size:12px;color:#b5c7d0">距離に応じて機体の大きさを維持</span></div>
+<div class="settingRow"><label for="pauseButton">一時停止 / 再開</label><select id="pauseButton" style="min-width:0;flex:1"></select><button id="learnPauseButton">学習</button></div>
+<p id="pauseButtonNotice" role="status">標準：START（Button 9）　学習で任意のボタンに変更できます。</p>
+</div>
+</div>
+</div>
+<div class="settingsFooter"><div id="settingsNotice" role="status"></div><div class="buttons"><button id="cancelSettings">キャンセル</button><button class="primary" id="saveSettings">保存して閉じる</button></div></div>
+</section></div>
+<div class="overlay" id="flightSetupOverlay" hidden><section class="dialog" aria-labelledby="flightSetupTitle">
+<div class="settingsHeading"><h2 id="flightSetupTitle">飛行条件</h2></div>
+<div class="settingsGrid">
+<div class="settingsColumn">
+<div class="settingsCard">
+<h3>機体選択</h3>
+<label for="aircraftSelect">機種</label><select id="aircraftSelect" style="width:100%;margin:5px 0 9px"></select>
+<div id="aircraftDescription" style="font-size:13px;line-height:1.6;color:#d3e5dc"></div>
+<div id="aircraftSpecs" class="specGrid"></div>
+<div id="heliAssistRow" hidden><div class="settingRow"><label for="heliAssist">姿勢安定化</label><input type="checkbox" id="heliAssist" checked><span>初心者向け</span></div><p>ON：スティック中立で水平に戻す。OFF：傾きを保持（上級者向け）。高度と位置は手動で調整。</p></div>
+</div>
+<div class="settingsCard">
+<h3 id="soundSetupHeading">エンジン音（電動プロペラ音）</h3>
+<div class="settingRow"><label for="engineSound">音声</label><input id="engineSound" type="checkbox"></div>
+<div class="settingRow"><label for="soundVolume">音量</label><input id="soundVolume" type="range" min="0" max="1" step=".05"><output id="volumeValue"></output></div>
+</div>
+</div>
+<div class="settingsColumn">
+<div class="settingsCard">
+<h3>風向・風速</h3>
+<div class="settingRow"><label for="windSpeed">平均風速</label><input id="windSpeed" type="range" min="0" max="6" step=".5"><output id="windSpeedValue"></output></div>
+<div class="settingRow"><label for="windDirection">風向（吹く元）</label><select id="windDirection"></select></div>
+<div class="settingRow"><label for="windGust">風速変動幅</label><input id="windGust" type="range" min="0" max="2" step=".25"><output id="gustValue"></output></div>
+<p>滑走路の初期機首方位は北（000°）。北風は向かい風、南風は追い風。初心者は無風から始めてください。</p>
+</div>
+<div class="settingsCard">
+<h3>飛行場・開始位置</h3>
+<div class="settingRow"><label for="fieldSelect">飛行場</label><select id="fieldSelect"></select></div>
+<p id="fieldDescription"></p>
+<div class="settingRow"><label for="launchSelect">開始位置</label><select id="launchSelect"></select></div>
+<p id="launchDescription">適用すると滑走路に再配置します。操縦設定は維持されます。</p>
+</div>
+</div>
+</div>
+<div class="settingsFooter"><div id="flightSetupNotice" role="status"></div><div class="buttons"><button id="cancelFlightSetup">キャンセル</button><button class="primary" id="applyFlightSetup">適用して再配置</button></div></div>
+</section></div>
+</main>
+<footer><span>独立動作 · 外部通信なし · PC推奨</span><span>Copyright (c) 2026 Yasuhiro Kaizu. All rights reserved.</span></footer>
+<script>
+"use strict";
+
+// ---------------- Application configuration ----------------
+const CONFIG = Object.freeze({
+    physics: Object.freeze({ step: 1/120, maxFrame: .1, gravity: 9.80665, density: 1.225,
+        mass: 1.0, span: 1.65, wingArea: .50, maxThrust: 3.8, clearance: .31,
+        wingIncidence: .085, trimAoA: .015, liftSlope: 4.65, stallAngle: .28, maxLift: 1.35,
+        baseDrag: .12, inducedDrag: .10, stallDrag: .75, sideDrag: .5, stallLiftDecay: 3.5,
+        pitchRate: .72, rollRate: 1.25, yawRate: .55, response: 3.5,
+        pitchStability: 2.5, pitchLeveling: .85, yawStability: 1.9, rollDamping: .30, rollLeveling: .65,
+        controlReferenceSpeed: 9, minAirControl: .12, maxAirControl: 1.1, maxSpeed: 28,
+        rollingFriction: .045, groundSideGrip: 6, groundYawRate: .65,
+        groundPitchRate: .65, maxGroundPitch: .20, groundPitchReturn: 2.4, groundSteerSpeed: 2.5, groundRotateSpeed: 4,
+        maxLandingSink: 2.2, maxLandingBank: .37, maxLandingPitch: .35, maxLandingSpeed: 15, minLandingAlignment: .75, minLandingPitch: -.12,
+        groundContactTolerance: .025, worldLimit: 1000, maxAltitude: 400,
+        initialPosition: [0,.31,45], throttleRate: .52, stallWarningSpeed: 5.9 }),
+    view: Object.freeze({ pilot: [15,1.7,22], lookSmoothing: 10, maxTrackingMultiplier: 3, fov: 52,
+        minFov: .4, maxFov: 70, near: .12, far: 2400, zoomStep: 1.15,
+        maxZoom: 3.5, minZoom: .5, targetScreenFraction: .14, minFramingDistance: 3,
+        zoomSmoothing: 5, maxTargetDrift: .28, telephotoNearFraction: .006, telephotoNearZoomThreshold: 4,
+        terrainFogDensity: .001, aircraftFogDensity: .00012, maxPropellerVisualRate:190, maxDpr: 2 }),
+    environment: Object.freeze({storageKey:"RCFlightSim.v5.conditions",previousStorageKey:"RCFlightSim.v4.conditions",legacyStorageKey:"RCFlightSim.v3.conditions",olderStorageKey:"RCFlightSim.v2.conditions",defaultHeliAssist:true,defaultAircraft:"trainer",defaultField:"meadow",defaultLaunch:"ground",defaultWindSpeed:0,
+        defaultWindDirection:0,defaultGust:0,maxWindSpeed:6,maxGust:2,gustPeriod:4.7,gustSecondaryPeriod:2.3,gustSecondaryWeight:.35,
+        defaultSound:true,defaultVolume:.55,directionStep:45}),
+    helicopter: Object.freeze({
+        mass: .96, span: 1.35, clearance: .205,
+        hoverThrottle: .66, neutralThrottle: .63,
+        hoverBandMin: .14, hoverBandMax: .34, throttleExpo: 3,
+        maxRPM: 2500, throttleRate: .29, rotorSpinUp: 2.3, rotorSpinDown: 1.9, rotorStopThreshold: .003,
+        groundEffect: .08, groundEffectHeight: .55, horizontalDrag: .72, verticalDrag: 1.0,
+        assistedTilt: .43, manualTilt: .80, cyclicRate: .90, attitudeResponse: 3.8, yawRate: 1.65, yawResponse: 4.5,
+        maxHorizontalSpeed: 17, maxClimbSpeed: 6, maxDescentSpeed: 8,
+        maxLandingSink: 1.65, maxLandingSlide: 2.4, maxLandingTilt: .29,
+        hoverSpeedThreshold: .85, hoverVerticalThreshold: .55, rotorIdleThreshold: .045
+    }),
+    rotorVisual: Object.freeze({mainRotorPosition:Object.freeze([0,.218,.055]),tailRotorPosition:Object.freeze([.047,.035,.67]),
+        tailDiameter:.24,tailRatio:4.5,shadowLength:.38,discThreshold:.48,discAlpha:.12}),
+    rotorVariants: Object.freeze({
+        coaxial:Object.freeze({
+            physics:Object.freeze({mass:.62,span:1.02,clearance:.17,hoverBandMin:.10,hoverBandMax:.42,
+                maxRPM:1850,rotorSpinUp:2.0,rotorSpinDown:1.75,groundEffectHeight:.42,
+                horizontalDrag:.95,verticalDrag:1.6,assistedTilt:.29,manualTilt:.56,cyclicRate:.65,attitudeResponse:3.4,
+                yawRate:1.08,yawResponse:3.3,yawDifferential:.13,differentialResponse:5.0,
+                maxHorizontalSpeed:10,maxClimbSpeed:3.5,maxDescentSpeed:5.0,maxLandingSink:1.45,maxLandingSlide:1.8,maxLandingTilt:.25}),
+            visual:Object.freeze({mainRotorPosition:Object.freeze([0,.33,.027]),lowerRotorPosition:Object.freeze([0,.205,.027]),
+                tailRatio:1,shadowLength:.28,discThreshold:.48,discAlpha:.085})
+        }),
+        collective:Object.freeze({
+            physics:Object.freeze({mass:1.36,span:1.53,clearance:.235,neutralThrottle:.62,maxRPM:2650,rotorSpinUp:1.45,rotorSpinDown:1.1,
+                collectiveResponse:5.5,minCollectivePitch:-4,maxCollectivePitch:12,
+                horizontalDrag:.67,verticalDrag:1.05,assistedTilt:.46,manualTilt:.86,cyclicRate:1.05,attitudeResponse:4.3,
+                yawRate:1.8,yawResponse:5.0,maxHorizontalSpeed:19,maxClimbSpeed:7,maxDescentSpeed:8,maxLandingSink:1.7,maxLandingSlide:2.5}),
+            visual:Object.freeze({mainRotorPosition:Object.freeze([0,.255,.065]),tailRotorPosition:Object.freeze([.053,.045,.84]),
+                tailDiameter:.27,tailRatio:4.5,shadowLength:.46,discThreshold:.48,discAlpha:.12})
+        })
+    }),
+    rotorAudio: Object.freeze({bladeCount:2,secondaryRatio:1.5,lowFrequency:12,filterBase:180,filterRange:820,gainMultiplier:.85,
+        collectiveIdleGain:.55}),
+    launch: Object.freeze({position:Object.freeze([0,60,-25]),profiles:Object.freeze({
+        trainer:Object.freeze({speed:9,throttle:.85}),sport:Object.freeze({speed:23,throttle:1}),glider:Object.freeze({speed:12,throttle:.65})
+    })}),
+    audio: Object.freeze({ blades:2, secondHarmonic:2, masterGain:.18, harmonicGain:.22, referenceDistance:28, throttleGainExponent:.8,
+        minFrequency:30,maxFrequency:850,filterLow:250,filterHigh:1800,attackTime:.075,releaseTime:.045,
+        oscillatorType:"sine",harmonicType:"triangle",filterType:"lowpass" }),
+    field: Object.freeze({ halfSize: 1200, runwayWidth: 10, runwayLength: 135, runwayCenterZ: -13,
+        markingWidth: .12, stripeLength: 3, stripeSpacing: 9, treeCount: 78, seed: 1957 }),
+    input: Object.freeze({ axisCount: 16, deadzone: .08, sensitivity: .85,
+        storageKey: "RCFlightSim.v3.settings", legacyStorageKey: "RCFlightSim.v1_3.settings", olderStorageKey: "RCFlightSim.v1.settings",
+        defaultAutoZoom: true, mode: "2", centerThreshold: .15, buttonCount: 32, defaultPauseButton:9, disabledButton:-1,
+        buttonPressThreshold:.65, buttonReleaseThreshold:.35 }),
+    colors: Object.freeze({ sky:[.56,.74,.89], grass:[.28,.47,.22], grassLight:[.36,.55,.27], grassDark:[.30,.49,.24],
+        runway:[.24,.27,.28], white:[.94,.94,.86], red:[.83,.12,.075], dark:[.09,.12,.15],
+        metal:[.58,.64,.66], glass:[.12,.23,.31], tree:[.17,.36,.18], trunk:[.32,.23,.14] })
+});
+const AIRCRAFT_ID=Object.freeze({TRAINER:"trainer",SPORT:"sport",GLIDER:"glider",HELICOPTER:"helicopter",COAXIAL:"coaxial",COLLECTIVE:"collective"});
+const ROTOR_SYSTEM=Object.freeze({FIXED:"fixed-pitch",COAXIAL:"coaxial",COLLECTIVE:"collective-pitch"});
+const AIRCRAFT_KIND=Object.freeze({FIXED:"fixed",ROTOR:"rotor"});
+class AircraftCatalog {
+    #profiles;
+    constructor(base,helicopter=CONFIG.helicopter,rotorVisual=CONFIG.rotorVisual,variants=CONFIG.rotorVariants){
+        this.#profiles=new Map([
+            [AIRCRAFT_ID.TRAINER,this.#profile(AIRCRAFT_ID.TRAINER,"低速高翼練習機","SLOW-FLIGHT TRAINER",
+                "軽量で安定性が高く、低速での離陸・周回・着陸練習に最適。V1.3の飛行特性を維持しています。",
+                base,{propPosition:[0,.015,-.665],propDiameter:.30,shadowLength:.52,minRPM:1000,maxRPM:5400})],
+            [AIRCRAFT_ID.SPORT,this.#profile(AIRCRAFT_ID.SPORT,"低翼スポーツ機","LOW-WING SPORT",
+                "低翼・やや高い翼面荷重。舵の効きが機敏で、速い飛行やロールの練習向き。",
+                {...base,mass:1.5,span:1.45,wingArea:.34,maxThrust:6.8,clearance:.27,initialPosition:[0,.27,45],
+                    wingIncidence:.06,trimAoA:.02,maxLift:1.32,baseDrag:.075,inducedDrag:.085,
+                    pitchRate:1.02,rollRate:2.25,yawRate:.70,response:4.5,pitchLeveling:.50,rollLeveling:.12,
+                    controlReferenceSpeed:14,maxSpeed:48,groundRotateSpeed:6,maxLandingSpeed:23,stallWarningSpeed:9},
+                {propPosition:[0,.025,-.68],propDiameter:.27,shadowLength:.58,minRPM:1400,maxRPM:8500})],
+            [AIRCRAFT_ID.GLIDER,this.#profile(AIRCRAFT_ID.GLIDER,"モーターグライダー","MOTOR GLIDER",
+                "長い翼と低抗力が特徴。モーターを止めて滑空を楽しめる、固定脚付きの電動グライダー。",
+                {...base,mass:1.05,span:2.25,wingArea:.45,maxThrust:4.1,clearance:.20,initialPosition:[0,.20,45],
+                    wingIncidence:.087,trimAoA:.015,maxLift:1.38,baseDrag:.045,inducedDrag:.055,
+                    pitchRate:.63,rollRate:.95,yawRate:.46,response:3.2,pitchLeveling:.8,rollLeveling:.50,
+                    controlReferenceSpeed:10,maxSpeed:35,maxLandingSpeed:17,stallWarningSpeed:6.2},
+                {propPosition:[0,.015,-.65],propDiameter:.25,shadowLength:.68,minRPM:950,maxRPM:6200})],
+            [AIRCRAFT_ID.HELICOPTER,this.#rotorProfile(base,helicopter,rotorVisual,AIRCRAFT_ID.HELICOPTER,ROTOR_SYSTEM.FIXED,
+                "固定ピッチ式ヘリコプター","FIXED-PITCH HELICOPTER",
+                "電動シングルローター練習機。ゲームパッドは中立付近の感度を抑え、ホバー帯を設けています。姿勢安定化ONなら舵を離すと水平に戻ります。")],
+            [AIRCRAFT_ID.COAXIAL,this.#rotorProfile(base,{...helicopter,...variants.coaxial.physics},variants.coaxial.visual,AIRCRAFT_ID.COAXIAL,ROTOR_SYSTEM.COAXIAL,
+                "二重反転ローター式ヘリコプター","COAXIAL HELICOPTER",
+                "上下2枚のローターが逆方向に回転。回転差で旋頭します。低速で舵の効きが穏やか、ホバー帯が広い入門向け。")],
+            [AIRCRAFT_ID.COLLECTIVE,this.#rotorProfile(base,{...helicopter,...variants.collective.physics},variants.collective.visual,AIRCRAFT_ID.COLLECTIVE,ROTOR_SYSTEM.COLLECTIVE,
+                "可変ピッチ式ヘリコプター","COLLECTIVE-PITCH HELICOPTER",
+                "ローターはほぼ一定回転数で、スティックによりブレード角を変えて揚力を調整します。正立飛行練習用。ローター駆動は H キーまたは画面ボタンで切替。")]
+        ]);
+    }
+    #profile(id,name,shortName,description,physics,visual){
+        return Object.freeze({id,kind:AIRCRAFT_KIND.FIXED,name,shortName,description,
+            physics:Object.freeze({...physics,initialPosition:Object.freeze([...physics.initialPosition])}),
+            visual:Object.freeze({...visual,propPosition:Object.freeze([...visual.propPosition])})});
+    }
+    #rotorProfile(base,c,visual,id,rotorSystem,name,shortName,description){
+        const hoverPitch=rotorSystem===ROTOR_SYSTEM.COLLECTIVE?
+            c.minCollectivePitch+(c.maxCollectivePitch-c.minCollectivePitch)*c.hoverThrottle:0;
+        // Fixed pitch: lift scales with RPM squared. Collective: blade pitch at
+        // governed RPM determines lift; both calibrate to the designated hover command.
+        const thrustScale=rotorSystem===ROTOR_SYSTEM.COLLECTIVE?c.maxCollectivePitch/hoverPitch:1/c.hoverThrottle**2;
+        const physics=Object.freeze({...c,rotorSystem,gravity:base.gravity,worldLimit:base.worldLimit,maxAltitude:base.maxAltitude,
+            initialPosition:Object.freeze([base.initialPosition[0],c.clearance,base.initialPosition[2]]),
+            maxThrust:rotorSystem===ROTOR_SYSTEM.COLLECTIVE?c.mass*base.gravity*thrustScale:c.mass*base.gravity/c.hoverThrottle**2});
+        return Object.freeze({id,kind:AIRCRAFT_KIND.ROTOR,rotorSystem,name,shortName,description,
+            physics,visual:Object.freeze({...visual,mainDiameter:c.span,maxRPM:c.maxRPM})});
+    }
+    get(id){const value=this.#profiles.get(id);if(!value)throw new Error("機体が不明です。");return value;}
+    has(id){return this.#profiles.has(id);}
+    list(){return Array.from(this.#profiles.values());}
+}
+const FIELD_ID=Object.freeze({MEADOW:"meadow",UPLAND:"upland",LAKE:"lake"});
+const LAUNCH_MODE=Object.freeze({GROUND:"ground",AIR:"air"});
+class FieldCatalog {
+    #fields;
+    constructor(base){
+        const plain={...base,seed:base.seed};
+        this.#fields=new Map([
+            [FIELD_ID.MEADOW,this.#create(FIELD_ID.MEADOW,"草原飛行場","V2.0と同じ舗装滑走路。周囲に樹林がある平坦な飛行場。",plain,{},null)],
+            [FIELD_ID.UPLAND,this.#create(FIELD_ID.UPLAND,"高原飛行場","芝生の滑走路と遠方の山並み。高原の明るい風景でのフライト。",{...plain,seed:base.seed+47},
+                {grass:[.35,.49,.23],grassLight:[.44,.57,.29],grassDark:[.34,.49,.23],runway:[.30,.37,.18]},null)],
+            [FIELD_ID.LAKE,this.#create(FIELD_ID.LAKE,"湖畔飛行場","湖を望む舗装滑走路。水面上は飛行可能ですが、水面への接地は墜落判定になります。",{...plain,seed:base.seed+91},
+                {grass:[.30,.49,.26],grassLight:[.40,.57,.30],grassDark:[.31,.48,.24],runway:[.25,.28,.30]},
+                {centerX:220,centerZ:-40,radiusX:155,radiusZ:230,shoreWidth:7,water:[.17,.40,.55],shore:[.49,.53,.32]})]
+        ]);
+    }
+    #create(id,name,description,geometry,palette,lake){
+        return Object.freeze({id,name,description,geometry:Object.freeze({...geometry}),palette:Object.freeze({...palette}),lake:lake?Object.freeze({...lake}):null});
+    }
+    get(id){const field=this.#fields.get(id);if(!field)throw new Error("飛行場が不明です。");return field;}
+    has(id){return this.#fields.has(id);}
+    list(){return Array.from(this.#fields.values());}
+}
+class FieldSurface {
+    #lake;
+    constructor(field=null){this.#lake=field?.lake||null;}
+    isWater(position,margin=0){
+        const l=this.#lake;if(!l)return false;
+        return ((position.x-l.centerX)/(l.radiusX+margin))**2+((position.z-l.centerZ)/(l.radiusZ+margin))**2<=1;
+    }
+}
+class LaunchConfiguration {
+    static ground(physics){return Object.freeze({ground:true,position:Object.freeze([...physics.initialPosition]),speed:0,throttle:0});}
+    static forProfile(profile,mode,config){
+        if(mode===LAUNCH_MODE.GROUND)return this.ground(profile.physics);
+        const setup=profile.kind===AIRCRAFT_KIND.ROTOR?{speed:0,throttle:profile.physics.hoverThrottle}:config.profiles[profile.id];
+        if(mode!==LAUNCH_MODE.AIR||!setup)throw new Error("開始位置が不明です。");
+        const position=[...config.position];position[1]+=profile.physics.clearance;
+        return Object.freeze({ground:false,position:Object.freeze(position),speed:setup.speed,throttle:setup.throttle});
+    }
+}
+const CHANNELS = Object.freeze([
+    {id:"aileron",label:"エルロン"}, {id:"elevator",label:"エレベーター"},
+    {id:"rudder",label:"ラダー"}, {id:"throttle",label:"スロットル"}
+]);
+const KEY = Object.freeze({ more:"KeyW", less:"KeyS", rudderLeft:"KeyA", rudderRight:"KeyD",
+    left:"ArrowLeft", right:"ArrowRight", noseDown:"ArrowUp", noseUp:"ArrowDown",
+    pause:"KeyP", reset:"KeyR", motorHold:"KeyH", zoomIn:"Equal", zoomOut:"Minus", zoomInPad:"NumpadAdd", zoomOutPad:"NumpadSubtract" });
+const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
+const rad = degrees => degrees * Math.PI / 180;
+const degrees = radians => radians * 180 / Math.PI;
+const approach = (current, target, rate, dt) => current + (target-current)*(1-Math.exp(-rate*dt));
+
+class Vec3 {
+    constructor(x=0,y=0,z=0){this.x=x;this.y=y;this.z=z;}
+    static from(a){return new Vec3(...a);}
+    add(v){return new Vec3(this.x+v.x,this.y+v.y,this.z+v.z);}
+    sub(v){return new Vec3(this.x-v.x,this.y-v.y,this.z-v.z);}
+    scale(s){return new Vec3(this.x*s,this.y*s,this.z*s);}
+    dot(v){return this.x*v.x+this.y*v.y+this.z*v.z;}
+    cross(v){return new Vec3(this.y*v.z-this.z*v.y,this.z*v.x-this.x*v.z,this.x*v.y-this.y*v.x);}
+    length(){return Math.hypot(this.x,this.y,this.z);}
+    unit(){const length=this.length();return length>1e-8?this.scale(1/length):new Vec3();}
+    array(){return [this.x,this.y,this.z];}
+}
+class Quaternion {
+    constructor(x=0,y=0,z=0,w=1){this.x=x;this.y=y;this.z=z;this.w=w;}
+    multiply(q){const {x,y,z,w}=this;return new Quaternion(w*q.x+x*q.w+y*q.z-z*q.y,w*q.y-x*q.z+y*q.w+z*q.x,w*q.z+x*q.y-y*q.x+z*q.w,w*q.w-x*q.x-y*q.y-z*q.z);}
+    unit(){const l=Math.hypot(this.x,this.y,this.z,this.w);return new Quaternion(this.x/l,this.y/l,this.z/l,this.w/l);}
+    rotate(v){const u=new Vec3(this.x,this.y,this.z);const t=u.cross(v).scale(2);return v.add(t.scale(this.w)).add(u.cross(t));}
+    inverseRotate(v){return new Quaternion(-this.x,-this.y,-this.z,this.w).rotate(v);}
+    integrate(rate,dt){const angle=rate.length()*dt;if(angle<1e-9)return this;const a=rate.unit().scale(Math.sin(angle/2));return this.multiply(new Quaternion(a.x,a.y,a.z,Math.cos(angle/2))).unit();}
+    static axis(x,y,z,angle){const s=Math.sin(angle/2);return new Quaternion(x*s,y*s,z*s,Math.cos(angle/2));}
+    static headingPitch(heading,pitch){return Quaternion.axis(0,1,0,-heading).multiply(Quaternion.axis(1,0,0,pitch));}
+}
+class Matrix {
+    static multiply(a,b){const out=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++)for(let k=0;k<4;k++)out[c*4+r]+=a[k*4+r]*b[c*4+k];return out;}
+    static pose(position,q){const x=q.rotate(new Vec3(1,0,0)),y=q.rotate(new Vec3(0,1,0)),z=q.rotate(new Vec3(0,0,1));return new Float32Array([...x.array(),0,...y.array(),0,...z.array(),0,...position.array(),1]);}
+    static perspective(fov,aspect,near,far){const f=1/Math.tan(rad(fov)/2);return new Float32Array([f/aspect,0,0,0,0,f,0,0,0,0,(far+near)/(near-far),-1,0,0,2*far*near/(near-far),0]);}
+    static lookAt(eye,target){let z=eye.sub(target).unit();if(z.length()<.5)z=new Vec3(0,0,1);let x=new Vec3(0,1,0).cross(z).unit();if(x.length()<.5)x=new Vec3(1,0,0);const y=z.cross(x);return new Float32Array([x.x,y.x,z.x,0,x.y,y.y,z.y,0,x.z,y.z,z.z,0,-x.dot(eye),-y.dot(eye),-z.dot(eye),1]);}
+}
+
+// ---------------- Wind and physical environment ----------------
+class WindField {
+    #config; #conditions; #direction;
+    constructor(config,conditions={windSpeed:config.defaultWindSpeed,windDirection:config.defaultWindDirection,windGust:config.defaultGust}){
+        this.#config=config;this.#conditions={...conditions};
+        const angle=rad(conditions.windDirection);
+        // Meteorological convention: wind direction is where the wind comes FROM.
+        this.#direction=new Vec3(-Math.sin(angle),0,Math.cos(angle));
+    }
+    sample(time){
+        const c=this.#config,w=this.#conditions;
+        if(w.windSpeed===0&&w.windGust===0)return new Vec3();
+        const gust=(Math.sin(time*2*Math.PI/c.gustPeriod)+c.gustSecondaryWeight*Math.sin(time*2*Math.PI/c.gustSecondaryPeriod))/(1+c.gustSecondaryWeight);
+        const speed=Math.max(0,w.windSpeed+w.windGust*gust);
+        return this.#direction.scale(speed);
+    }
+}
+// ---------------- Approximate rigid-body flight model ----------------
+class AircraftPhysics {
+    #c; #position; #velocity; #orientation; #rates; #throttle; #ground; #crashed; #speed; #aoa; #airTime; #landings; #reason; #windField; #wind; #elapsed; #launch; #surface;
+    constructor(config,windField=new WindField(CONFIG.environment),launch=LaunchConfiguration.ground(config),surface=new FieldSurface()){
+        this.#c=config;this.#windField=windField;this.#launch=launch;this.#surface=surface;this.reset();
+    }
+    reset(){
+        const start=this.#launch;
+        this.#position=Vec3.from(start.position);this.#orientation=new Quaternion();this.#rates=new Vec3();
+        this.#throttle=start.throttle;this.#ground=start.ground;this.#crashed=false;this.#elapsed=0;this.#wind=this.#windField.sample(0);
+        // Air launches start at the configured airspeed even with wind present.
+        this.#velocity=start.ground?new Vec3():new Vec3(0,0,-start.speed).add(this.#wind);
+        this.#speed=this.#velocity.sub(this.#wind).length();this.#aoa=0;this.#airTime=0;this.#landings=0;this.#reason="";
+    }
+    snapshot(){const forward=this.#orientation.rotate(new Vec3(0,0,-1)),right=this.#orientation.rotate(new Vec3(1,0,0)),up=this.#orientation.rotate(new Vec3(0,1,0));return {
+        position:this.#position,velocity:this.#velocity,orientation:this.#orientation,throttle:this.#throttle,
+        ground:this.#ground,crashed:this.#crashed,speed:this.#speed,groundSpeed:Math.hypot(this.#velocity.x,this.#velocity.z),windSpeed:this.#wind.length(),clearance:this.#c.clearance,stallWarningSpeed:this.#c.stallWarningSpeed,stallAngle:this.#c.stallAngle,aoa:this.#aoa,airTime:this.#airTime,landings:this.#landings,
+        heading:Math.atan2(forward.x,-forward.z),pitch:Math.asin(clamp(forward.y,-1,1)),bank:Math.atan2(-right.y,up.y),reason:this.#reason};}
+    step(dt,control){
+        if(this.#crashed)return;
+        const c=this.#c;
+        this.#throttle=clamp(this.#throttle+control.throttle*c.throttleRate*dt,0,1);
+        this.#wind=this.#windField.sample(this.#elapsed);
+        const airVelocity=this.#velocity.sub(this.#wind);
+        const local=this.#orientation.inverseRotate(airVelocity);
+        const forwardSpeed=Math.max(0,-local.z);
+        this.#aoa=forwardSpeed>.2?Math.atan2(-local.y,forwardSpeed):0;
+        if(this.#ground){
+            const groundForward=Math.max(0,-this.#orientation.inverseRotate(this.#velocity).z);
+            this.#groundAttitude(dt,control,groundForward);
+        }else this.#airAttitude(dt,control,local,forwardSpeed);
+        const force=this.#forces(airVelocity);
+        let acceleration=force.scale(1/c.mass);
+        if(this.#ground)acceleration=this.#groundAcceleration(acceleration);
+        this.#velocity=this.#velocity.add(acceleration.scale(dt));
+        if(this.#velocity.length()>c.maxSpeed)this.#velocity=this.#velocity.unit().scale(c.maxSpeed);
+        this.#position=this.#position.add(this.#velocity.scale(dt));
+        this.#handleContact();
+        this.#elapsed+=dt;
+        this.#speed=this.#crashed?0:this.#velocity.sub(this.#wind).length();
+        if(!this.#ground&&!this.#crashed)this.#airTime+=dt;
+        if(Math.hypot(this.#position.x,this.#position.z)>c.worldLimit||this.#position.y>c.maxAltitude)this.#crash("飛行範囲外");
+        if(![this.#position.x,this.#position.y,this.#position.z,this.#speed,this.#orientation.w].every(Number.isFinite))this.#crash("物理計算エラー");
+    }
+    #groundAttitude(dt,u,speed){
+        const c=this.#c,s=this.snapshot();
+        const yaw=u.rudder*c.groundYawRate*clamp(speed/c.groundSteerSpeed,0,1);
+        const pitch=clamp(s.pitch+u.elevator*c.groundPitchRate*clamp(speed/c.groundRotateSpeed,0,1)*dt,0,c.maxGroundPitch);
+        const returnPitch=u.elevator===0?approach(pitch,0,c.groundPitchReturn,dt):pitch;
+        this.#orientation=Quaternion.headingPitch(s.heading+yaw*dt,returnPitch);
+        this.#rates=new Vec3();
+    }
+    #airAttitude(dt,u,local,speed){
+        const c=this.#c, authority=clamp(speed/c.controlReferenceSpeed,c.minAirControl,c.maxAirControl);
+        const slip=Math.atan2(local.x,Math.max(1,speed));
+        const pitch=this.#orientation.rotate(new Vec3(0,0,-1)).y;
+        const pitchTarget=(u.elevator*c.pitchRate-(this.#aoa-c.trimAoA)*c.pitchStability-pitch*c.pitchLeveling*(1-Math.abs(u.elevator)))*authority;
+        const yawTarget=(-u.rudder*c.yawRate-slip*c.yawStability)*authority;
+        // Dihedral-like restoring tendency: neutral ailerons gradually level the trainer.
+        const bank=this.snapshot().bank;
+        const rollTarget=(-u.aileron*c.rollRate+Math.sin(bank)*c.rollLeveling*(1-Math.abs(u.aileron)))*authority;
+        this.#rates=new Vec3(approach(this.#rates.x,pitchTarget,c.response,dt),approach(this.#rates.y,yawTarget,c.response,dt),approach(this.#rates.z,rollTarget,c.response+c.rollDamping,dt));
+        this.#orientation=this.#orientation.integrate(this.#rates,dt);
+    }
+    #forces(airVelocity){
+        const c=this.#c, v=airVelocity, speed=v.length();
+        const forward=this.#orientation.rotate(new Vec3(0,0,-1)),right=this.#orientation.rotate(new Vec3(1,0,0));
+        let total=new Vec3(0,-c.mass*c.gravity,0).add(forward.scale(c.maxThrust*this.#throttle));
+        if(speed<.05)return total;
+        const local=this.#orientation.inverseRotate(v), forwardSpeed=Math.max(0,-local.z);
+        const aoa=Math.atan2(-local.y,Math.max(.01,forwardSpeed));
+        const excess=Math.max(0,Math.abs(aoa)-c.stallAngle);
+        const liftCoefficient=clamp(c.liftSlope*(aoa+c.wingIncidence),-c.maxLift,c.maxLift)*Math.exp(-excess*c.stallLiftDecay);
+        const dragCoefficient=c.baseDrag+c.inducedDrag*liftCoefficient*liftCoefficient+c.stallDrag*Math.sin(aoa)**2;
+        const pressure=.5*c.density*speed*speed*c.wingArea;
+        const flow=v.unit();
+        const liftDirection=right.cross(flow).unit(); // Right x forward points upward.
+        const forwardFraction=clamp(forwardSpeed/speed,0,1);
+        total=total.add(liftDirection.scale(pressure*liftCoefficient*forwardFraction));
+        total=total.sub(flow.scale(pressure*dragCoefficient));
+        total=total.sub(right.scale(pressure*c.sideDrag*local.x/speed));
+        return total;
+    }
+    #groundAcceleration(a){
+        const c=this.#c;
+        const s=this.snapshot();
+        const forward=new Vec3(Math.sin(s.heading),0,-Math.cos(s.heading));
+        const right=new Vec3(Math.cos(s.heading),0,Math.sin(s.heading));
+        const along=this.#velocity.dot(forward);
+        const lateral=this.#velocity.dot(right);
+        let longitudinal=a.dot(forward);
+        const friction=c.gravity*c.rollingFriction;
+        if(along>.03)longitudinal-=friction;
+        else longitudinal=Math.max(0,longitudinal-friction);
+        const lateralAcceleration=-lateral*c.groundSideGrip;
+        return forward.scale(longitudinal).add(right.scale(lateralAcceleration)).add(new Vec3(0,Math.max(0,a.y),0));
+    }
+    #handleContact(){
+        const c=this.#c;
+        if(this.#position.y>c.clearance+c.groundContactTolerance){this.#ground=false;return;}
+        if(this.#surface.isWater(this.#position)){this.#crash("水面接触");return;}
+        if(this.#ground){
+            // Keep the aircraft on its gear unless net lift produces upward motion.
+            if(this.#velocity.y>0&&this.#position.y>c.clearance)return;
+            this.#position=new Vec3(this.#position.x,c.clearance,this.#position.z);
+            const heading=this.snapshot().heading,forward=new Vec3(Math.sin(heading),0,-Math.cos(heading));
+            const horizontal=new Vec3(this.#velocity.x,0,this.#velocity.z);
+            this.#velocity=horizontal.dot(forward)<0?new Vec3():horizontal;return;
+        }
+        if(this.#velocity.y>0&&this.#position.y>c.clearance)return;
+        const s=this.snapshot();
+        const bodyVelocity=this.#orientation.inverseRotate(this.#velocity);
+        const alignment=-bodyVelocity.z/Math.max(.01,this.#velocity.length());
+        if(alignment<c.minLandingAlignment||-this.#velocity.y>c.maxLandingSink||Math.abs(s.bank)>c.maxLandingBank||Math.abs(s.pitch)>c.maxLandingPitch||this.#velocity.length()>c.maxLandingSpeed||s.pitch<c.minLandingPitch){this.#crash("ハードランディング");return;}
+        this.#ground=true;this.#landings++;
+        this.#position=new Vec3(this.#position.x,c.clearance,this.#position.z);
+        this.#velocity=new Vec3(this.#velocity.x,0,this.#velocity.z);
+        this.#orientation=Quaternion.headingPitch(s.heading,Math.max(0,s.pitch));this.#rates=new Vec3();
+    }
+    #crash(reason){this.#crashed=true;this.#reason=reason;this.#throttle=0;this.#velocity=new Vec3();this.#speed=0;this.#position=new Vec3(this.#position.x,Math.max(this.#c.clearance,this.#position.y),this.#position.z);}
+}
+
+// ---------------- Helicopter flight models ----------------
+// Rotor speed, cyclic attitude, translation and ground contact are separate concerns.
+class HelicopterThrottleCommand {
+    static fromStick(position,config){
+        if(!Number.isFinite(position)||Math.abs(position)>1)throw new Error("Invalid helicopter throttle position");
+        const c=config;
+        // Cubic low-side response keeps a small downward movement from
+        // abruptly reducing rotor thrust; full down still means motor off.
+        if(position<0)return c.neutralThrottle*(1-(-position)**c.throttleExpo);
+        if(position<c.hoverBandMin){
+            // Smoothly join the neutral command to the lower hover boundary.
+            const t=position/c.hoverBandMin,blend=t*t*(3-2*t);
+            return c.neutralThrottle+(c.hoverThrottle-c.neutralThrottle)*blend;
+        }
+        if(this.isHoverBand(position,c))return c.hoverThrottle;
+        // The upper stick range retains full power with a soft response near hover.
+        const t=(position-c.hoverBandMax)/(1-c.hoverBandMax);
+        return c.hoverThrottle+(1-c.hoverThrottle)*t**c.throttleExpo;
+    }
+    static isHoverBand(position,config){
+        return Number.isFinite(position)&&position>=config.hoverBandMin&&position<=config.hoverBandMax;
+    }
+    static resolve(current,control,config,dt){
+        // A gamepad supplies absolute position, while keyboard W/S remains rate-based.
+        return control.throttlePosition==null
+            ?clamp(current+control.throttle*config.throttleRate*dt,0,1)
+            :this.fromStick(control.throttlePosition,config);
+    }
+}
+class FixedPitchRotor {
+    #config; #fraction=0;
+    constructor(config){this.#config=config;}
+    reset(throttle){this.#fraction=clamp(throttle,0,1);}
+    step(throttle,dt){
+        const c=this.#config,rate=throttle>this.#fraction?c.rotorSpinUp:c.rotorSpinDown;
+        this.#fraction=approach(this.#fraction,throttle,rate,dt);
+        if(throttle===0&&this.#fraction<c.rotorStopThreshold)this.#fraction=0;
+    }
+    get fraction(){return this.#fraction;}
+    get rpm(){return this.#fraction*this.#config.maxRPM;}
+    get thrust(){return this.#config.maxThrust*this.#fraction**2;}
+}
+// ---------------- Alternate rotor systems ----------------
+// The coaxial model retains a fixed-pitch drive but splits lift between
+// contra-rotating rotors. Yaw is derived from their differential command.
+class CoaxialRotor {
+    #config; #drive; #difference=0;
+    constructor(config){this.#config=config;this.#drive=new FixedPitchRotor(config);}
+    reset(throttle){this.#drive.reset(throttle);this.#difference=0;}
+    step(throttle,dt,rudder){
+        this.#drive.step(throttle,dt);
+        this.#difference=approach(this.#difference,rudder*this.#config.yawDifferential,this.#config.differentialResponse,dt);
+    }
+    get fraction(){return this.#drive.fraction;}
+    get rpm(){return this.#drive.rpm;}
+    #speedFraction(sign){
+        // Normalize the mean squared rotor speed so a yaw input does not
+        // inadvertently add vertical thrust. At maximum RPM, saturation applies.
+        const d=this.#difference;
+        return clamp(this.fraction*(1+sign*d)/Math.sqrt(1+d*d),0,1);
+    }
+    get mainRPM(){return this.#speedFraction(1)*this.#config.maxRPM;}
+    get secondaryRPM(){return this.#speedFraction(-1)*this.#config.maxRPM;}
+    get yawCommand(){return this.#difference/this.#config.yawDifferential;}
+    get thrust(){
+        const upper=this.#speedFraction(1),lower=this.#speedFraction(-1);
+        return this.#config.maxThrust*(upper*upper+lower*lower)/2;
+    }
+}
+// A governor maintains motor speed independently of signed collective
+// blade angle. This is a simplified upright-flight collective-pitch model,
+// not a 3D aerobatic, autorotation, or real governor simulation.
+class CollectivePitchRotor {
+    #config; #fraction=0; #pitch=0; #motorEnabled=true;
+    constructor(config){this.#config=config;}
+    reset(command,airborne=false){
+        this.#motorEnabled=true;this.#fraction=airborne?1:0;
+        this.#pitch=this.#desiredPitch(command);
+    }
+    #desiredPitch(command){
+        const c=this.#config;
+        return c.minCollectivePitch+(c.maxCollectivePitch-c.minCollectivePitch)*clamp(command,0,1);
+    }
+    step(command,dt){
+        const c=this.#config,target=this.#motorEnabled?1:0;
+        this.#fraction=approach(this.#fraction,target,this.#motorEnabled?c.rotorSpinUp:c.rotorSpinDown,dt);
+        if(!this.#motorEnabled&&this.#fraction<c.rotorStopThreshold)this.#fraction=0;
+        this.#pitch=approach(this.#pitch,this.#desiredPitch(command),c.collectiveResponse,dt);
+    }
+    toggleMotor(){this.#motorEnabled=!this.#motorEnabled;}
+    stopMotor(){this.#motorEnabled=false;this.#fraction=0;}
+    get motorEnabled(){return this.#motorEnabled;}
+    get collectivePitch(){return this.#pitch;}
+    get fraction(){return this.#fraction;}
+    get rpm(){return this.#fraction*this.#config.maxRPM;}
+    get thrust(){return this.#config.maxThrust*this.#fraction**2*this.#pitch/this.#config.maxCollectivePitch;}
+}
+class RotorSystemFactory {
+    static create(config){
+        if(config.rotorSystem===ROTOR_SYSTEM.COAXIAL)return new CoaxialRotor(config);
+        if(config.rotorSystem===ROTOR_SYSTEM.COLLECTIVE)return new CollectivePitchRotor(config);
+        return new FixedPitchRotor(config);
+    }
+}
+
+class HelicopterAttitude {
+    #config; #heading=0; #pitch=0; #bank=0; #rates=new Vec3();
+    constructor(config){this.#config=config;}
+    reset(){this.#heading=0;this.level();}
+    level(){this.#pitch=0;this.#bank=0;this.#rates=new Vec3();}
+    step(dt,control,authority,ground,assist){
+        const c=this.#config;
+        const yawTarget=control.rudder*c.yawRate*authority;
+        const yaw=approach(this.#rates.y,yawTarget,c.yawResponse,dt);
+        this.#heading=(this.#heading+yaw*dt)%(2*Math.PI);
+        if(ground){this.level();this.#rates=new Vec3(0,yaw,0);return;}
+        if(assist){
+            this.#pitch=approach(this.#pitch,control.elevator*c.assistedTilt*authority,c.attitudeResponse,dt);
+            this.#bank=approach(this.#bank,control.aileron*c.assistedTilt*authority,c.attitudeResponse,dt);
+            this.#rates=new Vec3(0,yaw,0);
+        }else{
+            const pitchRate=approach(this.#rates.x,control.elevator*c.cyclicRate*authority,c.attitudeResponse,dt);
+            const bankRate=approach(this.#rates.z,control.aileron*c.cyclicRate*authority,c.attitudeResponse,dt);
+            this.#pitch=clamp(this.#pitch+pitchRate*dt,-c.manualTilt,c.manualTilt);
+            this.#bank=clamp(this.#bank+bankRate*dt,-c.manualTilt,c.manualTilt);
+            this.#rates=new Vec3(pitchRate,yaw,bankRate);
+        }
+    }
+    get heading(){return this.#heading;}
+    get pitch(){return this.#pitch;}
+    get bank(){return this.#bank;}
+    get orientation(){return Quaternion.headingPitch(this.#heading,this.#pitch).multiply(Quaternion.axis(0,0,1,-this.#bank));}
+}
+class HelicopterPhysics {
+    #c; #windField; #launch; #surface; #assist; #rotor; #attitude;
+    #position; #velocity; #wind; #ground; #throttle; #crashed; #reason; #elapsed; #airTime; #landings;
+    constructor(config,windField,launch,surface,assist=true){
+        this.#c=config;this.#windField=windField;this.#launch=launch;this.#surface=surface;this.#assist=assist;
+        this.#rotor=RotorSystemFactory.create(config);this.#attitude=new HelicopterAttitude(config);this.reset();
+    }
+    reset(){
+        const s=this.#launch;
+        this.#position=Vec3.from(s.position);this.#velocity=new Vec3();
+        this.#wind=this.#windField.sample(0);this.#ground=s.ground;this.#throttle=s.throttle;
+        this.#rotor.reset(s.throttle,!s.ground);this.#attitude.reset();
+        this.#crashed=false;this.#reason="";this.#elapsed=0;this.#airTime=0;this.#landings=0;
+    }
+    snapshot(){
+        const c=this.#c,a=this.#attitude;
+        return {position:Vec3.from(this.#position.array()),velocity:Vec3.from(this.#velocity.array()),orientation:a.orientation,
+            throttle:this.#throttle,rotorRPM:this.#rotor.rpm,rotorFraction:this.#rotor.fraction,
+            mainRotorRPM:this.#rotor.mainRPM??this.#rotor.rpm,secondaryRotorRPM:this.#rotor.secondaryRPM??null,
+            collectivePitch:this.#rotor.collectivePitch??null,motorEnabled:this.#rotor.motorEnabled??null,
+            ground:this.#ground,crashed:this.#crashed,reason:this.#reason,
+            speed:this.#crashed?0:this.#velocity.sub(this.#wind).length(),
+            groundSpeed:Math.hypot(this.#velocity.x,this.#velocity.z),windSpeed:this.#wind.length(),clearance:c.clearance,
+            heading:a.heading,pitch:a.pitch,bank:a.bank,airTime:this.#airTime,landings:this.#landings};
+    }
+    step(dt,control){
+        if(this.#crashed)return;
+        if(!Number.isFinite(dt)||dt<=0||!control||!CHANNELS.every(({id})=>Number.isFinite(control[id])&&Math.abs(control[id])<=1))throw new Error("Invalid helicopter integration input");
+        const c=this.#c;
+        this.#throttle=HelicopterThrottleCommand.resolve(this.#throttle,control,c,dt);
+        this.#rotor.step(this.#throttle,dt,control.rudder);this.#wind=this.#windField.sample(this.#elapsed);
+        const authority=clamp(this.#rotor.fraction/(c.rotorSystem===ROTOR_SYSTEM.COLLECTIVE?1:c.hoverThrottle),0,1);
+        const yaw=this.#rotor.yawCommand;
+        this.#attitude.step(dt,yaw===undefined?control:{...control,rudder:yaw},authority,this.#ground,this.#assist);
+        const acceleration=this.#acceleration();
+        if(this.#ground&&acceleration.y<=0){
+            // A parked model cannot creep across the runway under wind or cyclic.
+            this.#velocity=new Vec3();
+        }else{
+            this.#ground=false;
+            this.#velocity=this.#limitVelocity(this.#velocity.add(acceleration.scale(dt)));
+            this.#position=this.#position.add(this.#velocity.scale(dt));
+            this.#contact();
+        }
+        this.#elapsed+=dt;
+        if(!this.#ground&&!this.#crashed)this.#airTime+=dt;
+        if(Math.hypot(this.#position.x,this.#position.z)>c.worldLimit||this.#position.y>c.maxAltitude)this.#crash("飛行範囲外");
+        if(![...this.#position.array(),...this.#velocity.array(),this.#rotor.rpm].every(Number.isFinite))throw new Error("Non-finite helicopter state");
+    }
+    #acceleration(){
+        const c=this.#c,relative=this.#velocity.sub(this.#wind);
+        const altitude=Math.max(0,this.#position.y-c.clearance);
+        const groundEffect=1+c.groundEffect*Math.exp(-altitude/c.groundEffectHeight);
+        const lift=this.#attitude.orientation.rotate(new Vec3(0,this.#rotor.thrust*groundEffect/c.mass,0));
+        const drag=new Vec3(relative.x*c.horizontalDrag,relative.y*c.verticalDrag,relative.z*c.horizontalDrag);
+        return lift.sub(drag).sub(new Vec3(0,c.gravity,0));
+    }
+    #limitVelocity(velocity){
+        const c=this.#c,horizontal=Math.hypot(velocity.x,velocity.z);
+        const scale=horizontal>c.maxHorizontalSpeed?c.maxHorizontalSpeed/horizontal:1;
+        return new Vec3(velocity.x*scale,clamp(velocity.y,-c.maxDescentSpeed,c.maxClimbSpeed),velocity.z*scale);
+    }
+    #contact(){
+        const c=this.#c;
+        if(this.#position.y>c.clearance||this.#velocity.y>0)return;
+        if(this.#surface.isWater(this.#position)){this.#crash("水面接触");return;}
+        const slide=Math.hypot(this.#velocity.x,this.#velocity.z);
+        if(-this.#velocity.y>c.maxLandingSink||slide>c.maxLandingSlide||
+           Math.abs(this.#attitude.pitch)>c.maxLandingTilt||Math.abs(this.#attitude.bank)>c.maxLandingTilt){
+            this.#crash("ハードランディング");return;
+        }
+        this.#position=new Vec3(this.#position.x,c.clearance,this.#position.z);
+        this.#velocity=new Vec3();this.#attitude.level();this.#ground=true;this.#landings++;
+    }
+    toggleMotor(){
+        if(this.#crashed||this.#c.rotorSystem!==ROTOR_SYSTEM.COLLECTIVE)return false;
+        this.#rotor.toggleMotor();return true;
+    }
+    #crash(reason){
+        this.#crashed=true;this.#reason=reason;this.#throttle=0;this.#rotor.reset(0);
+        this.#rotor.stopMotor?.();
+        this.#velocity=new Vec3();this.#position=new Vec3(this.#position.x,Math.max(this.#c.clearance,this.#position.y),this.#position.z);
+    }
+}
+class FlightModelFactory {
+    static create(profile,wind,launch,surface,conditions){
+        return profile.kind===AIRCRAFT_KIND.ROTOR
+            ?new HelicopterPhysics(profile.physics,wind,launch,surface,conditions.heliAssist)
+            :new AircraftPhysics(profile.physics,wind,launch,surface);
+    }
+}
+
+// ---------------- Procedural WebGL geometry ----------------
+class MeshBuilder {
+    #data=[];
+    triangle(a,b,c,color){
+        const cross=b.sub(a).cross(c.sub(a));if(cross.length()<1e-10)return;const n=cross.unit();
+        for(const p of [a,b,c])this.#data.push(...p.array(),...n.array(),...color);
+    }
+    quad(a,b,c,d,color){this.triangle(a,b,c,color);this.triangle(a,c,d,color);}
+    box(center,size,color){
+        const h=size.scale(.5),p=(x,y,z)=>center.add(new Vec3(x*h.x,y*h.y,z*h.z));
+        const a=p(-1,-1,-1),b=p(1,-1,-1),c=p(1,1,-1),d=p(-1,1,-1),e=p(-1,-1,1),f=p(1,-1,1),g=p(1,1,1),h1=p(-1,1,1);
+        this.quad(b,a,d,c,color);this.quad(e,f,g,h1,color);this.quad(a,e,h1,d,color);
+        this.quad(f,b,c,g,color);this.quad(d,h1,g,c,color);this.quad(a,b,f,e,color);
+    }
+    horizontal(x,z,width,length,y,color){
+        const w=width/2,l=length/2;
+        this.quad(new Vec3(x-w,y,z-l),new Vec3(x-w,y,z+l),new Vec3(x+w,y,z+l),new Vec3(x+w,y,z-l),color);
+    }
+    cylinder(a,b,r1,r2,color,sides=12){
+        const axis=b.sub(a).unit();const reference=Math.abs(axis.y)>.9?new Vec3(1,0,0):new Vec3(0,1,0);
+        const u=axis.cross(reference).unit(),v=axis.cross(u).unit();
+        const ring=(p,r,t)=>p.add(u.scale(Math.cos(t)*r)).add(v.scale(Math.sin(t)*r));
+        for(let i=0;i<sides;i++){
+            const t=i*Math.PI*2/sides,t1=(i+1)*Math.PI*2/sides;
+            const a0=ring(a,r1,t),a1=ring(a,r1,t1),b0=ring(b,r2,t),b1=ring(b,r2,t1);
+            this.quad(a0,a1,b1,b0,color);this.triangle(a,a1,a0,color);this.triangle(b,b0,b1,color);
+        }
+    }
+    ellipsoid(center,scale,color,segments=12,rings=8){
+        const p=(lat,lon)=>center.add(new Vec3(Math.cos(lat)*Math.cos(lon)*scale.x,Math.sin(lat)*scale.y,Math.cos(lat)*Math.sin(lon)*scale.z));
+        for(let j=0;j<rings;j++)for(let i=0;i<segments;i++){
+            const a=-Math.PI/2+j*Math.PI/rings,b=-Math.PI/2+(j+1)*Math.PI/rings,c=i*2*Math.PI/segments,d=(i+1)*2*Math.PI/segments;
+            this.quad(p(a,c),p(b,c),p(b,d),p(a,d),color);
+        }
+    }
+    // A thick polygonal wing panel, with a slight dihedral at the tip.
+    wingPanel(x0,x1,front0,front1,back0,back1,y0,y1,thickness,color){
+        const p=(x,y,z)=>new Vec3(x,y,z);
+        const a=p(x0,y0,front0),b=p(x1,y1,front1),c=p(x1,y1,back1),d=p(x0,y0,back0);
+        const shift=new Vec3(0,thickness,0), A=a.add(shift),B=b.add(shift),C=c.add(shift),D=d.add(shift);
+        if(x1>x0){this.quad(A,D,C,B,color);this.quad(a,b,c,d,color);}
+        else{this.quad(B,C,D,A,color);this.quad(d,c,b,a,color);}
+        this.quad(a,A,B,b,color);this.quad(b,B,C,c,color);this.quad(c,C,D,d,color);this.quad(d,D,A,a,color);
+    }
+    get vertices(){return new Float32Array(this.#data);}
+}
+class SeededRandom {
+    #seed;
+    constructor(seed){this.#seed=seed>>>0;}
+    next(){this.#seed=(Math.imul(this.#seed,1664525)+1013904223)>>>0;return this.#seed/4294967296;}
+    range(a,b){return a+(b-a)*this.next();}
+}
+class SceneFactory {
+    constructor(config){this.field=config.field;this.colors=config.colors;}
+    terrain(site=null){
+        const b=new MeshBuilder(),f=site?.geometry||this.field,c={...this.colors,...(site?.palette||{})},rng=new SeededRandom(f.seed),surface=new FieldSurface(site);
+        b.horizontal(0,0,2*f.halfSize,2*f.halfSize,0,c.grass);
+        // Mown stripes are subtle, close to the runway, and supply distance cues.
+        const stripWidth=9,stripLength=200;
+        for(let i=-10;i<=10;i++)b.horizontal(i*stripWidth,0,stripWidth,stripLength,.008,i%2===0?c.grassLight:c.grassDark);
+        b.horizontal(0,f.runwayCenterZ,f.runwayWidth+.8,f.runwayLength+1,.016,[.17,.23,.17]);
+        b.horizontal(0,f.runwayCenterZ,f.runwayWidth,f.runwayLength,.023,c.runway);
+        for(const side of [-1,1])b.horizontal(side*(f.runwayWidth/2-.3),f.runwayCenterZ,f.markingWidth,f.runwayLength-2,.029,c.white);
+        for(let z=f.runwayCenterZ-f.runwayLength/2+6;z<f.runwayCenterZ+f.runwayLength/2-5;z+=f.stripeSpacing)b.horizontal(0,z,.23,f.stripeLength,.03,c.white);
+        for(const end of [-1,1])for(const x of [-3.8,-2.4,-1,1,2.4,3.8])b.horizontal(x,f.runwayCenterZ+end*(f.runwayLength/2-4),.48,4,.031,c.white);
+        // Pilot safety line, taxi path, and field perimeter.
+        b.horizontal(12.2,19,.18,42,.019,[.93,.79,.22]);
+        b.horizontal(8.65,45,7.3,3.6,.025,[.34,.36,.33]);
+        for(let i=0;i<16;i++){
+            const z=-102+i*14;
+            b.cylinder(new Vec3(29,0,z),new Vec3(29,.68,z),.035,.035,c.white,6);
+            if(i%3===0)b.cylinder(new Vec3(29,.45,z),new Vec3(29,.68,z),.038,.038,c.red,6);
+        }
+        if(site?.lake)this.#lake(b,site.lake);
+        // Distant tree line with varied heights, leaving the open field unobstructed.
+        for(let i=0;i<f.treeCount;i++){
+            const angle=rng.range(0,Math.PI*2),radius=rng.range(128,246);
+            const x=Math.cos(angle)*radius,z=Math.sin(angle)*radius,h=rng.range(5,11),w=rng.range(2,4.6);
+            const green=[rng.range(.12,.23),rng.range(.28,.41),rng.range(.12,.22)];
+            if(surface.isWater(new Vec3(x,0,z),w+10))continue;
+            b.cylinder(new Vec3(x,0,z),new Vec3(x,h*.68,z),.2,.10,c.trunk,7);
+            b.ellipsoid(new Vec3(x,h*.72,z),new Vec3(w,h*.42,w*.8),green,9,6);
+            b.ellipsoid(new Vec3(x+w*.4,h*.62,z+w*.3),new Vec3(w*.7,h*.27,w*.65),green,8,5);
+        }
+        for(let i=0;i<15;i++){
+            const angle=i*Math.PI*2/15,dist=rng.range(450,760);
+            b.ellipsoid(new Vec3(Math.cos(angle)*dist,-13,Math.sin(angle)*dist),new Vec3(rng.range(120,230),rng.range(36,81),rng.range(100,170)),[.32,.45,.40],14,7);
+        }
+        if(site?.id===FIELD_ID.UPLAND){
+            // Extra mountain ridge beyond the main flying area.
+            for(let i=0;i<9;i++){
+                const angle=Math.PI*.85+i*Math.PI*.11,dist=820+rng.range(0,150);
+                b.ellipsoid(new Vec3(Math.cos(angle)*dist,-22,Math.sin(angle)*dist),
+                    new Vec3(rng.range(110,210),rng.range(85,155),rng.range(100,180)),[.37,.48,.39],16,8);
+            }
+        }
+        // Low-poly clouds, generated locally rather than downloaded.
+        for(let i=0;i<12;i++){
+            const angle=i*Math.PI*2/12,dist=rng.range(400,730),x=Math.cos(angle)*dist,z=Math.sin(angle)*dist,y=rng.range(110,205);
+            for(let j=0;j<4;j++)b.ellipsoid(new Vec3(x+j*19,y+rng.range(-3,5),z+rng.range(-9,9)),new Vec3(rng.range(20,33),rng.range(6,11),rng.range(11,21)),[.94,.97,1],10,6);
+        }
+        return b.vertices;
+    }
+    #lake(b,lake){
+        const segments=96;
+        const ellipse=(rx,rz,y,color)=>{
+            const center=new Vec3(lake.centerX,y,lake.centerZ);
+            const point=i=>new Vec3(lake.centerX+Math.cos(i*Math.PI*2/segments)*rx,y,lake.centerZ+Math.sin(i*Math.PI*2/segments)*rz);
+            for(let i=0;i<segments;i++)b.triangle(center,point(i+1),point(i),color);
+        };
+        // Identical elliptical extent is used by FieldSurface contact checks.
+        ellipse(lake.radiusX+lake.shoreWidth,lake.radiusZ+lake.shoreWidth,.012,lake.shore);
+        ellipse(lake.radiusX,lake.radiusZ,.016,lake.water);
+        // Subtle highlights, all inside the water boundary.
+        const rng=new SeededRandom(833);
+        for(let i=0;i<75;i++){
+            const x=lake.centerX+rng.range(-.82,.82)*lake.radiusX,z=lake.centerZ+rng.range(-.82,.82)*lake.radiusZ;
+            if(((x-lake.centerX)/lake.radiusX)**2+((z-lake.centerZ)/lake.radiusZ)**2>.68)continue;
+            b.horizontal(x,z,rng.range(2.5,8),rng.range(.12,.4),.019,[.28,.49,.61]);
+        }
+    }
+    aircraft(){
+        const b=new MeshBuilder(),c=this.colors;
+        // The model's longitudinal axis is -Z; X points right, Y points upward.
+        b.ellipsoid(new Vec3(0,.012,-.05),new Vec3(.105,.114,.51),c.white,14,9);
+        b.cylinder(new Vec3(0,.015,-.58),new Vec3(0,.015,-.35),.079,.11,c.red,14);
+        b.cylinder(new Vec3(0,.015,.29),new Vec3(0,.015,.75),.079,.031,c.white,12);
+        b.box(new Vec3(0,.111,-.14),new Vec3(.16,.095,.27),c.glass);
+        // White center and red high-visibility wing tips.
+        for(const sign of [-1,1]){
+            b.wingPanel(0,sign*.58,-.23,-.19,.15,.125,.124,.145,.045,c.white);
+            b.wingPanel(sign*.58,sign*.825,-.19,-.12,.125,.09,.145,.169,.039,c.red);
+            b.wingPanel(sign*.12,sign*.56,.093,.076,.15,.126,.120,.141,.032,c.dark);
+            b.wingPanel(0,sign*.31,.53,.59,.78,.76,.015,.027,.023,c.red);
+        }
+        const finA=new Vec3(-.012,.037,.48),finB=new Vec3(-.012,.33,.67),finC=new Vec3(-.012,.25,.79),finD=new Vec3(-.012,.037,.81),offset=new Vec3(.024,0,0);
+        b.quad(finA,finB,finC,finD,c.red);b.quad(finD.add(offset),finC.add(offset),finB.add(offset),finA.add(offset),c.red);
+        b.quad(finA,finA.add(offset),finB.add(offset),finB,c.red);b.quad(finC,finC.add(offset),finD.add(offset),finD,c.red);
+        // Tricycle undercarriage. Clearance is measured from wheel bottom.
+        for(const sign of [-1,1]){
+            b.cylinder(new Vec3(sign*.055,-.06,.02),new Vec3(sign*.19,-.25,.065),.01,.01,c.metal,7);
+            b.cylinder(new Vec3(sign*.19-.027,-.25,.065),new Vec3(sign*.19+.027,-.25,.065),.06,.06,c.dark,14);
+            b.cylinder(new Vec3(sign*.19-.031,-.25,.065),new Vec3(sign*.19+.031,-.25,.065),.025,.025,c.metal,10);
+        }
+        b.cylinder(new Vec3(0,-.06,-.42),new Vec3(0,-.26,-.44),.012,.012,c.metal,7);
+        b.cylinder(new Vec3(-.024,-.26,-.44),new Vec3(.024,-.26,-.44),.05,.05,c.dark,12);
+        b.cylinder(new Vec3(0,.015,-.66),new Vec3(0,.015,-.58),0,.046,c.metal,12);
+        return b.vertices;
+    }
+    aircraftFor(profile){
+        if(profile.id===AIRCRAFT_ID.TRAINER)return this.aircraft();
+        if(profile.id===AIRCRAFT_ID.SPORT)return this.#sport();
+        if(profile.id===AIRCRAFT_ID.GLIDER)return this.#glider();
+        if(profile.kind===AIRCRAFT_KIND.ROTOR)return new HelicopterMeshFactory(this.colors).body(profile);
+        throw new Error("未対応機体メッシュ");
+    }
+    #fin(b,root,top,back,thickness,color){
+        const a=Vec3.from(root),p=Vec3.from(top),q=Vec3.from(back),d=new Vec3(a.x,a.y,q.z);
+        const offset=new Vec3(thickness,0,0);
+        b.quad(a,p,q,d,color);b.quad(d.add(offset),q.add(offset),p.add(offset),a.add(offset),color);
+        b.quad(a,a.add(offset),p.add(offset),p,color);b.quad(p,p.add(offset),q.add(offset),q,color);
+        b.quad(q,q.add(offset),d.add(offset),d,color);
+    }
+    #gear(b,clearance,mainX,mainZ,noseZ,wheelRadius){
+        const c=this.colors,y=-clearance+wheelRadius,halfWidth=wheelRadius*.43;
+        for(const sign of [-1,1]){
+            const x=sign*mainX;
+            b.cylinder(new Vec3(sign*.05,-.045,mainZ),new Vec3(x,y,mainZ),.009,.009,c.metal,7);
+            b.cylinder(new Vec3(x-halfWidth,y,mainZ),new Vec3(x+halfWidth,y,mainZ),wheelRadius,wheelRadius,c.dark,12);
+        }
+        b.cylinder(new Vec3(0,-.045,noseZ),new Vec3(0,y,noseZ),.009,.009,c.metal,7);
+        b.cylinder(new Vec3(-halfWidth,y,noseZ),new Vec3(halfWidth,y,noseZ),wheelRadius,wheelRadius,c.dark,12);
+    }
+    #sport(){
+        const b=new MeshBuilder(),c=this.colors,orange=[.93,.35,.055],blue=[.09,.24,.56];
+        b.ellipsoid(new Vec3(0,.015,-.075),new Vec3(.095,.102,.53),c.white,14,9);
+        b.cylinder(new Vec3(0,.025,-.61),new Vec3(0,.025,-.37),.067,.094,blue,14);
+        b.cylinder(new Vec3(0,.015,.30),new Vec3(0,.015,.72),.070,.028,c.white,12);
+        b.ellipsoid(new Vec3(0,.105,-.12),new Vec3(.085,.06,.18),c.glass,12,7);
+        for(const sign of [-1,1]){
+            b.wingPanel(0,sign*.51,-.24,-.13,.14,.11,-.066,-.055,.032,blue);
+            b.wingPanel(sign*.51,sign*.725,-.13,-.055,.11,.07,-.055,-.037,.025,orange);
+            b.wingPanel(0,sign*.27,.49,.57,.75,.72,.04,.045,.023,orange);
+        }
+        this.#fin(b,[-.012,.05,.46],[-.012,.28,.63],[-.012,.20,.75],.024,blue);
+        this.#gear(b,.27,.16,.025,-.43,.047);
+        b.cylinder(new Vec3(0,.025,-.675),new Vec3(0,.025,-.61),0,.045,c.metal,12);
+        return b.vertices;
+    }
+    #glider(){
+        const b=new MeshBuilder(),c=this.colors,blue=[.06,.28,.65],yellow=[.95,.69,.08];
+        b.ellipsoid(new Vec3(0,.016,-.16),new Vec3(.062,.068,.43),c.white,14,9);
+        b.cylinder(new Vec3(0,.016,-.60),new Vec3(0,.016,-.41),.042,.060,c.white,12);
+        b.cylinder(new Vec3(0,.018,.18),new Vec3(0,.025,.91),.050,.018,c.white,12);
+        b.ellipsoid(new Vec3(0,.075,-.20),new Vec3(.051,.037,.14),c.glass,12,7);
+        for(const sign of [-1,1]){
+            b.wingPanel(0,sign*.76,-.17,-.14,.105,.055,.04,.058,.024,c.white);
+            b.wingPanel(sign*.76,sign*.99,-.14,-.08,.055,.035,.058,.092,.020,yellow);
+            b.wingPanel(sign*.99,sign*1.125,-.08,-.035,.035,.015,.092,.12,.018,blue);
+            b.wingPanel(0,sign*.31,.70,.76,.94,.91,.05,.065,.018,blue);
+        }
+        this.#fin(b,[-.009,.038,.66],[-.009,.29,.84],[-.009,.22,.94],.018,blue);
+        this.#gear(b,.20,.105,.08,-.40,.035);
+        b.cylinder(new Vec3(0,.015,-.65),new Vec3(0,.015,-.60),0,.037,c.metal,12);
+        return b.vertices;
+    }
+    propeller(diameter=.30){
+        const b=new MeshBuilder(),scale=diameter/.30;
+        b.box(new Vec3(0,0,0),new Vec3(.032*scale,.30*scale,.012*scale),this.colors.dark);
+        b.box(new Vec3(0,.136*scale,0),new Vec3(.031*scale,.028*scale,.014*scale),this.colors.white);
+        b.box(new Vec3(0,-.136*scale,0),new Vec3(.031*scale,.028*scale,.014*scale),this.colors.white);
+        return b.vertices;
+    }
+    shadow(span=1.65,length=.52){
+        const b=new MeshBuilder(),center=new Vec3(0,0,0),color=[.105,.17,.09],segments=32;
+        for(let i=0;i<segments;i++){
+            const p=t=>new Vec3(Math.cos(t)*span/2,0,Math.sin(t)*length);
+            b.triangle(center,p((i+1)*2*Math.PI/segments),p(i*2*Math.PI/segments),color);
+        }
+        return b.vertices;
+    }
+}
+// ---------------- Rotorcraft geometry and animation ----------------
+class HelicopterMeshFactory {
+    #colors;
+    constructor(colors){this.#colors=colors;}
+    body(profile){
+        if(profile.rotorSystem===ROTOR_SYSTEM.COAXIAL)return this.#coaxialBody(profile);
+        if(profile.rotorSystem===ROTOR_SYSTEM.COLLECTIVE)return this.#collectiveBody(profile);
+        const b=new MeshBuilder(),c=this.#colors,v=profile.visual;
+        const orange=[.98,.33,.065],yellow=[.98,.78,.10];
+        // A bright trainer canopy, exposed mechanics, boom and two landing skids.
+        b.ellipsoid(new Vec3(0,.015,-.17),new Vec3(.115,.132,.305),orange,20,12);
+        b.ellipsoid(new Vec3(0,.075,-.253),new Vec3(.101,.082,.187),c.glass,17,10);
+        b.box(new Vec3(0,-.037,.105),new Vec3(.157,.128,.237),c.dark);
+        b.ellipsoid(new Vec3(0,-.032,-.033),new Vec3(.091,.059,.173),yellow,12,8);
+        b.cylinder(new Vec3(0,.015,.11),new Vec3(0,.035,.67),.026,.015,c.metal,12);
+        b.cylinder(new Vec3(0,.05,.055),Vec3.from(v.mainRotorPosition),.016,.016,c.metal,12);
+        b.cylinder(new Vec3(0,.14,.055),new Vec3(0,.18,.055),.05,.045,c.dark,12);
+        const tail=Vec3.from(v.tailRotorPosition);
+        b.cylinder(new Vec3(0,tail.y,tail.z),tail,.027,.022,c.dark,12);
+        b.box(new Vec3(0,.11,.59),new Vec3(.016,.19,.12),orange);
+        b.box(new Vec3(0,.035,.47),new Vec3(.25,.016,.11),yellow);
+        const skidRadius=.013,skidY=-profile.physics.clearance+skidRadius;
+        for(const sign of [-1,1]){
+            const x=sign*.135;
+            for(const z of [-.19,.10])b.cylinder(new Vec3(sign*.053,-.074,z),new Vec3(x,skidY,z),.012,.012,c.metal,9);
+            b.cylinder(new Vec3(x,skidY,-.30),new Vec3(x,skidY,.24),skidRadius,skidRadius,c.dark,10);
+            b.cylinder(new Vec3(x,skidY,-.30),new Vec3(x,skidY+.052,-.37),skidRadius,skidRadius,c.dark,10);
+        }
+        return b.vertices;
+    }
+    #coaxialBody(profile){
+        const b=new MeshBuilder(),c=this.#colors,v=profile.visual;
+        const red=[.87,.10,.11],cream=[.97,.84,.35];
+        // Compact pod with a short passive tail and a tall concentric mast.
+        b.ellipsoid(new Vec3(0,.005,-.08),new Vec3(.119,.112,.226),red,20,12);
+        b.ellipsoid(new Vec3(0,.055,-.145),new Vec3(.102,.075,.158),c.glass,17,10);
+        b.box(new Vec3(0,-.035,.087),new Vec3(.16,.12,.15),c.dark);
+        b.cylinder(new Vec3(0,.025,.10),new Vec3(0,.03,.38),.031,.02,c.metal,12);
+        b.box(new Vec3(0,.095,.36),new Vec3(.019,.145,.13),cream);
+        b.box(new Vec3(0,.035,.30),new Vec3(.19,.016,.09),cream);
+        const mast=new Vec3(0,.058,.027);
+        b.cylinder(mast,Vec3.from(v.mainRotorPosition),.014,.012,c.metal,12);
+        for(const position of [v.mainRotorPosition,v.lowerRotorPosition]){
+            const p=Vec3.from(position);
+            b.cylinder(p.add(new Vec3(0,-.018,0)),p.add(new Vec3(0,.018,0)),.028,.028,c.dark,12);
+        }
+        this.#skids(b,profile.physics.clearance,.115,-.19,.17,.011);
+        return b.vertices;
+    }
+    #collectiveBody(profile){
+        const b=new MeshBuilder(),c=this.#colors,v=profile.visual;
+        const blue=[.07,.31,.74],yellow=[.98,.78,.10];
+        // Larger collective trainer with a contrasting streamlined canopy.
+        b.ellipsoid(new Vec3(0,.023,-.215),new Vec3(.132,.148,.347),blue,22,13);
+        b.ellipsoid(new Vec3(0,.09,-.303),new Vec3(.113,.084,.20),c.glass,19,11);
+        b.ellipsoid(new Vec3(0,-.055,-.24),new Vec3(.112,.071,.275),yellow,16,9);
+        b.box(new Vec3(0,-.035,.11),new Vec3(.18,.15,.27),c.dark);
+        b.cylinder(new Vec3(0,.035,.16),new Vec3(0,.045,.84),.029,.019,c.metal,12);
+        const mast=Vec3.from(v.mainRotorPosition);
+        b.cylinder(new Vec3(0,.075,mast.z),mast,.018,.017,c.metal,12);
+        b.cylinder(mast.add(new Vec3(0,-.04,0)),mast.add(new Vec3(0,.018,0)),.048,.043,c.dark,14);
+        const tail=Vec3.from(v.tailRotorPosition);
+        b.cylinder(new Vec3(0,tail.y,tail.z),tail,.027,.023,c.dark,12);
+        b.box(new Vec3(0,.139,.78),new Vec3(.017,.21,.13),yellow);
+        b.box(new Vec3(0,.038,.61),new Vec3(.29,.017,.11),blue);
+        this.#skids(b,profile.physics.clearance,.16,-.31,.31,.014);
+        return b.vertices;
+    }
+    #skids(b,clearance,width,nose,back,radius){
+        const c=this.#colors,y=-clearance+radius;
+        for(const sign of [-1,1]){
+            const x=sign*width;
+            for(const z of [nose*.65,back*.48])b.cylinder(new Vec3(sign*width*.4,-.07,z),new Vec3(x,y,z),radius*.9,radius*.9,c.metal,9);
+            b.cylinder(new Vec3(x,y,nose),new Vec3(x,y,back),radius,radius,c.dark,10);
+            b.cylinder(new Vec3(x,y,nose),new Vec3(x,y+.05,nose-.06),radius,radius,c.dark,10);
+        }
+    }
+    individualBlade(diameter,sign){
+        const b=new MeshBuilder(),r=diameter/2,c=this.#colors;
+        const chord=r*.105,thickness=chord*.14,root=r*.10,length=r-root,tip=length*.16,body=length-tip;
+        b.box(new Vec3(sign*(root+body/2),0,0),new Vec3(body,thickness,chord),c.dark);
+        b.box(new Vec3(sign*(r-tip/2),0,0),new Vec3(tip,thickness,chord),[.98,.72,.08]);
+        return b.vertices;
+    }
+
+    blades(diameter,main,alternateColor=false){
+        const b=new MeshBuilder(),r=diameter/2,c=this.#colors,bladeColor=main&&!alternateColor?c.dark:c.white;
+        const chord=r*(main?.105:.19),thickness=chord*.14,root=r*.10;
+        for(const sign of [-1,1]){
+            const length=r-root,tip=length*.16,body=length-tip;
+            b.box(new Vec3(sign*(root+body/2),0,0),new Vec3(body,thickness,chord),bladeColor);
+            b.box(new Vec3(sign*(r-tip/2),0,0),new Vec3(tip,thickness,chord),[.98,.72,.08]);
+        }
+        b.cylinder(new Vec3(0,-thickness,0),new Vec3(0,thickness,0),root*.55,root*.55,c.metal,12);
+        return b.vertices;
+    }
+    disc(diameter){
+        const b=new MeshBuilder(),radius=diameter/2,segments=48,color=[.65,.69,.70];
+        const p=i=>new Vec3(radius*Math.cos(i*Math.PI*2/segments),0,radius*Math.sin(i*Math.PI*2/segments));
+        for(let i=0;i<segments;i++)b.triangle(new Vec3(),p(i+1),p(i),color);
+        return b.vertices;
+    }
+}
+class RotorAnimation {
+    #config; #mainAngle=0; #tailAngle=0;
+    constructor(config){this.#config=config;}
+    reset(){this.#mainAngle=0;this.#tailAngle=0;}
+    update(rpm,tailRatio,dt,secondaryRPM=null){
+        if(Number.isFinite(secondaryRPM)){
+            // The two coaxial rotors share a speed scale, preserving their relative differential.
+            const mainRate=rpm*2*Math.PI/60,lowerRate=secondaryRPM*2*Math.PI/60;
+            const cap=this.#config.maxPropellerVisualRate*.61,maximum=Math.max(mainRate,lowerRate);
+            const scale=maximum>cap?cap/maximum:1;
+            this.#mainAngle=(this.#mainAngle+dt*mainRate*scale)%(Math.PI*2);
+            this.#tailAngle=(this.#tailAngle-dt*lowerRate*scale)%(Math.PI*2);
+            return {main:this.#mainAngle,tail:this.#tailAngle};
+        }
+        // Intentional visual speed cap prevents excessive stroboscopic aliasing.
+        const rate=rpm*2*Math.PI/60,limit=this.#config.maxPropellerVisualRate;
+        this.#mainAngle=(this.#mainAngle+dt*Math.min(rate,limit*.61))%(Math.PI*2);
+        this.#tailAngle=(this.#tailAngle-dt*Math.min(rate*tailRatio,limit*.91))%(Math.PI*2);
+        return {main:this.#mainAngle,tail:this.#tailAngle};
+    }
+}
+
+class GLRenderer {
+    #gl; #canvas; #program; #locations; #meshes=new Map(); #config; #propAngle=0; #profile; #site; #factory; #rotorAnimation;
+    constructor(canvas,config,catalog,profile,site=null){
+        this.#canvas=canvas;this.#config=config;this.#profile=profile;this.#site=site;
+        const gl=canvas.getContext("webgl",{antialias:true,alpha:false});
+        if(!gl)throw new Error("WebGL を初期化できません。GPU アクセラレーションを確認してください。");
+        this.#gl=gl;this.#program=this.#createProgram();
+        this.#locations={position:gl.getAttribLocation(this.#program,"aPosition"),normal:gl.getAttribLocation(this.#program,"aNormal"),color:gl.getAttribLocation(this.#program,"aColor"),
+            model:gl.getUniformLocation(this.#program,"uModel"),pv:gl.getUniformLocation(this.#program,"uPV"),eye:gl.getUniformLocation(this.#program,"uEye"),sky:gl.getUniformLocation(this.#program,"uSky"),alpha:gl.getUniformLocation(this.#program,"uAlpha"),fog:gl.getUniformLocation(this.#program,"uFogDensity")};
+        const f=new SceneFactory(config);this.#factory=f;this.#rotorAnimation=new RotorAnimation(config.view);
+        const rotorMeshes=new HelicopterMeshFactory(config.colors);
+        this.#addMesh("terrain",f.terrain(site||null));
+        for(const model of catalog.list()){
+            this.#addMesh("aircraft:"+model.id,f.aircraftFor(model));
+            if(model.kind===AIRCRAFT_KIND.ROTOR){
+                this.#addRotorMeshes(model,rotorMeshes);
+            }else this.#addMesh("propeller:"+model.id,f.propeller(model.visual.propDiameter));
+            this.#addMesh("shadow:"+model.id,f.shadow(model.physics.span,model.visual.shadowLength));
+        }
+        gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+    }
+    #addRotorMeshes(model,meshes){
+        const v=model.visual,prefix="rotor:"+model.id+":";
+        if(model.rotorSystem===ROTOR_SYSTEM.COLLECTIVE){
+            for(const sign of [-1,1])this.#addMesh(prefix+"blade:"+sign,meshes.individualBlade(v.mainDiameter,sign));
+        }else this.#addMesh(prefix+"main",meshes.blades(v.mainDiameter,true));
+        if(model.rotorSystem===ROTOR_SYSTEM.COAXIAL)this.#addMesh(prefix+"lower",meshes.blades(v.mainDiameter,true,true));
+        else this.#addMesh(prefix+"tail",meshes.blades(v.tailDiameter,false));
+        this.#addMesh(prefix+"disc",meshes.disc(v.mainDiameter));
+    }
+    selectAircraft(profile){this.#profile=profile;this.#propAngle=0;this.#rotorAnimation.reset();}
+    selectField(site){
+        if(site?.id===this.#site?.id)return;
+        const oldMesh=this.#meshes.get("terrain");
+        this.#addMesh("terrain",this.#factory.terrain(site));
+        if(oldMesh)this.#gl.deleteBuffer(oldMesh.buffer);
+        this.#site=site;
+    }
+    #shader(type,source){const gl=this.#gl,shader=gl.createShader(type);gl.shaderSource(shader,source);gl.compileShader(shader);if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS)){const error=gl.getShaderInfoLog(shader);gl.deleteShader(shader);throw new Error(error);}return shader;}
+    #createProgram(){
+        const gl=this.#gl;
+        const vs=this.#shader(gl.VERTEX_SHADER,`
+            attribute vec3 aPosition;attribute vec3 aNormal;attribute vec3 aColor;
+            uniform mat4 uModel;uniform mat4 uPV;
+            varying vec3 vWorld;varying vec3 vColor;varying vec3 vNormal;
+            void main(){vec4 p=uModel*vec4(aPosition,1.0);vWorld=p.xyz;vNormal=mat3(uModel)*aNormal;vColor=aColor;gl_Position=uPV*p;}`);
+        const fs=this.#shader(gl.FRAGMENT_SHADER,`
+            precision mediump float;varying vec3 vWorld;varying vec3 vColor;varying vec3 vNormal;
+            uniform vec3 uEye;uniform vec3 uSky;uniform float uAlpha;uniform float uFogDensity;
+            void main(){vec3 light=normalize(vec3(-0.4,0.85,0.32));float shade=0.59+0.41*max(0.0,dot(normalize(vNormal),light));vec3 col=vColor*shade;float fog=1.0-exp(-length((vWorld-uEye)*uFogDensity));gl_FragColor=vec4(mix(col,uSky,fog),uAlpha);}`);
+        const program=gl.createProgram();gl.attachShader(program,vs);gl.attachShader(program,fs);gl.linkProgram(program);gl.deleteShader(vs);gl.deleteShader(fs);
+        if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program));return program;
+    }
+    #addMesh(name,data){const gl=this.#gl,b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);this.#meshes.set(name,{buffer:b,count:data.length/9});}
+    #draw(name,model,alpha=1){
+        const gl=this.#gl,l=this.#locations,m=this.#meshes.get(name);gl.bindBuffer(gl.ARRAY_BUFFER,m.buffer);
+        for(const [attribute,offset] of [[l.position,0],[l.normal,12],[l.color,24]]){gl.enableVertexAttribArray(attribute);gl.vertexAttribPointer(attribute,3,gl.FLOAT,false,36,offset);}
+        gl.uniformMatrix4fv(l.model,false,model);gl.uniform1f(l.alpha,alpha);
+        const isAircraft=name.startsWith("aircraft:")||name.startsWith("propeller:")||name.startsWith("rotor:");
+        gl.uniform1f(l.fog,isAircraft?this.#config.view.aircraftFogDensity:this.#config.view.terrainFogDensity);
+        gl.drawArrays(gl.TRIANGLES,0,m.count);
+    }
+    render(state,camera,dt){
+        const gl=this.#gl,canvas=this.#canvas,visual=this.#config.view;
+        const dpr=Math.min(window.devicePixelRatio||1,visual.maxDpr);
+        const width=Math.max(1,Math.round(canvas.clientWidth*dpr)),height=Math.max(1,Math.round(canvas.clientHeight*dpr));
+        if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}
+        gl.viewport(0,0,width,height);gl.clearColor(...this.#config.colors.sky,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(this.#program);
+        const projection=Matrix.perspective(camera.fov,width/height,camera.near,visual.far),view=Matrix.lookAt(camera.eye,camera.target);
+        gl.uniformMatrix4fv(this.#locations.pv,false,Matrix.multiply(projection,view));gl.uniform3fv(this.#locations.eye,camera.eye.array());gl.uniform3fv(this.#locations.sky,this.#config.colors.sky);
+        const identity=Matrix.pose(new Vec3(),new Quaternion());this.#draw("terrain",identity);
+        const shadowPosition=new Vec3(state.position.x,.043,state.position.z);
+        if(state.position.y<50){gl.depthMask(false);this.#draw("shadow:"+this.#profile.id,Matrix.pose(shadowPosition,Quaternion.headingPitch(state.heading,0)),clamp(.6-state.position.y*.012,.05,.55));gl.depthMask(true);}
+        this.#draw("aircraft:"+this.#profile.id,Matrix.pose(state.position,state.orientation));
+        if(this.#profile.kind===AIRCRAFT_KIND.ROTOR)this.#renderRotors(state,dt);
+        else this.#renderPropeller(state,dt,visual);
+    }
+    #renderPropeller(state,dt,visual){
+        // Display rotation is proportional to RPM, with a speed cap to avoid frame aliasing.
+        const rpm=PropellerModel.rpmFor(state.throttle,this.#profile.visual);
+        this.#propAngle=(this.#propAngle+dt*Math.min(rpm*2*Math.PI/60,visual.maxPropellerVisualRate))%(Math.PI*2);
+        const propPosition=state.position.add(state.orientation.rotate(Vec3.from(this.#profile.visual.propPosition)));
+        const propOrientation=state.orientation.multiply(Quaternion.axis(0,0,1,this.#propAngle));
+        this.#draw("propeller:"+this.#profile.id,Matrix.pose(propPosition,propOrientation));
+    }
+    #renderRotors(state,dt){
+        const p=this.#profile,v=p.visual,prefix="rotor:"+p.id+":";
+        const coaxial=p.rotorSystem===ROTOR_SYSTEM.COAXIAL;
+        const angle=this.#rotorAnimation.update(state.mainRotorRPM??state.rotorRPM,v.tailRatio,dt,coaxial?state.secondaryRotorRPM:null);
+        const main=state.position.add(state.orientation.rotate(Vec3.from(v.mainRotorPosition)));
+        const mainQ=state.orientation.multiply(Quaternion.axis(0,1,0,angle.main));
+        if(p.rotorSystem===ROTOR_SYSTEM.COLLECTIVE){
+            // Each blade feathers around its own span axis in the correct opposing sense.
+            for(const sign of [-1,1]){
+                const q=mainQ.multiply(Quaternion.axis(1,0,0,sign*rad(state.collectivePitch)));
+                this.#draw(prefix+"blade:"+sign,Matrix.pose(main,q));
+            }
+        }else this.#draw(prefix+"main",Matrix.pose(main,mainQ));
+        const secondary=state.position.add(state.orientation.rotate(Vec3.from(coaxial?v.lowerRotorPosition:v.tailRotorPosition)));
+        const secondaryBase=coaxial?state.orientation:state.orientation.multiply(Quaternion.axis(0,0,1,-Math.PI/2));
+        const secondaryQ=secondaryBase.multiply(Quaternion.axis(0,1,0,angle.tail));
+        this.#draw(prefix+(coaxial?"lower":"tail"),Matrix.pose(secondary,secondaryQ));
+        if(state.rotorFraction>=v.discThreshold){
+            this.#gl.depthMask(false);
+            this.#draw(prefix+"disc",Matrix.pose(main,state.orientation),v.discAlpha);
+            if(coaxial)this.#draw(prefix+"disc",Matrix.pose(secondary,state.orientation),v.discAlpha);
+            this.#gl.depthMask(true);
+        }
+    }
+    dispose(){const gl=this.#gl;for(const mesh of this.#meshes.values())gl.deleteBuffer(mesh.buffer);this.#meshes.clear();gl.deleteProgram(this.#program);}
+}
+class GroundCamera {
+    #config; #span; #eye; #target; #manualZoom=1; #fov;
+    constructor(config,aircraftSpan){
+        this.#config=config;this.#span=aircraftSpan;this.#eye=Vec3.from(config.pilot);
+        this.#target=new Vec3();this.#fov=config.fov;
+    }
+    reset(position){
+        this.#target=position;this.#manualZoom=1;this.#fov=this.#config.fov;
+    }
+    zoom(direction){
+        const c=this.#config;
+        this.#manualZoom=clamp(this.#manualZoom*(direction>0?c.zoomStep:1/c.zoomStep),c.minZoom,c.maxZoom);
+    }
+    #desiredFov(distance,autoZoom){
+        const c=this.#config;
+        const baseTan=Math.tan(rad(c.fov)/2);
+        // For a perpendicular wingspan, the projected span occupies the requested
+        // fraction of screen height at any distance (ordinary perspective optics).
+        const framedTan=this.#span/(2*Math.max(distance,c.minFramingDistance)*c.targetScreenFraction);
+        const lensTan=(autoZoom?Math.min(baseTan,framedTan):baseTan)/this.#manualZoom;
+        return clamp(degrees(2*Math.atan(lensTan)),c.minFov,c.maxFov);
+    }
+    #updateTracking(position,dt,distance,zoom){
+        const c=this.#config;
+        const rate=c.lookSmoothing*clamp(Math.sqrt(zoom),1,c.maxTrackingMultiplier);
+        this.#target=this.#target.add(position.sub(this.#target).scale(1-Math.exp(-rate*dt)));
+        // Restrict tracking lag in narrow telephoto views so the aircraft stays in frame.
+        const offset=this.#target.sub(position);
+        const maxOffset=Math.max(distance,c.minFramingDistance)*Math.tan(rad(this.#fov)/2)*c.maxTargetDrift;
+        if(offset.length()>maxOffset)this.#target=position.add(offset.unit().scale(maxOffset));
+    }
+    update(position,dt,autoZoom){
+        const c=this.#config,dist=this.#eye.sub(position).length();
+        const desired=this.#desiredFov(dist,autoZoom);
+        // Smooth changes in optical magnification rather than additive degrees.
+        const currentTan=Math.tan(rad(this.#fov)/2),desiredTan=Math.tan(rad(desired)/2);
+        this.#fov=degrees(2*Math.atan(Math.exp(approach(Math.log(currentTan),Math.log(desiredTan),c.zoomSmoothing,dt))));
+        const zoom=Math.tan(rad(c.fov)/2)/Math.tan(rad(this.#fov)/2);
+        this.#updateTracking(position,dt,dist,zoom);
+        // A slightly longer near plane improves distant small-object depth precision.
+        const near=zoom>=c.telephotoNearZoomThreshold?Math.max(c.near,dist*c.telephotoNearFraction):c.near;
+        return {eye:this.#eye,target:this.#target,fov:this.#fov,near,distance:dist,zoom};
+    }
+}
+
+// ---------------- Procedural electric-motor sound ----------------
+// No recording, music, external audio asset, network, or download is used.
+class PropellerModel {
+    static rpmFor(throttle,visual){
+        if(throttle<=0)return 0;
+        return visual.minRPM+(visual.maxRPM-visual.minRPM)*clamp(throttle,0,1);
+    }
+}
+class PropellerSound {
+    #config; #rotorConfig; #contextFactory; #context=null; #fundamental=null; #harmonic=null;
+    #filter=null; #master=null; #harmonicGain=null; #enabled; #volume; #profile; #error=""; #disposed=false;
+    constructor(config,conditions,profile,contextFactory,rotorConfig=CONFIG.rotorAudio){
+        this.#config=config;this.#rotorConfig=rotorConfig;this.#contextFactory=contextFactory;
+        this.configure(conditions,profile);
+    }
+    static browserFactory(host){
+        return ()=>{const Audio=host.AudioContext||host.webkitAudioContext;if(!Audio)throw new Error("Web Audio API 非対応");return new Audio();};
+    }
+    configure(conditions,profile){
+        this.#enabled=conditions.soundEnabled;this.#volume=conditions.soundVolume;this.#profile=profile;
+        if(!this.#enabled){this.#error="";this.silence();}
+    }
+    get error(){return this.#error;}
+    get running(){return Boolean(this.#context&&this.#context.state==="running");}
+    async unlock(){
+        if(!this.#enabled||this.#disposed)return;
+        try{
+            if(!this.#context)this.#createGraph();
+            const context=this.#context;
+            if(context.state==="suspended"||context.state==="interrupted")await context.resume();
+            if(this.#disposed||this.#context!==context||!this.#enabled)return;
+            this.#error=context.state==="running"?"":"音声の開始が保留されています。音声をOFFにしてからONにすると再試行できます。";
+        }catch(error){
+            if(this.#disposed||!this.#enabled)return;
+            this.#error="音声を開始できません："+error.message;console.warn(this.#error);this.silence();
+        }
+    }
+    #createGraph(){
+        const c=this.#config,ctx=this.#contextFactory();
+        try{
+            const fundamental=ctx.createOscillator(),harmonic=ctx.createOscillator(),filter=ctx.createBiquadFilter(),master=ctx.createGain(),harmonicGain=ctx.createGain();
+            fundamental.type=c.oscillatorType;harmonic.type=c.harmonicType;filter.type=c.filterType;
+            fundamental.frequency.value=c.minFrequency;harmonic.frequency.value=c.minFrequency*c.secondHarmonic;
+            filter.frequency.value=c.filterLow;harmonicGain.gain.value=c.harmonicGain;master.gain.value=0;
+            fundamental.connect(filter);harmonic.connect(harmonicGain);harmonicGain.connect(filter);
+            filter.connect(master);master.connect(ctx.destination);
+            fundamental.start();harmonic.start();
+            this.#context=ctx;this.#fundamental=fundamental;this.#harmonic=harmonic;this.#filter=filter;this.#master=master;this.#harmonicGain=harmonicGain;
+        }catch(error){
+            try{const closing=ctx.close();closing?.catch(closeError=>console.warn("Audio cleanup failed:",closeError.message));}
+            catch(closeError){console.warn("Audio cleanup failed:",closeError.message);}
+            throw error;
+        }
+    }
+    update(state,distance,active){
+        if(!this.#context||!this.#master)return;
+        if(this.#profile.kind===AIRCRAFT_KIND.ROTOR){this.#updateRotor(state,distance,active);return;}
+        if(!this.#enabled||!active||state.crashed||state.throttle<=0){this.silence();return;}
+        const c=this.#config,t=this.#context.currentTime;
+        const rpm=PropellerModel.rpmFor(state.throttle,this.#profile.visual);
+        const frequency=clamp(rpm*c.blades/60,c.minFrequency,c.maxFrequency);
+        const attenuation=c.referenceDistance/(c.referenceDistance+Math.max(0,distance));
+        const gain=c.masterGain*this.#volume*state.throttle**c.throttleGainExponent*attenuation;
+        this.#fundamental.frequency.setTargetAtTime(frequency,t,c.attackTime);
+        this.#harmonic.frequency.setTargetAtTime(frequency*c.secondHarmonic,t,c.attackTime);
+        this.#filter.frequency.setTargetAtTime(c.filterLow+(c.filterHigh-c.filterLow)*state.throttle,t,c.attackTime);
+        this.#master.gain.setTargetAtTime(gain,t,c.attackTime);
+    }
+    #updateRotor(state,distance,active){
+        if(!this.#enabled||!active||state.crashed||state.rotorFraction<=0){this.silence();return;}
+        const c=this.#config,r=this.#rotorConfig,t=this.#context.currentTime;
+        const coaxial=this.#profile.rotorSystem===ROTOR_SYSTEM.COAXIAL,collective=this.#profile.rotorSystem===ROTOR_SYSTEM.COLLECTIVE;
+        const frequency=clamp((coaxial?state.mainRotorRPM:state.rotorRPM)*r.bladeCount/60,r.lowFrequency,c.maxFrequency);
+        const secondary=coaxial?clamp(state.secondaryRotorRPM*r.bladeCount/60,r.lowFrequency,c.maxFrequency):frequency*r.secondaryRatio;
+        const attenuation=c.referenceDistance/(c.referenceDistance+Math.max(0,distance));
+        const load=collective?r.collectiveIdleGain+(1-r.collectiveIdleGain)*clamp(Math.abs(state.collectivePitch)/this.#profile.physics.maxCollectivePitch,0,1):1;
+        const gain=c.masterGain*this.#volume*r.gainMultiplier*state.rotorFraction**c.throttleGainExponent*attenuation*load;
+        this.#fundamental.frequency.setTargetAtTime(frequency,t,c.attackTime);
+        this.#harmonic.frequency.setTargetAtTime(secondary,t,c.attackTime);
+        this.#filter.frequency.setTargetAtTime(r.filterBase+r.filterRange*state.rotorFraction,t,c.attackTime);
+        this.#master.gain.setTargetAtTime(gain,t,c.attackTime);
+    }
+    silence(){
+        if(!this.#context||!this.#master)return;
+        const t=this.#context.currentTime;
+        this.#master.gain.cancelScheduledValues(t);
+        this.#master.gain.setTargetAtTime(0,t,this.#config.releaseTime);
+    }
+    dispose(){
+        if(this.#disposed)return;
+        this.#disposed=true;
+        if(!this.#context)return;
+        this.silence();
+        for(const oscillator of [this.#fundamental,this.#harmonic])try{oscillator?.stop();}catch(error){console.warn("Oscillator stop:",error.message);}
+        try{this.#context.close()?.catch(error=>console.warn("Audio close:",error.message));}
+        catch(error){console.warn("Audio close:",error.message);}
+        this.#context=null;this.#master=null;
+    }
+}
+
+// ---------------- Flight conditions and persistent settings ----------------
+class FlightConditionsRepository {
+    #config; #catalog; #storage; #fields;
+    constructor(config,catalog,storage,fields=new FieldCatalog(CONFIG.field)){this.#config=config;this.#catalog=catalog;this.#storage=storage;this.#fields=fields;}
+    defaults(){
+        const c=this.#config;
+        return {aircraft:c.defaultAircraft,field:c.defaultField,launch:c.defaultLaunch,windSpeed:c.defaultWindSpeed,windDirection:c.defaultWindDirection,
+            windGust:c.defaultGust,soundEnabled:c.defaultSound,soundVolume:c.defaultVolume,heliAssist:c.defaultHeliAssist};
+    }
+    validate(value){
+        const c=this.#config;
+        if(!value||!this.#catalog.has(value.aircraft)||!this.#fields.has(value.field)||![LAUNCH_MODE.GROUND,LAUNCH_MODE.AIR].includes(value.launch)||!Number.isFinite(value.windSpeed)||value.windSpeed<0||value.windSpeed>c.maxWindSpeed
+            ||!Number.isInteger(value.windDirection)||value.windDirection<0||value.windDirection>=360||value.windDirection%c.directionStep!==0
+            ||!Number.isFinite(value.windGust)||value.windGust<0||value.windGust>c.maxGust
+            ||typeof value.heliAssist!=="boolean"||typeof value.soundEnabled!=="boolean"||!Number.isFinite(value.soundVolume)||value.soundVolume<0||value.soundVolume>1){
+            throw new Error("飛行条件の設定値が範囲外です。");
+        }
+        // Return only declared, validated properties.
+        return {aircraft:value.aircraft,field:value.field,launch:value.launch,windSpeed:value.windSpeed,windDirection:value.windDirection,windGust:value.windGust,
+            soundEnabled:value.soundEnabled,soundVolume:value.soundVolume,heliAssist:value.heliAssist};
+    }
+    load(){
+        try{
+            const data=this.#storage?.getItem(this.#config.storageKey);
+            if(data)return {value:this.validate(JSON.parse(data)),warning:""};
+            const previous=this.#storage?.getItem(this.#config.previousStorageKey);
+            if(previous)return {value:this.validate(JSON.parse(previous)),warning:""};
+            const legacy=this.#storage?.getItem(this.#config.legacyStorageKey);
+            if(legacy)return {value:this.validate({...JSON.parse(legacy),heliAssist:this.#config.defaultHeliAssist}),warning:""};
+            const older=this.#storage?.getItem(this.#config.olderStorageKey);
+            if(older)return {value:this.validate({...JSON.parse(older),field:this.#config.defaultField,launch:this.#config.defaultLaunch,heliAssist:this.#config.defaultHeliAssist}),warning:""};
+            return {value:this.defaults(),warning:""};
+        }catch(error){return {value:this.defaults(),warning:"飛行条件を読み込めないため標準設定を使用します。"};}
+    }
+    save(value){
+        const validated=this.validate(value);
+        try{
+            if(!this.#storage)throw new Error("Storage unavailable");
+            this.#storage.setItem(this.#config.storageKey,JSON.stringify(validated));return "";
+        }catch(error){return "飛行条件を永続保存できません。今回の飛行には適用されます。";}
+    }
+}
+class FlightSetupDialog {
+    #repository; #catalog; #fields; #onApply; #onCancel; #ui;
+    constructor(repository,catalog,fields,onApply,onCancel){
+        this.#repository=repository;this.#catalog=catalog;this.#fields=fields;this.#onApply=onApply;this.#onCancel=onCancel;
+        const ids=["flightSetupOverlay","aircraftSelect","aircraftDescription","aircraftSpecs","windSpeed","windSpeedValue","windDirection",
+            "windGust","gustValue","engineSound","soundVolume","volumeValue","flightSetupNotice","cancelFlightSetup","applyFlightSetup","fieldSelect","fieldDescription","launchSelect","launchDescription","heliAssistRow","heliAssist","soundSetupHeading"];
+        this.#ui=Object.fromEntries(ids.map(id=>[id,document.getElementById(id)]));
+        this.#buildChoices();this.#bind();
+    }
+    #option(value,label){const option=document.createElement("option");option.value=String(value);option.textContent=label;return option;}
+    #buildChoices(){
+        const u=this.#ui,names=["北","北東","東","南東","南","南西","西","北西"],step=CONFIG.environment.directionStep;
+        for(const model of this.#catalog.list())u.aircraftSelect.append(this.#option(model.id,model.name));
+        for(const site of this.#fields.list())u.fieldSelect.append(this.#option(site.id,site.name));
+        u.launchSelect.append(this.#option(LAUNCH_MODE.GROUND,"滑走路から"));
+        u.launchSelect.append(this.#option(LAUNCH_MODE.AIR,"空中スタート（高度 "+CONFIG.launch.position[1]+" m）"));
+        names.forEach((name,index)=>u.windDirection.append(this.#option(index*step,name+"（"+String(index*step).padStart(3,"0")+"°）")));
+    }
+    #bind(){
+        const u=this.#ui;
+        u.aircraftSelect.addEventListener("change",()=>this.#update());
+        for(const id of ["fieldSelect","launchSelect"])u[id].addEventListener("change",()=>this.#update());
+        for(const id of ["windSpeed","windGust","soundVolume"])u[id].addEventListener("input",()=>this.#updateOutputs());
+        u.cancelFlightSetup.addEventListener("click",()=>this.#onCancel());
+        u.applyFlightSetup.addEventListener("click",()=>{
+            try{this.#onApply(this.#repository.validate(this.#collect()));}
+            catch(error){u.flightSetupNotice.textContent=error.message;}
+        });
+    }
+    #collect(){
+        const u=this.#ui;
+        return {aircraft:u.aircraftSelect.value,field:u.fieldSelect.value,launch:u.launchSelect.value,windSpeed:Number(u.windSpeed.value),windDirection:Number(u.windDirection.value),
+            windGust:Number(u.windGust.value),soundEnabled:u.engineSound.checked,soundVolume:Number(u.soundVolume.value),heliAssist:u.heliAssist.checked};
+    }
+    #updateOutputs(){
+        const u=this.#ui;u.windSpeedValue.value=Number(u.windSpeed.value).toFixed(1)+" m/s";
+        u.gustValue.value="±"+Number(u.windGust.value).toFixed(2)+" m/s";u.volumeValue.value=Math.round(Number(u.soundVolume.value)*100)+"%";
+    }
+    #update(){
+        const u=this.#ui,profile=this.#catalog.get(u.aircraftSelect.value),p=profile.physics;
+        u.aircraftDescription.textContent=profile.description;
+        u.fieldDescription.textContent=this.#fields.get(u.fieldSelect.value).description;
+        const launch=LaunchConfiguration.forProfile(profile,u.launchSelect.value,CONFIG.launch);
+        const heli=profile.kind===AIRCRAFT_KIND.ROTOR,collective=profile.rotorSystem===ROTOR_SYSTEM.COLLECTIVE;
+        u.heliAssistRow.hidden=!heli;
+        u.soundSetupHeading.textContent=heli?"エンジン音（電動ローター音）":"エンジン音（電動プロペラ音）";
+        u.launchDescription.textContent=launch.ground?"適用すると滑走路に再配置します。":
+            "適用すると高度 "+CONFIG.launch.position[1]+" m、"+(heli?"対地速度 0 km/h、ホバー":"対気速度 "+Math.round(launch.speed*3.6)+" km/h、")+
+            (collective?"コレクティブ ":"出力 ")+Math.round(launch.throttle*100)+"% で再配置します。";
+        const values=heli?[["ローター直径",p.span.toFixed(2)+" m"],["重量",p.mass.toFixed(2)+" kg"],
+            ["ホバー目安",Math.round(p.hoverThrottle*100)+"%"],[collective?"定常回転数":"最大回転数",p.maxRPM+" RPM"]]:
+            [["翼幅",p.span.toFixed(2)+" m"],["重量",p.mass.toFixed(2)+" kg"],
+            ["翼面積",p.wingArea.toFixed(2)+" m²"],["最大推力",p.maxThrust.toFixed(1)+" N"]];
+        u.aircraftSpecs.replaceChildren();
+        for(const [label,value] of values){
+            const cell=document.createElement("div"),strong=document.createElement("b");
+            strong.textContent=value;cell.append(label,strong);u.aircraftSpecs.append(cell);
+        }
+        this.#updateOutputs();
+    }
+    open(conditions,warning){
+        const u=this.#ui;
+        u.aircraftSelect.value=conditions.aircraft;u.fieldSelect.value=conditions.field;u.launchSelect.value=conditions.launch;u.windSpeed.value=conditions.windSpeed;u.windDirection.value=String(conditions.windDirection);
+        u.windGust.value=conditions.windGust;u.engineSound.checked=conditions.soundEnabled;u.soundVolume.value=conditions.soundVolume;u.heliAssist.checked=conditions.heliAssist;
+        u.flightSetupNotice.textContent=warning||"";this.#update();u.flightSetupOverlay.hidden=false;u.aircraftSelect.focus();
+    }
+    close(){this.#ui.flightSetupOverlay.hidden=true;}
+}
+
+// ---------------- Input, settings, and persistence ----------------
+class SettingsRepository {
+    #config; #storage;
+    constructor(config,storage){this.#config=config;this.#storage=storage;}
+    defaults(mode=this.#config.mode){
+        const mode1=mode==="1";
+        return {mode,deadzone:this.#config.deadzone,sensitivity:this.#config.sensitivity,autozoom:this.#config.defaultAutoZoom,pauseButton:this.#config.defaultPauseButton,
+            mapping:{aileron:{axis:2,invert:false},elevator:{axis:mode1?1:3,invert:false},rudder:{axis:0,invert:false},throttle:{axis:mode1?3:1,invert:true}}};
+    }
+    validate(value){
+        if(!value||!["1","2"].includes(value.mode)||typeof value.autozoom!=="boolean"||!Number.isFinite(value.deadzone)||value.deadzone<0||value.deadzone>.3||!Number.isFinite(value.sensitivity)||value.sensitivity<.35||value.sensitivity>1||!value.mapping)throw new Error("設定値が範囲外です。");
+        if(!Number.isInteger(value.pauseButton)||value.pauseButton<this.#config.disabledButton||value.pauseButton>=this.#config.buttonCount)throw new Error("一時停止ボタンの設定が不正です。");
+        const axes=new Set();
+        for(const {id} of CHANNELS){
+            const m=value.mapping[id];
+            if(!m||!Number.isInteger(m.axis)||m.axis<0||m.axis>=this.#config.axisCount||typeof m.invert!=="boolean")throw new Error("軸設定が不正です。");
+            if(axes.has(m.axis))throw new Error("操作ごとに異なる軸を選択してください。");
+            axes.add(m.axis);
+        }
+        return value;
+    }
+    load(){
+        try{
+            const data=this.#storage?.getItem(this.#config.storageKey);
+            if(data)return {value:this.validate(JSON.parse(data)),warning:""};
+            const legacy=this.#storage?.getItem(this.#config.legacyStorageKey);
+            // V1.3/V2.0 mappings, sensitivity and autozoom are preserved.
+            if(legacy)return {value:this.validate({...JSON.parse(legacy),pauseButton:this.#config.defaultPauseButton}),warning:""};
+            const older=this.#storage?.getItem(this.#config.olderStorageKey);
+            if(older)return {value:this.validate({...JSON.parse(older),autozoom:this.#config.defaultAutoZoom,pauseButton:this.#config.defaultPauseButton}),warning:""};
+            return {value:this.defaults(),warning:""};
+        }catch(error){return {value:this.defaults(),warning:"保存された設定を読み込めないため標準設定を使用します。"};}
+    }
+    save(value){this.validate(value);try{if(!this.#storage)throw new Error("Storage unavailable");this.#storage.setItem(this.#config.storageKey,JSON.stringify(value));return "";}catch(error){return "このブラウザでは設定を永続保存できません。今回の飛行には適用されます。";}}
+}
+// Browser API access is isolated from control mapping and the rendering loop.
+const PAD_STATE=Object.freeze({READY:"ready",MISSING:"missing",UNSUPPORTED:"unsupported",ERROR:"error"});
+class GamepadReader {
+    #navigator; #secureContext;
+    constructor(browserNavigator,secureContext){this.#navigator=browserNavigator;this.#secureContext=secureContext;}
+    read(){
+        if(typeof this.#navigator?.getGamepads!=="function"){
+            return {devices:[],state:PAD_STATE.UNSUPPORTED,message:this.#secureContext===false?
+                "安全なコンテキストではないため Gamepad API を利用できません。HTML を Chrome で直接開いてください。":
+                "このブラウザでは Gamepad API を利用できません。Chrome で直接開いてください。"};
+        }
+        try{
+            const devices=Array.from(this.#navigator.getGamepads()||[])
+                .filter(pad=>pad&&pad.connected!==false&&Number.isInteger(pad.index))
+                .map(pad=>this.#snapshot(pad));
+            return {devices,state:devices.length?PAD_STATE.READY:PAD_STATE.MISSING,
+                message:devices.length?"ゲームパッドを検出しました。":"未検出：ページをクリックし、F310r の A ボタンを押してください。"};
+        }catch(error){
+            return {devices:[],state:PAD_STATE.ERROR,message:"Gamepad API エラー："+(error?.name||"UnknownError")+" / "+(error?.message||"詳細なし")};
+        }
+    }
+    #snapshot(pad){
+        return {index:pad.index,id:String(pad.id||"Controller "+pad.index),mapping:String(pad.mapping||""),
+            axes:Array.from(pad.axes||[],value=>Number.isFinite(value)?clamp(value,-1,1):null),
+            buttons:Array.from(pad.buttons||[],button=>Number.isFinite(button?.value)?clamp(button.value,0,1):button?.pressed?1:0)};
+    }
+}
+class InputController {
+    #keyboard=new Set(); #gamepad=null; #settings; #config; #throttleArmed=false; #events; #reader; #connection;
+    constructor(config,settings,reader=new GamepadReader(navigator,window.isSecureContext)){
+        this.#config=config;this.#settings=settings;this.#reader=reader;this.#connection={devices:[],state:PAD_STATE.MISSING,message:"接続確認中…"};
+        const flightKeys=new Set(Object.values(KEY));
+        this.#events={
+            down:event=>{if(!flightKeys.has(event.code)||event.target.matches("input,select,textarea"))return;event.preventDefault();this.#keyboard.add(event.code);},
+            up:event=>{this.#keyboard.delete(event.code);},
+            blur:()=>this.clear()
+        };
+        window.addEventListener("keydown",this.#events.down);window.addEventListener("keyup",this.#events.up);window.addEventListener("blur",this.#events.blur);
+    }
+    setSettings(settings){this.#settings=settings;this.clear();}
+    clear(){this.#keyboard.clear();this.#throttleArmed=false;}
+    poll(){
+        this.#connection=this.#reader.read();
+        const pads=this.#connection.devices,previous=this.#gamepad;
+        const next=pads.find(p=>p.index===previous?.index&&p.id===previous?.id)
+            ||pads.find(p=>/F310|Logitech/i.test(p.id)&&p.axes.length>=CHANNELS.length)
+            ||pads.find(p=>p.axes.length>=CHANNELS.length)||pads[0]||null;
+        if(next?.index!==previous?.index||next?.id!==previous?.id)this.#throttleArmed=false;
+        this.#gamepad=next;return next;
+    }
+    get connection(){return this.#connection;}
+    static mappingReady(pad,mapping){return Boolean(pad&&CHANNELS.every(({id})=>Number.isFinite(pad.axes[mapping[id].axis])));}
+    static axisValue(axes,mapping,deadzone){
+        const value=axes?.[mapping.axis];
+        if(!Number.isFinite(value))return 0;
+        const x=clamp(value,-1,1)*(mapping.invert?-1:1);
+        return Math.abs(x)<=deadzone?0:Math.sign(x)*(Math.abs(x)-deadzone)/(1-deadzone);
+    }
+    read(directThrottle=false){
+        const keyboard=this.#keyboard,settings=this.#settings,pad=InputController.mappingReady(this.#gamepad,this.#settings.mapping)?this.#gamepad:null;
+        if(!pad)this.#throttleArmed=false;
+        const key=(positive,negative)=>(keyboard.has(positive)?1:0)-(keyboard.has(negative)?1:0);
+        const fallback={aileron:key(KEY.right,KEY.left),elevator:key(KEY.noseUp,KEY.noseDown),rudder:key(KEY.rudderRight,KEY.rudderLeft),throttle:key(KEY.more,KEY.less)};
+        const result={};
+        for(const {id} of CHANNELS){
+            const v=InputController.axisValue(pad?.axes,settings.mapping[id],settings.deadzone);
+            let signal=v;
+            if(id==="throttle"){
+                if(pad&&Math.abs(v)<this.#config.centerThreshold)this.#throttleArmed=true;
+                if(!this.#throttleArmed)signal=0;
+            }
+            const gain=id==="throttle"?1:settings.sensitivity;
+            result[id]=clamp((fallback[id]!==0?fallback[id]:signal)*gain,-1,1);
+            if(id==="throttle"&&directThrottle){
+                // Neutral interlock and the keyboard fallback remain intact.
+                result.throttlePosition=pad&&this.#throttleArmed&&fallback[id]===0?v:null;
+            }
+        }
+        return result;
+    }
+    dispose(){window.removeEventListener("keydown",this.#events.down);window.removeEventListener("keyup",this.#events.up);window.removeEventListener("blur",this.#events.blur);}
+}
+// Hysteresis and a release interlock make one physical press equal one toggle.
+// Device changes, held-on-connect and disabled phases cannot trigger a toggle.
+class PauseButtonLatch {
+    #config; #armed=false; #identity=null;
+    constructor(config){this.#config=config;}
+    reset(){this.#armed=false;this.#identity=null;}
+    sample(pad,button,enabled){
+        const c=this.#config,value=pad?.buttons[button];
+        if(!pad||button===c.disabledButton||!Number.isFinite(value)){this.reset();return false;}
+        const identity=JSON.stringify([pad.index,pad.id,button]);
+        if(identity!==this.#identity){this.#identity=identity;this.#armed=false;}
+        if(value<=c.buttonReleaseThreshold){this.#armed=true;return false;}
+        if(!enabled){this.#armed=false;return false;}
+        if(this.#armed&&value>=c.buttonPressThreshold){this.#armed=false;return true;}
+        return false;
+    }
+    static label(button,config){
+        if(button===config.disabledButton)return "なし";
+        return button===config.defaultPauseButton?"START (Button "+button+")":"Button "+button;
+    }
+}
+// The learner only captures an intentional new press, not a button already held.
+class PauseButtonLearner {
+    #config; #identity=null; #armed=new Set(); #active=false;
+    constructor(config){this.#config=config;}
+    get active(){return this.#active;}
+    cancel(){this.#active=false;this.#identity=null;this.#armed.clear();}
+    start(pad){
+        this.cancel();if(!pad||!pad.buttons.length)return false;
+        this.#active=true;this.#identity=JSON.stringify([pad.index,pad.id]);
+        for(let i=0;i<Math.min(pad.buttons.length,this.#config.buttonCount);i++)if(pad.buttons[i]<=this.#config.buttonReleaseThreshold)this.#armed.add(i);
+        return true;
+    }
+    sample(pad){
+        if(!this.#active)return {status:"idle"};
+        if(!pad||JSON.stringify([pad.index,pad.id])!==this.#identity){this.cancel();return {status:"lost"};}
+        const detected=[];
+        for(let i=0;i<Math.min(pad.buttons.length,this.#config.buttonCount);i++){
+            const value=pad.buttons[i];
+            if(value<=this.#config.buttonReleaseThreshold)this.#armed.add(i);
+            else if(value>=this.#config.buttonPressThreshold&&this.#armed.has(i)){detected.push(i);this.#armed.delete(i);}
+        }
+        if(detected.length===1){const button=detected[0];this.cancel();return {status:"captured",button};}
+        return {status:detected.length>1?"multiple":"waiting"};
+    }
+}
+class SettingsDialog {
+    #repository; #ui; #rows=new Map(); #onSave; #onCancel; #onCheck; #learner; #lastPad=null; #learnNotice="";
+    constructor(repository,onSave,onCancel,onCheck){
+        this.#repository=repository;this.#onSave=onSave;this.#onCancel=onCancel;this.#onCheck=onCheck;this.#learner=new PauseButtonLearner(CONFIG.input);
+        const ids=["settingsOverlay","settingsPad","rawAxes","rawButtons","checkPad","padMappingNotice","mode","defaults","mapping","deadzone","deadzoneValue","sensitivity","sensitivityValue","autozoom","pauseButton","learnPauseButton","pauseButtonNotice","settingsNotice","cancelSettings","saveSettings"];
+        this.#ui=Object.fromEntries(ids.map(id=>[id,document.getElementById(id)]));
+        this.#buildRows();this.#buildPauseChoices();this.#bind();
+    }
+    #buildRows(){
+        for(const ch of CHANNELS){
+            const row=document.createElement("div");row.className="mapRow";
+            const label=document.createElement("label");label.textContent=ch.label;label.htmlFor="axis-"+ch.id;
+            const select=document.createElement("select");select.id=label.htmlFor;
+            for(let i=0;i<CONFIG.input.axisCount;i++){const option=document.createElement("option");option.value=String(i);option.textContent="Axis "+i;select.append(option);}
+            const flip=document.createElement("label"),check=document.createElement("input");check.type="checkbox";flip.append(check," 反転");check.setAttribute("aria-label",ch.label+" 反転");
+            const track=document.createElement("div"),dot=document.createElement("div");track.className="axisTrack";track.append(dot);row.append(label,select,flip,track);this.#ui.mapping.append(row);
+            this.#rows.set(ch.id,{select,check,dot});
+        }
+    }
+    #buildPauseChoices(){
+        const c=CONFIG.input,select=this.#ui.pauseButton;
+        for(let i=c.disabledButton;i<c.buttonCount;i++){
+            const option=document.createElement("option");
+            option.value=String(i);option.textContent=PauseButtonLatch.label(i,c);select.append(option);
+        }
+    }
+    #bind(){
+        const u=this.#ui;
+        u.learnPauseButton.addEventListener("click",()=>{
+            if(this.#learner.active){this.#learner.cancel();this.#learnNotice="学習を中止しました。";return;}
+            this.#learnNotice=this.#learner.start(this.#lastPad)?"割り当てたいボタンを一度押してください。":"ゲームパッドを接続し、Aボタンを押して認識させてください。";
+        });
+        u.pauseButton.addEventListener("change",()=>{this.#learner.cancel();this.#learnNotice="";});
+        u.mode.addEventListener("change",()=>{const current=this.#collect();current.mapping=this.#repository.defaults(u.mode.value).mapping;this.#populate(current);});
+        u.defaults.addEventListener("click",()=>this.#populate(this.#repository.defaults(u.mode.value)));
+        for(const key of ["deadzone","sensitivity"])u[key].addEventListener("input",()=>this.#updateOutputs());
+        u.checkPad.addEventListener("click",()=>this.#onCheck());
+        u.cancelSettings.addEventListener("click",()=>this.#onCancel());
+        u.saveSettings.addEventListener("click",()=>{try{const value=this.#repository.validate(this.#collect());this.#onSave(value);}catch(error){u.settingsNotice.textContent=error.message;}});
+    }
+    #updateOutputs(){this.#ui.deadzoneValue.value=Math.round(Number(this.#ui.deadzone.value)*100)+"%";this.#ui.sensitivityValue.value=Math.round(Number(this.#ui.sensitivity.value)*100)+"%";}
+    #populate(value){
+        const u=this.#ui;u.mode.value=value.mode;u.deadzone.value=value.deadzone;u.sensitivity.value=value.sensitivity;u.autozoom.checked=value.autozoom;u.pauseButton.value=String(value.pauseButton);this.#learner.cancel();this.#learnNotice="";
+        for(const [id,row] of this.#rows){row.select.value=String(value.mapping[id].axis);row.check.checked=value.mapping[id].invert;}
+        this.#updateOutputs();u.settingsNotice.textContent="";
+    }
+    #collect(){
+        const u=this.#ui,mapping={};for(const [id,row] of this.#rows)mapping[id]={axis:Number(row.select.value),invert:row.check.checked};
+        return {mode:u.mode.value,deadzone:Number(u.deadzone.value),sensitivity:Number(u.sensitivity.value),autozoom:u.autozoom.checked,pauseButton:Number(u.pauseButton.value),mapping};
+    }
+    open(value,warning){this.#populate(value);this.#ui.settingsOverlay.hidden=false;this.#ui.settingsNotice.textContent=warning||"";this.#ui.mode.focus();}
+    close(){this.#learner.cancel();this.#lastPad=null;this.#ui.settingsOverlay.hidden=true;}
+    update(pad,connection){
+        if(this.#ui.settingsOverlay.hidden)return;
+        this.#lastPad=pad;this.#updatePauseLearning(pad);
+        const current=this.#collect(),u=this.#ui;
+        this.#setText(u.settingsPad,pad?"接続中: "+pad.id+" / 軸 "+pad.axes.length+" / ボタン "+pad.buttons.length+" / "+(pad.mapping||"非標準マッピング"):connection.message);
+        this.#setText(u.rawAxes,pad?"Axes: "+pad.axes.map((value,i)=>i+":"+(value===null?"—":value.toFixed(2))).join("  "):"Axes: —");
+        this.#setText(u.rawButtons,pad?"Buttons: "+pad.buttons.map((value,i)=>i+":"+value.toFixed(1)).join("  "):"Buttons: —");
+        this.#setText(u.padMappingNotice,pad&&!InputController.mappingReady(pad,current.mapping)?
+            "割り当てた軸の一部を利用できません。軸番号を確認してください。":pad&&pad.mapping!=="standard"?
+            "非標準マッピングです。実際のスティックの動きと各軸を照合してください。":"");
+        for(const [id,row] of this.#rows){const value=InputController.axisValue(pad?.axes,current.mapping[id],current.deadzone);row.dot.style.left=(50+value*48)+"%";}
+    }
+    #updatePauseLearning(pad){
+        const c=CONFIG.input,u=this.#ui,result=this.#learner.sample(pad);
+        if(result.status==="captured"){
+            u.pauseButton.value=String(result.button);this.#learnNotice=PauseButtonLatch.label(result.button,c)+" を割り当てました。「保存して閉じる」で確定します。";
+        }else if(result.status==="lost")this.#learnNotice="接続が解除されたため学習を中止しました。";
+        else if(result.status==="multiple")this.#learnNotice="複数のボタンを同時に検出しました。離してから1個だけ押してください。";
+        u.learnPauseButton.textContent=this.#learner.active?"中止":"学習";
+        const button=Number(u.pauseButton.value),value=pad?.buttons[button];
+        const status=button===c.disabledButton?"ゲームパッド割り当てなし":
+            !pad?"標準：START（Button 9）":
+            Number.isFinite(value)?PauseButtonLatch.label(button,c)+(value>=c.buttonPressThreshold?"：押下中":"：入力待ち"):
+            "このボタン番号は接続中の機器にありません。学習で変更できます。";
+        this.#setText(u.pauseButtonNotice,this.#learnNotice?this.#learnNotice+" "+status:status);
+    }
+    #setText(node,value){if(node.textContent!==value)node.textContent=value;}
+}
+class HUD {
+    #nodes;
+    constructor(){
+        const ids=["speed","alt","distance","power","powerLabel","throttleLabel","startPowerLabel","helpReset","heading","time","flightState","padStatus","startPadStatus","zoomLabel","modeLabel","leftLabel","rightLabel","leftDot","rightDot","throttleBar","groundSpeed","aircraftLabel","windLabel","startConditions","pauseHelp","startPauseKey","pauseControlHint","fieldLabel","rotorStatus","hoverBandStatus","helpControl1","helpControl2","startFlightHint","startThrottleHint","startRudderLabel","startAileronLabel","startElevatorLabel"];
+        this.#nodes=Object.fromEntries(ids.map(id=>[id,document.getElementById(id)]));
+    }
+    render(s,camera,control,settings,phase,profile,conditions,site){
+        const u=this.#nodes,heading=((Math.round(degrees(s.heading))%360)+360)%360;
+        u.speed.textContent=Math.round(s.speed*3.6);u.alt.textContent=Math.max(0,s.position.y-s.clearance).toFixed(1);u.distance.textContent=Math.round(camera.distance);u.power.textContent=Math.round(s.throttle*100);
+        u.heading.textContent=String(heading).padStart(3,"0");const seconds=Math.floor(s.airTime);u.time.textContent=Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0");
+        const heli=profile.kind===AIRCRAFT_KIND.ROTOR;
+        let status="飛行中",warning=false;
+        if(phase==="start")status="準備中";
+        else if(s.crashed){status=s.reason;warning=true;}
+        else if(heli)status=this.#rotorFlightState(s,profile.physics);
+        else if(s.ground)status=s.landings>0?"着陸 / 地上走行":"地上走行";
+        else if(s.speed<s.stallWarningSpeed||Math.abs(s.aoa)>s.stallAngle){status="失速警戒";warning=true;}
+        u.flightState.textContent=status;u.flightState.classList.toggle("warning",warning);
+        u.zoomLabel.textContent=(settings.autozoom?"AUTO ":"")+camera.zoom.toFixed(1)+"×";u.modeLabel.textContent="MODE "+settings.mode;
+        u.groundSpeed.textContent=Math.round(s.groundSpeed*3.6);
+        const assigned=PauseButtonLatch.label(settings.pauseButton,CONFIG.input);
+        const pauseKey=settings.pauseButton===CONFIG.input.disabledButton?"P":"P / "+(settings.pauseButton===CONFIG.input.defaultPauseButton?"START":assigned);
+        if(u.pauseHelp.textContent!==pauseKey+"：一時停止・再開")u.pauseHelp.textContent=pauseKey+"：一時停止・再開";
+        if(u.startPauseKey.textContent!==pauseKey+" / R")u.startPauseKey.textContent=pauseKey+" / R";
+        u.pauseControlHint.hidden=phase==="crashed";
+        if(u.pauseControlHint.textContent!==pauseKey+" で再開")u.pauseControlHint.textContent=pauseKey+" で再開";
+        const wind=(conditions.windSpeed===0&&conditions.windGust===0)?"風：なし":
+            "風："+s.windSpeed.toFixed(1)+" m/s / "+String(conditions.windDirection).padStart(3,"0")+"°から";
+        if(u.aircraftLabel.textContent!==profile.name)u.aircraftLabel.textContent=profile.name;
+        if(u.fieldLabel.textContent!==site.name)u.fieldLabel.textContent=site.name;
+        if(u.windLabel.textContent!==wind)u.windLabel.textContent=wind;
+        const startConditions=profile.name+" · "+site.name+" · "+(conditions.launch===LAUNCH_MODE.AIR?"空中スタート":"滑走路から")+" · "+wind;
+        if(u.startConditions.textContent!==startConditions)u.startConditions.textContent=startConditions;
+        const mode1=settings.mode==="1",collective=profile.rotorSystem===ROTOR_SYSTEM.COLLECTIVE;
+        const powerChannel=collective?"COL":"THR";
+        u.leftLabel.textContent=mode1?"RUD / ELE":"RUD / "+powerChannel;
+        u.rightLabel.textContent=mode1?"AIL / "+powerChannel:"AIL / ELE";
+        this.#setText(u.powerLabel,collective?"コレクティブ":"スロットル");
+        this.#setText(u.throttleLabel,powerChannel);
+        this.#stick(u.leftDot,control.rudder,mode1?control.elevator:-control.throttle);
+        this.#stick(u.rightDot,control.aileron,mode1?-control.throttle:control.elevator);
+        u.throttleBar.style.height=(s.throttle*100)+"%";
+        this.#showAircraftControls(heli,s,profile,conditions,control);
+    }
+    #rotorFlightState(s,c){
+        if(s.ground)return s.rotorFraction>c.rotorIdleThreshold?(s.landings?"着陸 / ローター回転中":"ローター回転中"):"地上待機";
+        return s.groundSpeed<c.hoverSpeedThreshold&&Math.abs(s.velocity.y)<c.hoverVerticalThreshold?"ホバリング":"飛行中";
+    }
+    #showAircraftControls(heli,s,profile,conditions,control){
+        const u=this.#nodes,collective=profile.rotorSystem===ROTOR_SYSTEM.COLLECTIVE,coaxial=profile.rotorSystem===ROTOR_SYSTEM.COAXIAL;
+        u.rotorStatus.hidden=!heli;
+        const hasPosition=heli&&Number.isFinite(control.throttlePosition);
+        u.hoverBandStatus.hidden=!hasPosition;
+        if(hasPosition){
+            const position=control.throttlePosition,c=profile.physics;
+            const inside=HelicopterThrottleCommand.isHoverBand(position,c);
+            const message=inside?(collective?"ホバー帯：保持ピッチ":"ホバー帯：保持出力"):position<c.hoverBandMin?"ホバー帯：下降側":"ホバー帯：上昇側";
+            this.#setText(u.hoverBandStatus,message);
+            u.hoverBandStatus.style.color=inside?"var(--green)":"var(--dim)";
+        }
+        if(heli){
+            const vertical=s.velocity.y.toFixed(1);
+            const rotorReadout=coaxial?"上 "+Math.round(s.mainRotorRPM)+" / 下 "+Math.round(s.secondaryRotorRPM)+" RPM":
+                Math.round(s.rotorRPM)+" RPM"+(collective?" · "+s.collectivePitch.toFixed(1)+"°":"");
+            this.#setText(u.rotorStatus,rotorReadout+" · 安定化 "+(conditions.heliAssist?"ON":"OFF")+" · V/S "+(s.velocity.y>0?"+":"")+vertical+" m/s");
+        }
+        this.#setText(u.helpControl1,collective?"W / S：ピッチ増減　A / D：旋頭":heli?"W / S：回転数増減　A / D：旋頭":"W / S：出力増減　A / D：ラダー");
+        this.#setText(u.helpReset,collective?"R：再配置　H：ローター駆動":"R：再配置");
+        this.#setText(u.startPowerLabel,collective?"コレクティブ増減":"スロットル増減");
+        this.#setText(u.helpControl2,heli?"← →：左右移動　↑ ↓：前進 / 後退":"← →：エルロン　↑ ↓：機首 下げ / 上げ");
+        this.#setText(u.startRudderLabel,heli?"左右旋頭":"ラダー");
+        this.#setText(u.startAileronLabel,heli?"左右移動":"エルロン");
+        this.#setText(u.startElevatorLabel,heli?"前進 / 後退":"機首下げ / 上げ");
+        this.#setText(u.startThrottleHint,collective?"ローター回転数は一定に制御し、高度はブレード角で調節。開始後はスティックを一度中立へ。H またはローター駆動ボタンでモーターを切替。":
+            heli?"ヘリのゲームパッド出力はスティック位置に連動します。飛行開始・再開後は一度中立に戻してください。キーボード W/S は増減式です。":"スロットルは中央復帰スティックでも出力を保持する増減式です。");
+        this.#setText(u.startFlightHint,heli?"中立は "+Math.round(profile.physics.neutralThrottle*100)+"% で緩やかに降下。少し上げ、HUD の「ホバー帯："+(collective?"保持ピッチ":"保持出力")+"」（"+Math.round(profile.physics.hoverThrottle*100)+"%）を目安に高度を維持。大きく上げると上昇します。":"離陸は出力を上げ、十分に加速してから機首をゆっくり上げます。");
+    }
+    #setText(node,text){if(node.textContent!==text)node.textContent=text;}
+    updateConnection(pad,connection,settings){
+        const u=this.#nodes,ready=InputController.mappingReady(pad,settings.mapping);
+        const status=pad?(ready?"ゲームパッド接続":"接続済み・軸設定を確認"):
+            connection.state===PAD_STATE.ERROR?"ゲームパッド API エラー":connection.state===PAD_STATE.UNSUPPORTED?"ゲームパッド API 非対応":"ゲームパッド未検出";
+        const detail=pad?pad.id+" / 軸 "+pad.axes.length+" / ボタン "+pad.buttons.length:connection.message;
+        if(u.padStatus.textContent!==status)u.padStatus.textContent=status;
+        u.padStatus.title=detail;
+        u.padStatus.classList.toggle("warning",!ready);
+        const startText=status+" — "+detail;
+        if(u.startPadStatus.textContent!==startText)u.startPadStatus.textContent=startText;
+        u.startPadStatus.classList.toggle("warning",!ready);
+    }
+    #stick(dot,x,y){dot.style.left=(50+clamp(x,-1,1)*43)+"%";dot.style.top=(50+clamp(y,-1,1)*43)+"%";}
+}
+
+// ---------------- Lifecycle and fixed-step simulation ----------------
+class Simulator {
+    #config; #physics; #renderer; #camera; #repository; #settings; #settingsDialog; #settingsWarning; #input; #hud; #ui;
+    #catalog; #profile; #conditions; #fields; #site; #flightRepository; #flightWarning; #flightDialog; #sound; #pauseButtonLatch; #focused=true;
+    #phase="start"; #previousPhase="start"; #lastTime=null; #accumulator=0; #frame=0; #activePadKey=null; #disposed=false; #contextLost=false; #padChangeHandler; #focusHandler;
+    constructor(config){
+        this.#config=config;
+        const ids=["view","startOverlay","pausedOverlay","pauseTitle","pauseMessage","pause","reset","settings","autoZoomToggle","fullscreen","start","startSettings","pauseReset","resume","flightSetup","startSetup","soundToggle","motorToggle"];
+        this.#ui=Object.fromEntries(ids.map(id=>[id,document.getElementById(id)]));
+        let storage=null;try{storage=window.localStorage;}catch(error){console.warn("Local storage unavailable:",error.message);}
+        this.#repository=new SettingsRepository(config.input,storage);
+        const loaded=this.#repository.load();this.#settings=loaded.value;this.#settingsWarning=loaded.warning;this.#pauseButtonLatch=new PauseButtonLatch(config.input);
+        this.#catalog=new AircraftCatalog(config.physics,config.helicopter,config.rotorVisual,config.rotorVariants);this.#fields=new FieldCatalog(config.field);
+        this.#flightRepository=new FlightConditionsRepository(config.environment,this.#catalog,storage,this.#fields);
+        const flight=this.#flightRepository.load();this.#conditions=flight.value;this.#flightWarning=flight.warning;
+        this.#configureAircraft();
+        this.#renderer=new GLRenderer(this.#ui.view,config,this.#catalog,this.#profile,this.#site);this.#input=new InputController(config.input,this.#settings);this.#hud=new HUD();
+        this.#sound=new PropellerSound(config.audio,this.#conditions,this.#profile,PropellerSound.browserFactory(window),config.rotorAudio);
+        this.#flightDialog=new FlightSetupDialog(this.#flightRepository,this.#catalog,this.#fields,
+            value=>this.#applyFlightSetup(value),()=>this.#cancelFlightSetup());
+        this.#settingsDialog=new SettingsDialog(this.#repository,value=>this.#saveSettings(value),()=>this.#closeSettings(),()=>this.#refreshControllers());
+        this.#bind();this.#showPhase();this.#refreshControllers();this.#frame=requestAnimationFrame(t=>this.#tick(t));
+    }
+    #configureAircraft(){
+        this.#profile=this.#catalog.get(this.#conditions.aircraft);this.#site=this.#fields.get(this.#conditions.field);
+        const launch=LaunchConfiguration.forProfile(this.#profile,this.#conditions.launch,this.#config.launch);
+        this.#physics=FlightModelFactory.create(this.#profile,new WindField(this.#config.environment,this.#conditions),launch,new FieldSurface(this.#site),this.#conditions);
+        this.#camera=new GroundCamera(this.#config.view,this.#profile.physics.span);this.#camera.reset(this.#physics.snapshot().position);
+        if(this.#renderer&&!this.#contextLost){this.#renderer.selectAircraft(this.#profile);this.#renderer.selectField(this.#site);}
+        if(this.#sound)this.#sound.configure(this.#conditions,this.#profile);
+    }
+    #bind(){
+        const u=this.#ui;
+        u.start.addEventListener("click",()=>this.#start());u.pause.addEventListener("click",()=>this.#togglePause());
+        u.reset.addEventListener("click",()=>this.#reset());u.pauseReset.addEventListener("click",()=>this.#reset());
+        u.resume.addEventListener("click",()=>this.#resume());
+        for(const button of [u.settings,u.startSettings])button.addEventListener("click",()=>this.#openSettings());
+        for(const button of [u.flightSetup,u.startSetup])button.addEventListener("click",()=>this.#openFlightSetup());
+        u.soundToggle.addEventListener("click",()=>this.#toggleSound());
+        u.motorToggle.addEventListener("click",()=>this.#toggleRotorMotor());
+        u.fullscreen.addEventListener("click",()=>this.#fullscreen());
+        u.autoZoomToggle.addEventListener("click",()=>this.#toggleAutoZoom());
+        this.#padChangeHandler=()=>this.#refreshControllers();
+        window.addEventListener("gamepadconnected",this.#padChangeHandler);
+        window.addEventListener("gamepaddisconnected",this.#padChangeHandler);
+        this.#focusHandler=()=>{this.#focused=true;this.#pauseButtonLatch.reset();this.#refreshControllers();};
+        window.addEventListener("focus",this.#focusHandler);
+        document.addEventListener("keydown",event=>this.#shortcut(event));
+        document.addEventListener("visibilitychange",()=>{this.#pauseButtonLatch.reset();if(document.hidden&&this.#phase==="running")this.#pause("画面が非表示になったため一時停止しました。");});
+        window.addEventListener("blur",()=>{this.#focused=false;this.#pauseButtonLatch.reset();if(this.#phase==="running")this.#pause("ウィンドウから離れたため一時停止しました。");});
+        window.addEventListener("pagehide",event=>{if(!event.persisted)this.#dispose();});
+        u.view.addEventListener("webglcontextlost",event=>{event.preventDefault();this.#contextLost=true;if(this.#phase==="running")this.#pause("WebGL コンテキストが失われました。復旧後に再開してください。");u.resume.disabled=true;u.start.disabled=true;});
+        u.view.addEventListener("webglcontextrestored",()=>{try{this.#renderer=new GLRenderer(u.view,this.#config,this.#catalog,this.#profile,this.#site);this.#contextLost=false;u.resume.disabled=false;u.start.disabled=false;this.#updateMotorButton();}catch(error){this.#pause("WebGL を復旧できません: "+error.message);}});
+    }
+    #shortcut(event){
+        if(event.repeat||event.target.matches("input,select,textarea")||this.#phase==="settings"||this.#phase==="flightSetup"||this.#phase==="start")return;
+        switch(event.code){
+            case KEY.pause:event.preventDefault();this.#togglePause();break;
+            case KEY.reset:event.preventDefault();this.#reset();break;
+            case KEY.motorHold:if(this.#profile.rotorSystem===ROTOR_SYSTEM.COLLECTIVE){event.preventDefault();this.#toggleRotorMotor();}break;
+            case KEY.zoomIn:case KEY.zoomInPad:event.preventDefault();this.#camera.zoom(1);break;
+            case KEY.zoomOut:case KEY.zoomOutPad:event.preventDefault();this.#camera.zoom(-1);break;
+        }
+    }
+    #start(){this.#physics.reset();this.#camera.reset(this.#physics.snapshot().position);this.#resume();}
+    #reset(){if(this.#contextLost)return;this.#physics.reset();this.#camera.reset(this.#physics.snapshot().position);this.#resume();}
+    #resume(){if(this.#physics.snapshot().crashed||this.#ui.resume.disabled)return;this.#phase="running";this.#accumulator=0;this.#lastTime=null;this.#input.clear();this.#pauseButtonLatch.reset();this.#showPhase();this.#unlockAudio();document.activeElement?.blur();}
+    #pause(message){this.#phase="paused";this.#accumulator=0;this.#input.clear();this.#pauseButtonLatch.reset();this.#sound.silence();this.#ui.pauseTitle.textContent="一時停止";this.#ui.pauseMessage.textContent=message;this.#showPhase();}
+    #togglePause(){if(this.#phase==="running")this.#pause("飛行を一時停止しました。");else if(this.#phase==="paused")this.#resume();}
+    #crash(reason){this.#phase="crashed";this.#input.clear();this.#sound.silence();this.#accumulator=0;this.#ui.pauseTitle.textContent=reason;this.#ui.pauseMessage.textContent="再配置して、もう一度飛行してください。";this.#showPhase();}
+    #openSettings(){if(["settings","flightSetup"].includes(this.#phase))return;this.#previousPhase=this.#phase;this.#phase="settings";this.#input.clear();this.#pauseButtonLatch.reset();this.#sound.silence();this.#showPhase();this.#settingsDialog.open(this.#settings,this.#settingsWarning);this.#refreshControllers();}
+    #saveSettings(value){this.#settingsWarning=this.#repository.save(value);this.#settings=value;this.#input.setSettings(value);this.#pauseButtonLatch.reset();if(this.#settingsWarning){window.alert(this.#settingsWarning);}this.#closeSettings();}
+    #closeSettings(){this.#settingsDialog.close();this.#phase=this.#previousPhase;this.#accumulator=0;this.#lastTime=null;this.#input.clear();this.#pauseButtonLatch.reset();this.#showPhase();document.activeElement?.blur();}
+    #openFlightSetup(){
+        if(["settings","flightSetup"].includes(this.#phase))return;
+        this.#previousPhase=this.#phase;this.#phase="flightSetup";this.#input.clear();this.#pauseButtonLatch.reset();this.#sound.silence();
+        this.#showPhase();this.#flightDialog.open(this.#conditions,this.#flightWarning);
+    }
+    #cancelFlightSetup(){
+        this.#flightDialog.close();this.#phase=this.#previousPhase;this.#accumulator=0;this.#lastTime=null;
+        this.#input.clear();this.#pauseButtonLatch.reset();this.#showPhase();document.activeElement?.blur();
+    }
+    #applyFlightSetup(value){
+        this.#conditions=value;this.#flightWarning=this.#flightRepository.save(value);
+        this.#configureAircraft();this.#flightDialog.close();this.#input.clear();this.#accumulator=0;this.#lastTime=null;
+        if(this.#previousPhase==="start"){this.#phase="start";this.#showPhase();}
+        else this.#pause("飛行条件を変更し、"+(value.launch===LAUNCH_MODE.AIR?"空中":"滑走路")+"に再配置しました。"+(this.#flightWarning?" "+this.#flightWarning:""));
+        document.activeElement?.blur();
+    }
+    #unlockAudio(){this.#sound.unlock().then(()=>{if(!this.#disposed)this.#updateSoundButton();});}
+    #toggleRotorMotor(){
+        if(this.#contextLost||this.#profile.rotorSystem!==ROTOR_SYSTEM.COLLECTIVE||!["running","paused"].includes(this.#phase))return;
+        if(this.#physics.toggleMotor())this.#updateMotorButton();
+        document.activeElement?.blur();
+    }
+    #updateMotorButton(){
+        const button=this.#ui.motorToggle,collective=this.#profile.rotorSystem===ROTOR_SYSTEM.COLLECTIVE;
+        button.hidden=!collective;button.disabled=!collective||this.#contextLost||!["running","paused"].includes(this.#phase);
+        if(!collective)return;
+        const enabled=this.#physics.snapshot().motorEnabled;
+        button.setAttribute("aria-pressed",String(enabled));
+        button.textContent="ローター駆動 "+(enabled?"ON":"OFF");
+    }
+    #toggleSound(){
+        if(["settings","flightSetup"].includes(this.#phase))return;
+        // The toggle always changes the requested sound state, never flight controls.
+        this.#conditions={...this.#conditions,soundEnabled:!this.#conditions.soundEnabled};
+        this.#flightWarning=this.#flightRepository.save(this.#conditions);
+        this.#sound.configure(this.#conditions,this.#profile);
+        this.#updateSoundButton();
+        if(this.#conditions.soundEnabled)this.#unlockAudio();
+        document.activeElement?.blur();
+    }
+    #updateSoundButton(){
+        const button=this.#ui.soundToggle,on=this.#conditions.soundEnabled;
+        button.setAttribute("aria-pressed",String(on));
+        button.textContent=on?(this.#sound.error?"音声 エラー":"音声 ON"):"音声 OFF";
+        button.title=this.#sound.error||this.#flightWarning||(this.#profile.kind===AIRCRAFT_KIND.ROTOR?"ローター回転数に連動する電動ローター音":"スロットルに連動する電動プロペラ音");
+    }
+    #toggleAutoZoom(){
+        if(["settings","flightSetup"].includes(this.#phase))return;
+        // This is a presentation setting only. Do not reset the flight controls.
+        this.#settings={...this.#settings,autozoom:!this.#settings.autozoom};
+        this.#settingsWarning=this.#repository.save(this.#settings);
+        this.#updateZoomButton();
+        document.activeElement?.blur();
+    }
+    #updateZoomButton(){
+        const button=this.#ui.autoZoomToggle,enabled=this.#settings.autozoom;
+        button.setAttribute("aria-pressed",String(enabled));
+        button.textContent="自動ズーム "+(enabled?"ON":"OFF");
+        button.title=this.#settingsWarning||"距離に応じて機体を拡大（＋／−で調整）";
+    }
+    #showPhase(){
+        const u=this.#ui;
+        u.startOverlay.hidden=this.#phase!=="start";u.pausedOverlay.hidden=!["paused","crashed"].includes(this.#phase);
+        u.pause.disabled=!["running","paused"].includes(this.#phase);u.pause.textContent=this.#phase==="paused"?"再開":"一時停止";
+        u.reset.disabled=["start","settings","flightSetup"].includes(this.#phase);
+        u.resume.hidden=this.#phase==="crashed";
+        this.#updateZoomButton();this.#updateSoundButton();this.#updateMotorButton();
+    }
+    async #fullscreen(){
+        try{if(document.fullscreenElement)await document.exitFullscreen();else if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();else throw new Error("未対応");}
+        catch(error){window.alert("全画面表示を開始できません: "+error.message);}
+        finally{document.activeElement?.blur();}
+    }
+    #tick(now){
+        if(this.#disposed)return;
+        try{this.#advanceFrame(now);}
+        catch(error){
+            console.error("Simulation frame failed:",error);
+            this.#pause("実行時エラー："+error.message+"。ページを再読み込みしてください。");
+            this.#ui.resume.disabled=true;
+        }
+    }
+    #advanceFrame(now){
+        const c=this.#config.physics;
+        const dt=this.#lastTime===null?0:clamp((now-this.#lastTime)/1000,0,c.maxFrame);
+        this.#lastTime=now;
+        const pad=this.#refreshControllers();
+        const canToggle=this.#focused&&!document.hidden&&!this.#contextLost&&["running","paused"].includes(this.#phase);
+        const toggled=this.#pauseButtonLatch.sample(pad,this.#settings.pauseButton,canToggle);
+        if(toggled)this.#togglePause();
+        const control=this.#input.read(this.#profile.kind===AIRCRAFT_KIND.ROTOR);
+        if(this.#phase==="running"){
+            this.#accumulator+=toggled?0:dt;
+            while(this.#accumulator>=c.step){
+                this.#physics.step(c.step,control);this.#accumulator-=c.step;
+                const state=this.#physics.snapshot();
+                if(state.crashed){this.#crash(state.reason);break;}
+            }
+        }
+        const state=this.#physics.snapshot();
+        const camera=this.#camera.update(state.position,dt,this.#settings.autozoom);
+        if(!this.#contextLost)this.#renderer.render(state,camera,this.#phase==="running"?dt:0);
+        this.#hud.render(state,camera,control,this.#settings,this.#phase,this.#profile,this.#conditions,this.#site);
+        this.#sound.update(state,camera.distance,this.#phase==="running");
+        this.#frame=requestAnimationFrame(t=>this.#tick(t));
+    }
+    #refreshControllers(){
+        const pad=this.#input.poll(),connection=this.#input.connection;
+        const key=pad?JSON.stringify([pad.index,pad.id]):null;
+        if(this.#activePadKey!==null&&key!==this.#activePadKey&&this.#phase==="running")this.#pause("ゲームパッドの接続が解除または変更されました。");
+        this.#activePadKey=key;
+        this.#settingsDialog.update(pad,connection);
+        this.#hud.updateConnection(pad,connection,this.#settings);
+        return pad;
+    }
+    #dispose(){
+        this.#disposed=true;cancelAnimationFrame(this.#frame);this.#input.dispose();this.#renderer.dispose();this.#sound.dispose();
+        window.removeEventListener("gamepadconnected",this.#padChangeHandler);
+        window.removeEventListener("gamepaddisconnected",this.#padChangeHandler);
+        window.removeEventListener("focus",this.#focusHandler);
+    }
+}
+document.addEventListener("DOMContentLoaded",()=>{
+    try{new Simulator(CONFIG);}
+    catch(error){
+        console.error(error);
+        const dialog=document.querySelector("#startOverlay .dialog");
+        dialog.replaceChildren();
+        const heading=document.createElement("h2"),message=document.createElement("p");
+        heading.textContent="初期化エラー";message.textContent=error.message;dialog.append(heading,message);
+    }
+});
+</script>
+</body>
+</html>
