@@ -1,0 +1,1501 @@
+<!DOCTYPE html>
+<!-- Model Railway Simulator V5.0 | Copyright (c) 2026 Yasuhiro Kaizu. All rights reserved.
+     Standalone N-scale railway simulation. Original procedural geometry and sound. -->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; img-src data:; media-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Model Railway Simulator V5.0</title>
+<style>
+:root{color-scheme:dark;--bg:#12191c;--panel:#1b252a;--line:#35444a;--ink:#eef3f0;--muted:#aebdbb;--accent:#83d7ac;--orange:#efad72;--radius:9px;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);min-height:100dvh;display:flex;flex-direction:column}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 20px;border-bottom:1px solid var(--line);background:#172025}
+.brand{display:flex;align-items:center;gap:12px}.brand-mark{width:35px;height:35px;border:1px solid #51796a;border-radius:8px;display:grid;place-items:center;color:var(--accent);font-weight:800;font-size:21px}.brand h1{font-size:17px;margin:0;letter-spacing:.025em}.brand small{color:var(--muted);font-size:11px;letter-spacing:.08em}.header-actions{display:flex;gap:8px;align-items:center}
+button{font:inherit;color:var(--ink);background:#253238;border:1px solid #415158;border-radius:7px;padding:9px 13px;font-size:13px;cursor:pointer;white-space:nowrap;min-height:40px}button:hover{background:#35454a}button[aria-pressed="true"]{border-color:#80b6a1;background:#29483c;color:#ceffdf}button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}button:disabled{opacity:.4;cursor:not-allowed}
+main{flex:1;display:flex;flex-direction:column;gap:0;min-height:0;padding:12px 16px 0}
+.stage{position:relative;overflow:hidden;border:1px solid #3b4b50;border-radius:var(--radius);background:#26343a;flex:1;min-height:340px;height:calc(100dvh - 424px)}
+canvas{display:block;width:100%;height:100%;touch-action:none;outline:none}
+.hud{pointer-events:none;position:absolute;top:14px;left:14px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}.hud-box{padding:9px 12px;border:1px solid #758b8b66;border-radius:8px;background:#152127dd}.hud-caption{font-size:11px;color:#b9c9c5}.hud-value{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.15}.hud-value span{font-size:11px;font-weight:400;color:#cad7d4}.scene-label{position:absolute;right:14px;top:14px;background:#152127dd;border:1px solid #758b8b66;padding:8px 11px;border-radius:7px;font-size:12px;color:#e1ece7;pointer-events:none}.scene-hint{position:absolute;bottom:12px;left:14px;right:14px;display:flex;justify-content:space-between;gap:8px;pointer-events:none;font-size:11px;color:#f0f4f1;text-shadow:0 1px 4px #000}.scene-hint span{background:#142125c9;padding:5px 8px;border-radius:5px}.error{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:28px;background:#182327;color:#ffdfbf;z-index:3}.error[hidden]{display:none}
+.console{display:grid;grid-template-columns:minmax(180px,1.15fr) minmax(200px,1.2fr) minmax(185px,1fr) minmax(190px,1fr);gap:10px;padding:10px 0}.module{border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);padding:11px 13px;min-width:0}.module-title{display:flex;justify-content:space-between;align-items:center;color:#c4d1ce;font-size:12px;margin:0 0 10px;font-weight:600}.module-title output{color:var(--accent);font-size:16px;font-variant-numeric:tabular-nums}.buttons{display:flex;gap:6px}.buttons button{flex:1;padding:8px 9px}.stop{color:#ffd8b6;border-color:#94694e;background:#583a30}.stop:hover{background:#704a39}.slider-row{display:flex;align-items:center;gap:8px}.slider-row input{width:100%;min-width:0;accent-color:var(--accent);cursor:pointer;height:24px}.range-label{color:var(--muted);font-size:11px}.subnote{color:var(--muted);font-size:11px;line-height:1.4;margin-top:7px}.camera-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px}.camera-grid button{min-height:31px;padding:4px 7px;font-size:12px}.sound-row{display:flex;gap:6px;align-items:center}.sound-row button{padding:8px 10px}.sound-row input{width:100%;min-width:40px;accent-color:var(--accent)}
+footer{color:#a4b3b4;font-size:11px;padding:0 17px 10px;display:flex;justify-content:space-between;gap:10px;line-height:1.5}
+@media(max-width:1050px){.console{grid-template-columns:repeat(2,minmax(0,1fr))}.stage{height:calc(100dvh - 474px);min-height:320px}}@media(max-width:550px){header{padding:10px;flex-wrap:wrap}.brand h1{font-size:15px}.header-actions{margin-left:auto}.header-actions button{font-size:12px;padding:7px 9px}main{padding:8px 8px 0}.stage{height:46dvh;min-height:260px}.console{gap:7px}.module{padding:9px}.buttons{flex-wrap:wrap}.buttons button{font-size:12px}.hud{top:8px;left:8px}.hud-box{padding:7px 9px}.hud-value{font-size:19px}.scene-label{right:8px;top:8px;font-size:11px}.scene-hint{display:none}footer{padding:0 9px 8px;flex-wrap:wrap}}body:fullscreen{background:var(--bg)}body:fullscreen .stage{flex:1}
+/* Station and signalling controls share the existing driving desk. */
+.railway-console{display:grid;grid-template-columns:minmax(240px,1fr) minmax(260px,1fr) minmax(200px,1fr);gap:10px;padding:0 0 10px}
+.railway-console .module{padding:8px 12px}.railway-console .module-title{margin-bottom:6px}.railway-console button{min-height:34px;padding:6px 9px}
+.signal-button[data-aspect="stop"]{border-color:#a46767;background:#532e31;color:#ffbcbc}.signal-button[data-aspect="proceed"]{border-color:#549b75;background:#254538;color:#bdf3d0}
+.signal-button::before{content:"";display:inline-block;border-radius:50%;width:8px;height:8px;background:currentColor;margin-right:6px;box-shadow:0 0 5px currentColor}
+.rail-status{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;line-height:1.35}.rail-status strong{color:var(--accent);font-weight:600}.rail-status strong[data-locked="true"]{color:var(--orange)}
+.track-map{height:39px;width:100%;display:block;image-rendering:auto}
+@media(max-width:1050px){.railway-console{grid-template-columns:1fr 1fr}.railway-console .map-module{grid-column:1/-1}.stage{height:calc(100dvh - 608px)}}
+@media(max-width:550px){.railway-console{grid-template-columns:1fr}.railway-console .map-module{grid-column:auto}.stage{height:46dvh}.railway-console .buttons button{font-size:12px}.railway-console .module{padding:9px}}
+/* The selected cab is independent of ongoing movement of the other train. */
+.fleet-console{display:grid;grid-template-columns:minmax(195px,1fr) minmax(195px,1fr) minmax(200px,0.8fr);gap:10px;padding:10px 0 0}
+.train-select{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;padding:8px 12px;white-space:normal;min-height:55px}
+.train-select strong{display:block;font-size:14px}.train-select small{display:block;color:var(--muted);font-size:11px;margin-top:3px}
+.train-select output{font-size:12px;text-align:right;line-height:1.35;color:var(--ink);white-space:normal;font-variant-numeric:tabular-nums}
+.train-select[data-train="kiha58"]{border-left:4px solid #d5bd88}.train-select[data-train="kiha40"]{border-left:4px solid #d98143}
+.fleet-tools{border:1px solid var(--line);background:var(--panel);border-radius:var(--radius);padding:6px 10px;display:flex;flex-direction:column;gap:4px}
+.fleet-tools button{min-height:28px;padding:4px 8px;font-size:12px}.fleet-tools .subnote{margin:0;font-size:11px}
+@media(max-width:800px){.fleet-console{grid-template-columns:1fr 1fr}.fleet-tools{grid-column:1/-1}}
+@media(max-width:550px){.fleet-console{gap:6px}.train-select{padding:6px 8px;min-height:62px;display:block}.train-select output{display:block;text-align:left;margin-top:5px}.train-select strong{font-size:13px}.train-select small{font-size:10px}}
+/* The demo switch stays in the existing camera module without adding a toolbar row. */
+.camera-title{gap:6px}.camera-title .range-label{margin-left:3px}
+.demo-button{min-height:26px;padding:4px 8px;font-size:11px;line-height:1.3}
+@media(max-width:550px){.camera-title .range-label{display:none}.demo-button{padding:4px 6px}}
+/* The larger network uses a compact route grid and a live top-down map. */
+.railway-console{grid-template-columns:minmax(290px,1.15fr) minmax(270px,.9fr) minmax(230px,1fr)}
+.route-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.route-grid button{white-space:normal;font-size:12px;padding:5px;min-width:0;line-height:1.25;min-height:31px}
+.route-grid button[data-pending="true"]{border-color:#e6ae71;color:#ffdeb6;background:#4a3930}.signal-grid{display:grid;grid-template-columns:auto 1fr 1fr;align-items:center;gap:5px;font-size:12px}.signal-grid button{font-size:11px;padding:5px;min-height:31px;white-space:nowrap}
+.track-map{height:99px}.map-legend{display:flex;gap:9px;flex-wrap:wrap;font-size:10px;color:var(--muted);line-height:1.3}
+.stage{height:calc(100dvh - 474px);min-height:365px}
+@media(max-width:1050px){.railway-console{grid-template-columns:repeat(2,minmax(0,1fr))}.stage{height:calc(100dvh - 600px);min-height:320px}}
+@media(max-width:550px){.railway-console{grid-template-columns:1fr}.stage{height:46dvh;min-height:260px}.route-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.signal-grid button{white-space:normal}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><div class="brand-mark" aria-hidden="true">N</div><div><h1>Model Railway Simulator</h1><small>V5.0 · N SCALE / 1:150</small></div></div>
+  <div class="header-actions"><button id="sceneryButton" aria-pressed="true" title="建築物・道路・地形・樹木の表示切替">ジオラマ ON</button><button id="wireButton" aria-pressed="false">ワイヤーフレーム</button><button id="fullButton" aria-pressed="false">全画面</button></div>
+</header>
+<main>
+  <section class="stage" aria-label="鉄道模型の3D画面">
+    <canvas id="scene" aria-label="キハ58系とキハ40形が走る鉄道模型の3Dレイアウト" tabindex="0"></canvas>
+    <div class="hud"><div class="hud-box"><div class="hud-caption">操作車両</div><div id="activeTrainDisplay">キハ58系</div></div><div class="hud-box"><div class="hud-caption">換算速度</div><div class="hud-value"><output id="speedDisplay">0</output> <span>km/h</span></div></div><div class="hud-box"><div class="hud-caption">運転状態</div><div id="stateDisplay">停止</div></div></div>
+    <div class="scene-label" id="viewDisplay">俯瞰視点</div>
+    <div class="scene-hint"><span id="viewHint">ドラッグ：回転・傾き　ホイール：ズーム</span><span>キハ58系・キハ40形 / 外周・内周・2駅・車両基地</span></div>
+    <div class="error" id="errorDisplay" role="alert" hidden></div>
+  </section>
+  <section class="fleet-console" aria-label="列車別操作">
+    <button class="train-select" data-train="kiha58" aria-pressed="true"><span><strong>キハ58系</strong><small>急行色・2両編成</small></span><output id="kiha58Status">停止</output></button>
+    <button class="train-select" data-train="kiha40" aria-pressed="false"><span><strong>キハ40形</strong><small>首都圏色・1両</small></span><output id="kiha40Status">停止</output></button>
+    <div class="fleet-tools"><button id="stationStop" aria-pressed="false">次駅停車予約 OFF</button><div class="subnote" id="fleetNote">車両切替後も他列車は運転継続</div></div>
+  </section>
+  <section class="console" aria-label="操作卓">
+    <div class="module"><div class="module-title"><label for="throttle">パワーコントローラー</label><output id="throttleValue" for="throttle">0%</output></div><div class="slider-row"><span class="range-label">0</span><input id="throttle" type="range" min="0" max="100" step="1" value="0"><span class="range-label">100</span></div><div class="subnote">画面選択後 ↑ / ↓：出力調整　0%：減速</div></div>
+    <div class="module"><div class="module-title">進行方向・ブレーキ</div><div class="buttons"><button id="forward" aria-pressed="true">前進</button><button id="reverse" aria-pressed="false">後進</button><button id="brake" class="stop" aria-pressed="false">ブレーキ</button></div><div class="subnote" id="driveNote" aria-live="polite">停止・出力0%で方向切替　画面選択後 Space：制動</div></div>
+    <div class="module"><div class="module-title camera-title"><span>カメラ <span class="range-label">1–4</span></span><button id="demoButton" class="demo-button" aria-pressed="false" title="4つのカメラ視点を自動巡回">デモ OFF</button></div><div class="camera-grid"><button data-camera="overview" aria-pressed="true">俯瞰</button><button data-camera="trackside" aria-pressed="false">線路脇</button><button data-camera="cab" aria-pressed="false">先頭視点</button><button data-camera="chase" aria-pressed="false">追尾</button></div></div>
+    <div class="module"><div class="module-title">走行音 <span class="range-label" id="soundStatus">OFF</span></div><div class="sound-row"><button id="soundButton" aria-pressed="false">サウンド OFF</button><input id="volume" aria-label="音量" type="range" min="0" max="100" value="35"></div><div class="subnote"><button id="reset" style="min-height:28px;padding:4px 9px;font-size:11px">全列車・視点リセット</button></div></div>
+  </section>
+  <section class="railway-console" aria-label="鉄道設備操作卓">
+    <div class="module"><div class="module-title">進路・ポイント <span class="range-label">操作車両</span></div>
+      <div class="route-grid"><button data-route="outer" aria-pressed="true">外周線</button><button data-route="outer_siding" aria-pressed="false">外周・中央2番線</button><button data-route="inner" aria-pressed="false">内周線</button><button data-route="link" aria-pressed="false">連絡周回</button><button data-route="link_siding" aria-pressed="false">連絡・中央2番線</button><button data-route="depot_a" aria-pressed="false">基地1番線</button><button data-route="depot_b" aria-pressed="false">基地2番線</button></div>
+      <div class="subnote" id="pointNote" aria-live="polite"></div></div>
+    <div class="module"><div class="module-title">駅進入信号 <span class="range-label">クリックで切替</span></div>
+      <div class="signal-grid"><span>中央駅</span><button data-station="central" data-direction="1" class="signal-button" data-aspect="proceed">前進：進行</button><button data-station="central" data-direction="-1" class="signal-button" data-aspect="proceed">後進：進行</button>
+      <span>地方駅</span><button data-station="local" data-direction="1" class="signal-button" data-aspect="proceed">前進：進行</button><button data-station="local" data-direction="-1" class="signal-button" data-aspect="proceed">後進：進行</button></div>
+      <div class="subnote" id="signalNote" aria-live="polite">信号・閉塞で自動制動</div></div>
+    <div class="module map-module"><div class="rail-status"><span>全線配線・列車位置</span><strong id="routeStatus">外周線</strong></div><canvas id="trackMap" class="track-map" aria-label="全線の線路・選択進路・列車位置"></canvas><div class="map-legend"><span>緑：選択進路</span><span>クリーム：キハ58</span><span>橙：キハ40</span></div></div>
+  </section>
+</main>
+<footer><span>Copyright (c) 2026 Yasuhiro Kaizu. All rights reserved.</span><span>WebGL · オフライン動作 · 模型用簡易物理モデル</span></footer>
+<script>
+"use strict";
+// Application settings and model dimensions. World units represent 50 mm on the model.
+const Settings = Object.freeze({
+  scale:150, modelMetersPerUnit:0.05, maxSpeed:110, acceleration:12, coastDeceleration:17,
+  brakeDeceleration:48, stoppedEpsilon:0.05, maxFrameTime:0.1, throttleStep:5,
+  track:Object.freeze({railGauge:0.18, railWidth:0.045,
+    railHeight:0.045, railY:0.15, ballastWidth:0.66, ballastHeight:0.085,
+    sleeperSpacing:0.24, sleeperLength:0.49, sleeperWidth:0.09, sleeperHeight:0.045,
+    transitionSamples:160, turnoutProtection:0.45, signalApproach:1.3,
+    stopTolerance:0.025, brakeMargin:0.16, pointIndicatorLength:1.35,
+    platformHeight:0.30,
+    platformEdgeWidth:0.07, shelterLength:2.5, shelterWidth:0.62, shelterRoofY:1.12,
+    platformEdgeClearance:0.05, signalHeight:1.55, signalHeadWidth:0.31, signalLampSize:0.17}),
+  train:Object.freeze({carSpacing:2.9, bodyLength:2.7,
+    bodyWidth:0.43, bodyBottom:0.36, bodyHeight:0.48, wheelRadius:0.115,
+    bogieSpacing:1.72, axleSpacing:0.43}),
+  camera:Object.freeze({fov:44*Math.PI/180, near:0.05, far:240, initialAzimuth:0.16,
+    initialElevation:0.97, initialDistance:54.0, minDistance:12,maxDistance:110,
+    minElevation:0.13,maxElevation:1.48,dragSensitivity:0.006,zoomSensitivity:0.0012,
+    overviewTarget:[0,-0.7,0], tracksideEye:[-0.7,1.12,10.55],tracksideTarget:[-7.0,0.64,7.8],
+    cabHeight:0.93,cabForward:1.4,chaseDistance:4.8,chaseHeight:2.25,chaseSide:1.45}),
+  demo:Object.freeze({intervalSeconds:10}),
+  render:Object.freeze({maxPixelRatio:1.75, background:[0.16,0.21,0.235,1], wireBackground:[0.015,0.033,0.025,1],
+    lightDirection:[0.44,0.83,0.34], ambient:0.48, wireColor:[0.32,0.96,0.49], groundHalfX:29, groundHalfZ:13.7}),
+  audio:Object.freeze({initialVolume:0.35,noiseSeconds:2,smoothing:0.09,basePitch:41,maxPitch:96,maxGain:0.24,
+    railBase:140,railRange:900,clackRate:3.7})
+});
+const Direction=Object.freeze({FORWARD:1,REVERSE:-1});
+const RouteId=Object.freeze({OUTER:"outer",OUTER_SIDING:"outer_siding",INNER:"inner",LINK:"link",LINK_SIDING:"link_siding",DEPOT_A:"depot_a",DEPOT_B:"depot_b"});
+const SignalAspect=Object.freeze({PROCEED:"proceed",STOP:"stop"});
+const CameraMode=Object.freeze({OVERVIEW:"overview",TRACKSIDE:"trackside",CAB:"cab",CHASE:"chase"});
+const CameraSequence=Object.freeze([CameraMode.OVERVIEW,CameraMode.TRACKSIDE,CameraMode.CAB,CameraMode.CHASE]);
+const CameraLabels=Object.freeze({overview:"俯瞰視点",trackside:"線路脇視点",cab:"先頭視点",chase:"追尾視点"});
+const Color=Object.freeze({
+  table:"#436244",edge:"#69533b",edgeDark:"#4c392a", ballast:"#8b8170", ballastEdge:"#665d50",
+  sleeper:"#504037", rail:"#b3bcbf", railSide:"#777f83", frame:"#282d31", wheel:"#272b2c",
+  hub:"#6b7273", red:"#a93e32", redDark:"#772e28", ivory:"#e8d5a1", roof:"#aeb4aa",
+  window:"#396774", windowHighlight:"#82afb7", grille:"#404a4c", cream:"#e6d6ae",
+  olive:"#4c6352", darkGreen:"#344a3e", black:"#1d2627", white:"#f8ebc5",
+  buffer:"#22292a", lamp:"#e9d897", seam:"#657a65", grass:"#4b7048",
+  platform:"#a59c85", platformEdge:"#e7c66d", platformWall:"#777064", shelter:"#494e51",
+  stationRoof:"#536e6a", signalPole:"#8c9a9b", signalHead:"#23282a", signalRed:"#ff3c3c",
+  signalGreen:"#42ff83", signalUnlit:"#303936", pointMarker:"#efbf55"
+});
+class Math3D {
+  static clamp(value,min,max){return Math.min(max,Math.max(min,value));}
+  static wrap(value,length){return ((value%length)+length)%length;}
+  static add(a,b){return a.map((v,i)=>v+b[i]);}
+  static subtract(a,b){return a.map((v,i)=>v-b[i]);}
+  static scale(a,s){return a.map(v=>v*s);}
+  static cross(a,b){return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];}
+  static dot(a,b){return a.reduce((sum,v,i)=>sum+v*b[i],0);}
+  static normalize(a){const n=Math.hypot(...a);return n>0?a.map(v=>v/n):[0,0,0];}
+  static identity(){return new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);}
+  static perspective(fov,aspect,near,far){
+    const f=1/Math.tan(fov/2),r=1/(near-far);
+    return new Float32Array([f/aspect,0,0,0,0,f,0,0,0,0,(far+near)*r,-1,0,0,2*far*near*r,0]);
+  }
+  static lookAt(eye,at){
+    const z=this.normalize(this.subtract(eye,at)),x=this.normalize(this.cross([0,1,0],z)),y=this.cross(z,x);
+    return new Float32Array([x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-this.dot(x,eye),-this.dot(y,eye),-this.dot(z,eye),1]);
+  }
+  static multiply(a,b){
+    const out=new Float32Array(16);
+    for(let c=0;c<4;c++)for(let r=0;r<4;r++)for(let k=0;k<4;k++)out[c*4+r]+=a[k*4+r]*b[c*4+k];
+    return out;
+  }
+  static poseMatrix(p){return new Float32Array([p.dx,0,p.dz,0,0,1,0,0,-p.dz,0,p.dx,0,p.x,0,p.z,1]);}
+  static rgb(hex){return [1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255);}
+}
+// Arc-length track sections are independent; later routes can use different section sequences.
+class StraightSection {
+  constructor(x,z,dx,dz,length){Object.assign(this,{x,z,dx,dz,length});}
+  sample(s){return {x:this.x+this.dx*s,z:this.z+this.dz*s,dx:this.dx,dz:this.dz};}
+}
+class ArcSection {
+  constructor(cx,cz,radius,startAngle,sweep){Object.assign(this,{cx,cz,radius,startAngle,sweep});this.length=Math.abs(sweep)*radius;}
+  sample(s){const sign=Math.sign(this.sweep),a=this.startAngle+sign*s/this.radius;return {x:this.cx+this.radius*Math.cos(a),z:this.cz+this.radius*Math.sin(a),dx:-Math.sin(a)*sign,dz:Math.cos(a)*sign};}
+}
+// Smooth turnout transitions use a sampled arc-length lookup table.
+class OffsetTransition {
+  #x; #z; #run; #offset; #samples; #table;
+  constructor(x,z,run,offset,samples){
+    this.#x=x;this.#z=z;this.#run=run;this.#offset=offset;this.#samples=samples;
+    this.#table=[0];
+    let previous=this.#point(0);
+    for(let i=1;i<=samples;i++){
+      const p=this.#point(i/samples);
+      this.#table.push(this.#table[i-1]+Math.hypot(p.x-previous.x,p.z-previous.z));
+      previous=p;
+    }
+  }
+  get length(){return this.#table[this.#samples];}
+  #point(t){
+    return {x:this.#x+this.#run*t,z:this.#z+this.#offset*(1-Math.cos(Math.PI*t))/2};
+  }
+  sample(s){
+    const distance=Math3D.clamp(s,0,this.length);
+    let low=0,high=this.#samples;
+    while(high-low>1){const mid=Math.floor((low+high)/2);if(this.#table[mid]<=distance)low=mid;else high=mid;}
+    const proportion=(distance-this.#table[low])/(this.#table[high]-this.#table[low]);
+    const t=(low+proportion)/this.#samples,p=this.#point(t);
+    const derivative=this.#offset*Math.PI*Math.sin(Math.PI*t)/2;
+    const magnitude=Math.hypot(this.#run,derivative);
+    return {...p,dx:this.#run/magnitude,dz:derivative/magnitude};
+  }
+}
+class TrackPath {
+  #sections; #length; #closed;
+  constructor(sections,closed=false){
+    this.#sections=sections.slice();this.#closed=closed;
+    this.#length=sections.reduce((total,section)=>total+section.length,0);
+  }
+  get length(){return this.#length;}
+  sample(distance){
+    let s=this.#closed?Math3D.wrap(distance,this.#length):Math3D.clamp(distance,0,this.#length);
+    for(const section of this.#sections){
+      if(s<=section.length)return section.sample(s);
+      s-=section.length;
+    }
+    const last=this.#sections.at(-1);
+    return last.sample(last.length);
+  }
+  offset(distance,side,y){const p=this.sample(distance);return [p.x-p.dz*side,y,p.z+p.dx*side];}
+}
+// Physical segments are shared by route plans. A block can protect adjacent
+// turnout tracks together; route coordinates never serve as physical block IDs.
+const StationId=Object.freeze({CENTRAL:"central",LOCAL:"local"});
+const StationLabels=Object.freeze({central:"中央駅",local:"地方駅"});
+const LayoutDesign=Object.freeze({
+  halfStraight:17,outerRadius:9.2,innerRadius:6.1,centralSidingZ:7.65,
+  northWestEnd:-12,northStationEnd:1,northThroatEnd:6,
+  southStationStart:12,southStationEnd:-1,southThroatEnd:-6,
+  depotZ:2.7,depotSecondZ:0.85,depotForkStart:8,depotForkEnd:12,depotEnd:20,
+  stationPlatformLength:11.8,stationPlatformWidth:0.84,occupancyClearance:0.10,
+  meshStep:0.16,mapStep:0.75,endpointClearance:0.20,geometryTolerance:0.00001,
+  mapUpdateMs:150,signalSideOffset:0.67
+});
+const RouteLabels=Object.freeze({
+  outer:"外周線",outer_siding:"外周・中央2番線",inner:"内周線",
+  link:"連絡周回",link_siding:"連絡・中央2番線",depot_a:"基地1番線",depot_b:"基地2番線"
+});
+class PhysicalSegment {
+  #path;
+  constructor(id,block,section,{station=null,lane=null,turnout=false}={}){
+    this.id=id;this.block=block;this.station=station;this.lane=lane;this.turnout=turnout;
+    this.#path=new TrackPath([section]);Object.freeze(this);
+  }
+  get length(){return this.#path.length;}
+  sample(s){return this.#path.sample(s);}
+  offset(s,side,y){return this.#path.offset(s,side,y);}
+}
+class RailwayRoute {
+  #spans;#byId;#path;#length;
+  constructor(id,segments,closed){
+    this.id=id;this.closed=closed;let distance=0;
+    this.#spans=Object.freeze(segments.map(segment=>{
+      const start=distance;distance+=segment.length;
+      return Object.freeze({segment,start,end:distance});
+    }));
+    this.#length=distance;this.#byId=new Map(this.#spans.map(span=>[span.segment.id,span]));
+    if(this.#byId.size!==segments.length)throw new Error("Repeated physical segment: "+id);
+    this.#path=new TrackPath(segments,closed);this.#validateContinuity();Object.freeze(this);
+  }
+  get length(){return this.#length;} get spans(){return this.#spans.slice();}
+  span(id){return this.#byId.get(id);}
+  has(id){return this.#byId.has(id);}
+  normalize(s){return this.closed?Math3D.wrap(s,this.#length):Math3D.clamp(s,0,this.#length);}
+  sample(s){return this.#path.sample(s);}
+  offset(s,side,y){return this.#path.offset(s,side,y);}
+  spanAt(s){
+    const p=this.normalize(s);
+    return this.#spans.find(span=>p<span.end)??this.#spans.at(-1);
+  }
+  // An interval may straddle the loop seam. Preserve unwrapped distances so
+  // route translation can compare the complete occupied physical track.
+  overlaps(low,high){
+    const result=[],first=this.closed?Math.floor(low/this.length):0,last=this.closed?Math.floor(high/this.length):0;
+    for(let lap=first;lap<=last;lap++){
+      const shift=lap*this.length;
+      for(const span of this.#spans){
+        const start=span.start+shift,end=span.end+shift;
+        if(low<=end&&high>=start)result.push({segment:span.segment,start,end});
+      }
+    }
+    return result;
+  }
+  distanceAhead(from,to,direction){
+    const d=(to-from)*direction;
+    return this.closed?Math3D.wrap(d,this.length):d>=0?d:Infinity;
+  }
+  sharesTrack(other){return this.#spans.some(span=>other.has(span.segment.id));}
+  translatePosition(position,target,rear,front){
+    if(target===this)return position;
+    const from=this.spanAt(position),to=target.span(from.segment.id);
+    if(!to)return null;
+    const next=target.normalize(to.start+this.normalize(position)-from.start);
+    if(!target.closed&&(next-rear<0||next+front>target.length))return null;
+    const original=this.overlaps(position-rear,position+front),translated=target.overlaps(next-rear,next+front);
+    const epsilon=LayoutDesign.geometryTolerance;
+    if(original.length!==translated.length||original.some((span,i)=>span.segment!==translated[i].segment||
+      Math.abs((span.start-position)-(translated[i].start-next))>epsilon))return null;
+    return next;
+  }
+  stationSpans(){return this.#spans.filter(span=>span.segment.station!==null);}
+  signalMarkers(config){
+    return this.stationSpans().flatMap(span=>Object.values(Direction).map(direction=>Object.freeze({
+      station:span.segment.station,block:span.segment.block,direction,
+      distance:this.normalize(direction===Direction.FORWARD?span.start-config.signalApproach:span.end+config.signalApproach)
+    })));
+  }
+  #validateContinuity(){
+    const pairs=this.closed?this.#spans.length:this.#spans.length-1;
+    for(let i=0;i<pairs;i++){
+      const a=this.#spans[i].segment,b=this.#spans[(i+1)%this.#spans.length].segment;
+      const p=a.sample(a.length),q=b.sample(0),epsilon=LayoutDesign.geometryTolerance;
+      if(Math.hypot(p.x-q.x,p.z-q.z)>epsilon||Math.hypot(p.dx-q.dx,p.dz-q.dz)>epsilon)
+        throw new Error("Disconnected track: "+a.id+" → "+b.id);
+    }
+  }
+}
+class TrackNetwork {
+  #routes=new Map();#segments=new Map();#config;#signals;
+  constructor(config){
+    this.#config=config;this.#build();
+    this.#signals=this.#buildSignalLocations();
+  }
+  get routes(){return [...this.#routes.values()];}
+  get segments(){return [...this.#segments.values()];}
+  get signalLocations(){return this.#signals.slice();}
+  route(id){return this.#routes.get(id);}
+  #add(id,block,section,meta={}){
+    if(this.#segments.has(id))throw new Error("Duplicate track segment "+id);
+    const segment=new PhysicalSegment(id,block,section,meta);this.#segments.set(id,segment);return segment;
+  }
+  #straight(id,block,x1,x2,z,meta){return this.#add(id,block,new StraightSection(x1,z,Math.sign(x2-x1),0,Math.abs(x2-x1)),meta);}
+  #transition(id,block,x1,x2,z1,z2){
+    return this.#add(id,block,new OffsetTransition(x1,z1,x2-x1,z2-z1,this.#config.transitionSamples),{turnout:true});
+  }
+  #arcPair(prefix,x,r,start){
+    return [0,1].map(i=>this.#add(prefix+i,prefix+i,new ArcSection(x,0,r,start-i*Math.PI/2,-Math.PI/2)));
+  }
+  #loopParts(prefix,r,outer){
+    const l=LayoutDesign,h=l.halfStraight,z=r,station=(id,lane)=>({station:id,lane});
+    const centralWestBlock=outer?"central-west":"inner-north-west",centralEastBlock=outer?"central-east":"depot-entry";
+    const westIn=this.#straight(prefix+"-nw",centralWestBlock,-h,l.northWestEnd,z,{turnout:outer});
+    const center=this.#straight(prefix+"-central",prefix+"-central",l.northWestEnd,l.northStationEnd,z,station(StationId.CENTRAL,outer?"1":"3"));
+    const eastOut=this.#straight(prefix+"-ne",centralEastBlock,l.northStationEnd,l.northThroatEnd,z,{turnout:true});
+    const northCross=this.#straight(prefix+"-nc","north-cross",l.northThroatEnd,h,z,{turnout:true});
+    const east=this.#arcPair(prefix+"-east",h,r,Math.PI/2);
+    const southEntry=this.#straight(prefix+"-se",prefix+"-se",h,l.southStationStart,-z);
+    const local=this.#straight(prefix+"-local",prefix+"-local",l.southStationStart,l.southStationEnd,-z,station(StationId.LOCAL,outer?"1":"2"));
+    const southExit=this.#straight(prefix+"-sw",prefix+"-sw",l.southStationEnd,l.southThroatEnd,-z);
+    const southCross=this.#straight(prefix+"-sc","south-cross",l.southThroatEnd,-h,-z,{turnout:true});
+    const west=this.#arcPair(prefix+"-west",-h,r,-Math.PI/2);
+    return {north:[westIn,center,eastOut],northCross,east,south:[southEntry,local,southExit],southCross,west};
+  }
+  #define(id,segments,closed=true){this.#routes.set(id,new RailwayRoute(id,segments,closed));}
+  #build(){
+    const l=LayoutDesign,h=l.halfStraight,o=this.#loopParts("o",l.outerRadius,true),i=this.#loopParts("i",l.innerRadius,false);
+    const siding=[
+      this.#transition("s-nw","central-west",-h,l.northWestEnd,l.outerRadius,l.centralSidingZ),
+      this.#straight("s-central","s-central",l.northWestEnd,l.northStationEnd,l.centralSidingZ,{station:StationId.CENTRAL,lane:"2"}),
+      this.#transition("s-ne","central-east",l.northStationEnd,l.northThroatEnd,l.centralSidingZ,l.outerRadius)
+    ];
+    const northLink=this.#transition("link-n","north-cross",l.northThroatEnd,h,l.outerRadius,l.innerRadius);
+    const southLink=this.#transition("link-s","south-cross",l.southThroatEnd,-h,-l.innerRadius,-l.outerRadius);
+    const outerRest=[o.northCross,...o.east,...o.south,o.southCross,...o.west];
+    const innerRest=[i.northCross,...i.east,...i.south,i.southCross,...i.west];
+    const linkRest=[northLink,...i.east,...i.south,southLink,...o.west];
+    this.#define(RouteId.OUTER,[...o.north,...outerRest]);
+    this.#define(RouteId.OUTER_SIDING,[...siding,...outerRest]);
+    this.#define(RouteId.INNER,[...i.north,...innerRest]);
+    this.#define(RouteId.LINK,[...o.north,...linkRest]);
+    this.#define(RouteId.LINK_SIDING,[...siding,...linkRest]);
+    const depotApproach=[
+      ...i.east,...i.south,i.southCross,...i.west,...i.north.slice(0,2),
+      this.#transition("depot-entry","depot-entry",l.northStationEnd,l.northThroatEnd,l.innerRadius,l.depotZ),
+      this.#straight("depot-lead","depot-lead",l.northThroatEnd,l.depotForkStart,l.depotZ)
+    ];
+    const forkA=this.#straight("depot-a-fork","depot-fork",l.depotForkStart,l.depotForkEnd,l.depotZ,{turnout:true});
+    const forkB=this.#transition("depot-b-fork","depot-fork",l.depotForkStart,l.depotForkEnd,l.depotZ,l.depotSecondZ);
+    const endA=this.#straight("depot-a","depot-a",l.depotForkEnd,l.depotEnd,l.depotZ);
+    const endB=this.#straight("depot-b","depot-b",l.depotForkEnd,l.depotEnd,l.depotSecondZ);
+    this.#define(RouteId.DEPOT_A,[...depotApproach,forkA,endA],false);
+    this.#define(RouteId.DEPOT_B,[...depotApproach,forkB,endB],false);
+  }
+  #buildSignalLocations(){
+    const locations=new Map();
+    for(const route of this.routes)for(const marker of route.signalMarkers(this.#config)){
+      const key=marker.block+"/"+marker.direction;if(locations.has(key))continue;
+      const p=route.sample(marker.distance),side=LayoutDesign.signalSideOffset*marker.direction;
+      locations.set(key,Object.freeze({...marker,pose:Object.freeze({x:p.x-p.dz*side,z:p.z+p.dx*side,dx:p.dx*marker.direction,dz:p.dz*marker.direction})}));
+    }
+    return Object.freeze([...locations.values()]);
+  }
+}
+class RailwaySignals {
+  #config;#aspects=new Map();
+  constructor(config){this.#config=config;this.reset();}
+  #key(station,direction){return station+"/"+direction;}
+  aspect(station,direction){return this.#aspects.get(this.#key(station,direction));}
+  toggle(station,direction){
+    const key=this.#key(station,direction);if(!this.#aspects.has(key))return false;
+    this.#aspects.set(key,this.#aspects.get(key)===SignalAspect.PROCEED?SignalAspect.STOP:SignalAspect.PROCEED);return true;
+  }
+  reset(){for(const station of Object.values(StationId))for(const dir of Object.values(Direction))this.#aspects.set(this.#key(station,dir),SignalAspect.PROCEED);}
+  authorities(train){
+    const route=train.route,dir=train.physics.direction;
+    return route.signalMarkers(this.#config).filter(m=>m.direction===dir&&this.aspect(m.station,dir)===SignalAspect.STOP)
+      .map(m=>({distance:route.distanceAhead(train.leadingDistance,m.distance,dir),key:"signal/"+m.station,reason:StationLabels[m.station]+"：赤信号"}));
+  }
+}
+class TrainPhysics {
+  #speed=0; #power=0; #braking=false; #direction=Direction.FORWARD;
+  constructor(settings){this.settings=settings;}
+  get speed(){return this.#speed;} get power(){return this.#power;} get braking(){return this.#braking;} get direction(){return this.#direction;}
+  get stopped(){return this.#speed<=this.settings.stoppedEpsilon;}
+  get canReverse(){return this.stopped&&this.#power===0;}
+  setPower(value){if(!Number.isFinite(value))return;this.#power=Math3D.clamp(value,0,1);if(this.#power>0)this.#braking=false;}
+  setBrake(value){this.#braking=Boolean(value);if(this.#braking)this.#power=0;}
+  setDirection(value){if(this.canReverse&&(value===Direction.FORWARD||value===Direction.REVERSE)){this.#direction=value;return true;}return false;}
+  update(dt){
+    if(!Number.isFinite(dt)||dt<=0)return 0;
+    const previous=this.#speed,target=this.#braking?0:this.#power*this.settings.maxSpeed;
+    const rate=this.#braking?this.settings.brakeDeceleration:(target>previous?this.settings.acceleration:this.settings.coastDeceleration);
+    const delta=Math3D.clamp(target-previous,-rate*dt,rate*dt);
+    this.#speed=Math3D.clamp(previous+delta,0,this.settings.maxSpeed);
+    if(target===0&&this.stopped)this.#speed=0;
+    const average=(previous+this.#speed)/2;
+    return this.#direction*average/3.6/this.settings.scale/this.settings.modelMetersPerUnit*dt;
+  }
+  forceStop(){this.#speed=0;this.setBrake(true);}
+  reset(){this.#speed=0;this.#power=0;this.#braking=false;this.#direction=Direction.FORWARD;}
+}
+// Each train has independent power, direction, position, selected route and
+// queued route. Physical blocks are managed by the interlocking, not the cab.
+const TrainId=Object.freeze({KIHA58:"kiha58",KIHA40:"kiha40"});
+const TrainSpecs=Object.freeze([
+  Object.freeze({id:TrainId.KIHA58,label:"キハ58系",description:"急行色・2両編成",kind:"kiha58",carCount:2,
+    initialRoute:RouteId.OUTER,initialSegment:"o-central",initialDirection:Direction.FORWARD}),
+  Object.freeze({id:TrainId.KIHA40,label:"キハ40形",description:"首都圏色・1両",kind:"kiha40",carCount:1,
+    initialRoute:RouteId.INNER,initialSegment:"i-local",initialDirection:Direction.FORWARD})
+]);
+const StopReason=Object.freeze({NONE:"",SIGNAL:"赤信号",STATION:"駅停車予約",OCCUPIED:"閉塞区間使用中",CONFLICT:"閉塞異常",
+  BUFFER:"留置線終端",ROUTE_END:"進路終端・内周線へ切替"});
+const AuthorityKey=Object.freeze({STATION:"station/",BLOCK:"block/",END:"end/",SIGNAL:"signal/"});
+class RollingStock {
+  constructor(kind,offset,orientation){this.kind=kind;this.offset=offset;this.orientation=orientation;Object.freeze(this);}
+}
+class Train {
+  #position;#cars;#network;#route;#physics;#config;#settings;#spec;
+  #heldKey=null;#heldDirection=null;#stopReason=StopReason.NONE;#stationRequest=false;#pendingRoute=null;#skipStationSegment=null;
+  constructor(network,physics,settings,spec){
+    this.#network=network;this.#physics=physics;this.#settings=settings;this.#config=settings.train;this.#spec=spec;
+    this.#cars=Object.freeze(Array.from({length:spec.carCount},(_,i)=>new RollingStock(spec.kind,i*this.#config.carSpacing,i===0?1:-1)));
+    this.reset();
+  }
+  get id(){return this.#spec.id;} get label(){return this.#spec.label;} get description(){return this.#spec.description;}
+  get physics(){return this.#physics;} get cars(){return this.#cars.slice();}
+  get route(){return this.#route;} get routeId(){return this.#route.id;} get position(){return this.#position;}
+  get signalIntervention(){return this.#stopReason!==StopReason.NONE;} get stopReason(){return this.#stopReason;}
+  get stationRequest(){return this.#stationRequest;} get pendingRoute(){return this.#pendingRoute;}
+  get frontExtent(){return this.#config.bodyLength/2+0.19;} get rearExtent(){return this.#cars.at(-1).offset+this.frontExtent;}
+  get low(){return this.#position-this.rearExtent;} get high(){return this.#position+this.frontExtent;}
+  get leadingDistance(){return this.#position+(this.#physics.direction===Direction.FORWARD?this.frontExtent:-this.rearExtent);}
+  get location(){
+    const segment=this.#route.spanAt(this.#position).segment;
+    if(segment.station)return StationLabels[segment.station]+" "+segment.lane+"番線";
+    if(segment.id.startsWith("depot"))return "車両基地";
+    if(segment.turnout)return "分岐・渡り線";
+    return RouteLabels[this.routeId];
+  }
+  canRequestRoute(id){
+    const target=this.#network.route(id);
+    return Boolean(target&&this.#route.sharesTrack(target));
+  }
+  translatedPosition(id){
+    const target=this.#network.route(id);if(!target)return null;
+    const margin=this.#settings.track.turnoutProtection;
+    return this.#route.translatePosition(this.#position,target,this.rearExtent+margin,this.frontExtent+margin);
+  }
+  requestRoute(id){
+    if(!this.canRequestRoute(id))return false;
+    this.#pendingRoute=id===this.routeId?null:id;
+    this.applyPendingRoute();return true;
+  }
+  applyPendingRoute(){
+    if(this.#pendingRoute===null)return false;
+    const position=this.translatedPosition(this.#pendingRoute);
+    if(position===null)return false;
+    this.#route=this.#network.route(this.#pendingRoute);this.#position=position;this.#pendingRoute=null;
+    this.#clearHold();return true;
+  }
+  #clearHold(){this.#heldKey=null;this.#heldDirection=null;this.#stopReason=StopReason.NONE;}
+  toggleStationRequest(){
+    this.#stationRequest=!this.#stationRequest;
+    // A next-station request made while berthed must not immediately stop
+    // the train at the platform from which it is trying to depart.
+    const current=this.#route.stationSpans().find(span=>this.low>=span.start&&this.high<=span.end);
+    this.#skipStationSegment=this.#stationRequest&&current?current.segment.id:null;
+    if(!this.#stationRequest&&this.#heldKey?.startsWith(AuthorityKey.STATION))this.#clearHold();
+  }
+  #stationAuthorities(){
+    if(!this.#stationRequest)return [];
+    const dir=this.#physics.direction,centerOffset=(this.rearExtent-this.frontExtent)/2;
+    if(this.#skipStationSegment&&!this.#route.overlaps(this.low,this.high).some(s=>s.segment.id===this.#skipStationSegment))this.#skipStationSegment=null;
+    return this.#route.stationSpans().filter(span=>span.segment.id!==this.#skipStationSegment).map(span=>{
+      const center=(span.start+span.end)/2+centerOffset;
+      const target=center+(dir===Direction.FORWARD?this.frontExtent:-this.rearExtent);
+      return {distance:this.#route.distanceAhead(this.leadingDistance,target,dir),
+        key:AuthorityKey.STATION+span.segment.id,reason:StationLabels[span.segment.station]+"：駅停車予約"};
+    });
+  }
+  #endAuthority(){
+    if(this.#route.closed)return [];
+    const forward=this.#physics.direction===Direction.FORWARD;
+    const boundary=forward?this.#route.length-LayoutDesign.endpointClearance:LayoutDesign.endpointClearance;
+    return [{distance:Math.max(0,(boundary-this.leadingDistance)*this.#physics.direction),
+      key:AuthorityKey.END+this.routeId,reason:forward?StopReason.BUFFER:StopReason.ROUTE_END}];
+  }
+  #brakingDistance(){
+    const s=this.#settings,p=this.#physics,k=3.6*s.scale*s.modelMetersPerUnit;
+    return p.speed**2/(2*s.brakeDeceleration*k)+p.speed*s.maxFrameTime/k+s.track.brakeMargin;
+  }
+  update(dt,authorities=[]){
+    if(!Number.isFinite(dt)||dt<=0)return;
+    const dir=this.#physics.direction;
+    const valid=[...authorities,...this.#stationAuthorities(),...this.#endAuthority()].filter(a=>Number.isFinite(a.distance)&&a.distance>=0);
+    const nearest=valid.reduce((best,a)=>!best||a.distance<best.distance?a:best,null);
+    if(this.#heldDirection!==dir||!valid.some(a=>a.key===this.#heldKey))this.#clearHold();
+    if(nearest&&nearest.distance<=this.#brakingDistance()){this.#heldKey=nearest.key;this.#heldDirection=dir;}
+    const held=valid.find(a=>a.key===this.#heldKey);
+    this.#stopReason=held?held.reason:StopReason.NONE;
+    if(held)this.#physics.setBrake(true);
+    let movement=this.#physics.update(dt);
+    if(nearest&&nearest.distance<=Math.abs(movement)+this.#settings.track.stopTolerance){
+      movement=dir*Math.min(Math.abs(movement),Math.max(0,nearest.distance-this.#settings.track.stopTolerance));
+      this.#physics.forceStop();this.#heldKey=nearest.key;this.#heldDirection=dir;this.#stopReason=nearest.reason;
+    }
+    this.#position=this.#route.normalize(this.#position+movement);
+  }
+  pose(car){
+    const s=this.#position-car.offset,half=this.#config.bogieSpacing/2;
+    const a=this.#route.sample(s-half),b=this.#route.sample(s+half),d=Math3D.normalize([b.x-a.x,0,b.z-a.z]);
+    return {x:(a.x+b.x)/2,z:(a.z+b.z)/2,dx:d[0],dz:d[2]};
+  }
+  renderPose(car){const p=this.pose(car);return {...p,dx:p.dx*car.orientation,dz:p.dz*car.orientation};}
+  get leadingPose(){
+    const dir=this.#physics.direction,p=this.pose(dir===Direction.FORWARD?this.#cars[0]:this.#cars.at(-1));
+    return {...p,dx:p.dx*dir,dz:p.dz*dir};
+  }
+  reset(){
+    this.#physics.reset();this.#route=this.#network.route(this.#spec.initialRoute);
+    const span=this.#route.span(this.#spec.initialSegment);
+    if(!span)throw new Error("Invalid train start: "+this.id);
+    this.#position=(span.start+span.end)/2+(this.rearExtent-this.frontExtent)/2;
+    this.#physics.setDirection(this.#spec.initialDirection);
+    this.#pendingRoute=null;this.#stationRequest=false;this.#skipStationSegment=null;this.#clearHold();
+  }
+}
+// Blocks protect the entire vehicle, including a margin at each end. Related
+// turnout legs share a block; a vehicle may occupy several blocks at once.
+class BlockInterlocking {
+  #signals;
+  constructor(signals){this.#signals=signals;}
+  occupied(train){
+    const m=LayoutDesign.occupancyClearance;
+    return new Set(train.route.overlaps(train.low-m,train.high+m).map(span=>span.segment.block));
+  }
+  occupiedByOthers(train,trains){
+    const blocks=new Set();
+    for(const other of trains){if(other===train)continue;for(const block of this.occupied(other))blocks.add(block);}
+    return blocks;
+  }
+  authorities(train,trains){
+    const route=train.route,dir=train.physics.direction,own=this.occupied(train),blocked=this.occupiedByOthers(train,trains);
+    const lead=train.leadingDistance+dir*LayoutDesign.occupancyClearance;
+    const result=this.#signals.authorities(train);
+    for(const span of route.spans){
+      const block=span.segment.block;
+      if(!blocked.has(block))continue;
+      if(own.has(block)){result.push({distance:0,key:AuthorityKey.BLOCK+block,reason:StopReason.CONFLICT});continue;}
+      const boundary=dir===Direction.FORWARD?span.start:span.end;
+      result.push({distance:route.distanceAhead(lead,boundary,dir),key:AuthorityKey.BLOCK+block,reason:StopReason.OCCUPIED});
+    }
+    return result;
+  }
+}
+class TrainFleet {
+  #trains;#activeId;#interlocking;#signals;#settings;
+  constructor(network,signals,settings,specs){
+    this.#settings=settings;this.#signals=signals;this.#interlocking=new BlockInterlocking(signals);
+    this.#trains=specs.map(spec=>new Train(network,new TrainPhysics(settings),settings,spec));this.#activeId=this.#trains[0].id;
+  }
+  get trains(){return this.#trains.slice();}
+  get activeTrain(){return this.#trains.find(t=>t.id===this.#activeId);}
+  select(id){if(!this.#trains.some(t=>t.id===id))return false;this.#activeId=id;return true;}
+  occupied(train){return this.#interlocking.occupied(train);}
+  canSelectRoute(id){return this.activeTrain.canRequestRoute(id);}
+  selectRoute(id){return this.activeTrain.requestRoute(id);}
+  signalAspect(location){
+    if(this.#signals.aspect(location.station,location.direction)===SignalAspect.STOP)return SignalAspect.STOP;
+    return this.#trains.some(train=>this.occupied(train).has(location.block))?SignalAspect.STOP:SignalAspect.PROCEED;
+  }
+  stationAspect(station,direction){
+    if(this.#signals.aspect(station,direction)===SignalAspect.STOP)return SignalAspect.STOP;
+    const blocked=this.#interlocking.occupiedByOthers(this.activeTrain,this.#trains);
+    return this.activeTrain.route.stationSpans().some(s=>s.segment.station===station&&blocked.has(s.segment.block))?SignalAspect.STOP:SignalAspect.PROCEED;
+  }
+  update(dt){
+    if(!Number.isFinite(dt)||dt<=0)return;
+    const bounded=Math.min(dt,this.#settings.maxFrameTime);
+    // Sequential updates grant a block to the first train that enters it;
+    // each following train observes the newly updated occupancy.
+    for(const train of this.#trains){
+      train.applyPendingRoute();
+      train.update(bounded,this.#interlocking.authorities(train,this.#trains));
+    }
+  }
+  reset(){this.#signals.reset();for(const t of this.#trains)t.reset();}
+}
+// Geometry is generated once, packed into GPU buffers and reused for the moving cars.
+class MeshBuilder {
+  #vertices=[]; #lines=[];
+  #vertex(p,n,c){this.#vertices.push(...p,...n,...c);}
+  #line(a,b){this.#lines.push(...a,...b);}
+  face(points,color,wire=true){
+    const n=Math3D.normalize(Math3D.cross(Math3D.subtract(points[1],points[0]),Math3D.subtract(points[2],points[0]))),c=Math3D.rgb(color);
+    for(let i=1;i<points.length-1;i++)for(const p of [points[0],points[i],points[i+1]])this.#vertex(p,n,c);
+    if(wire)for(let i=0;i<points.length;i++)this.#line(points[i],points[(i+1)%points.length]);
+  }
+  box(x,y,z,l,h,w,color,pose=null){
+    const a=l/2,b=h/2,c=w/2,transform=p=>pose?[pose.x+p[0]*pose.dx-p[2]*pose.dz,p[1]+y,pose.z+p[0]*pose.dz+p[2]*pose.dx]:[p[0]+x,p[1]+y,p[2]+z];
+    const v=[[-a,-b,-c],[a,-b,-c],[a,b,-c],[-a,b,-c],[-a,-b,c],[a,-b,c],[a,b,c],[-a,b,c]].map(transform);
+    for(const f of [[0,3,2,1],[4,5,6,7],[0,4,7,3],[1,2,6,5],[3,7,6,2],[0,1,5,4]])this.face(f.map(i=>v[i]),color);
+  }
+  cylinderZ(x,y,z,radius,width,color,sides=12){
+    const near=[],far=[];
+    for(let i=0;i<sides;i++){const a=i/sides*Math.PI*2;near.push([x+radius*Math.cos(a),y+radius*Math.sin(a),z-width/2]);far.push([x+radius*Math.cos(a),y+radius*Math.sin(a),z+width/2]);}
+    this.face(near.slice().reverse(),color);this.face(far,color);
+    for(let i=0;i<sides;i++){const j=(i+1)%sides;this.face([near[i],near[j],far[j],far[i]],color);}
+  }
+  get data(){return {vertices:new Float32Array(this.#vertices),lines:new Float32Array(this.#lines)};}
+}
+class TrackMeshFactory {
+  #config;
+  constructor(config){this.#config=config;}
+  addTrack(builder,path,samples,branch=false){
+    const t=this.#config,bedLift=branch?0.002:0;
+    this.addRibbon(builder,path,samples,0,t.ballastWidth,t.ballastHeight+bedLift,Color.ballast,Color.ballastEdge);
+    const count=Math.ceil(path.length/t.sleeperSpacing);
+    for(let i=0;i<count;i++){
+      const p=path.sample((i+0.5)*path.length/count);
+      builder.box(0,t.ballastHeight+bedLift+t.sleeperHeight/2,0,t.sleeperWidth,t.sleeperHeight,t.sleeperLength,Color.sleeper,p);
+    }
+    for(const sign of [-1,1])this.addRibbon(builder,path,samples,sign*t.railGauge/2,t.railWidth,t.railY+t.railHeight+bedLift,Color.rail,Color.railSide,t.railY-t.railHeight);
+  }
+  addRibbon(builder,path,count,offset,width,top,topColor,sideColor,bottom=0,start=0,end=path.length){
+    for(let i=0;i<count;i++){
+      const a=start+i*(end-start)/count,b=start+(i+1)*(end-start)/count;
+      const p=path.offset(a,offset-width/2,top),q=path.offset(a,offset+width/2,top),r=path.offset(b,offset+width/2,top),s=path.offset(b,offset-width/2,top);
+      builder.face([p,q,r,s],topColor);
+      builder.face([p,s,[s[0],bottom,s[2]],[p[0],bottom,p[2]]],sideColor);
+      builder.face([q,[q[0],bottom,q[2]],[r[0],bottom,r[2]],r],sideColor);
+    }
+  }
+}
+class StationMeshFactory {
+  #config;
+  constructor(config){this.#config=config;}
+  addPlatform(builder,x,z,length,width){
+    const t=this.#config;
+    builder.box(x,t.platformHeight/2,z,length,t.platformHeight,width,Color.platformWall);
+    builder.box(x,t.platformHeight,z,length,0.035,width,Color.platform);
+    for(const side of [-1,1])builder.box(x,t.platformHeight+0.025,z+side*(width/2-t.platformEdgeWidth/2),length,t.platformEdgeClearance,t.platformEdgeWidth,Color.platformEdge);
+    for(const end of [-1,1]){
+      const px=x+end*(t.shelterLength/2-0.15);
+      builder.box(px,(t.shelterRoofY+t.platformHeight)/2,z,0.09,t.shelterRoofY-t.platformHeight,0.09,Color.shelter);
+      const signX=x+end*length*0.36;
+      builder.box(signX,t.platformHeight+0.31,z,0.055,0.62,0.055,Color.shelter);
+      builder.box(signX,t.platformHeight+0.60,z,0.64,0.16,0.065,Color.white);
+    }
+    builder.box(x,t.shelterRoofY,z,t.shelterLength,0.10,Math.min(t.shelterWidth,width),Color.stationRoof);
+    builder.box(x,t.platformHeight+0.12,z,1.25,0.11,0.24,Color.shelter);
+  }
+  addStations(builder){
+    const l=LayoutDesign,x=(l.northWestEnd+l.northStationEnd)/2;
+    this.addPlatform(builder,x,(l.outerRadius+l.centralSidingZ)/2,l.stationPlatformLength,l.stationPlatformWidth);
+    this.addPlatform(builder,x,(l.innerRadius+l.centralSidingZ)/2,l.stationPlatformLength,l.stationPlatformWidth);
+    this.addPlatform(builder,(l.southStationStart+l.southStationEnd)/2,-(l.innerRadius+l.outerRadius)/2,l.stationPlatformLength,l.stationPlatformWidth*1.4);
+  }
+}
+class LayoutMeshFactory {
+  #network;#config;
+  constructor(network,config){this.#network=network;this.#config=config;}
+  build(){
+    const b=new MeshBuilder(),r=this.#config.render,t=this.#config.track,track=new TrackMeshFactory(t);
+    b.box(0,-0.22,0,r.groundHalfX*2,0.44,r.groundHalfZ*2,Color.edge);
+    b.box(0,-0.026,0,r.groundHalfX*2,0.052,r.groundHalfZ*2,Color.table);
+    b.box(0,-0.43,0,r.groundHalfX*2+0.16,0.08,r.groundHalfZ*2+0.16,Color.edgeDark);
+    for(const segment of this.#network.segments)track.addTrack(b,segment,Math.max(2,Math.ceil(segment.length/LayoutDesign.meshStep)),segment.turnout);
+    new StationMeshFactory(t).addStations(b);
+    this.#addBuffers(b);return b.data;
+  }
+  #addBuffers(b){
+    const l=LayoutDesign;
+    for(const z of [l.depotZ,l.depotSecondZ]){
+      b.box(l.depotEnd+0.07,0.24,z,0.14,0.48,0.53,Color.buffer);
+      b.box(l.depotEnd-0.02,0.46,z,0.10,0.15,0.62,Color.red);
+    }
+  }
+}
+// Fixed, original miniature scene. Coordinates are world units; all assets are procedural.
+const SceneryColor=Object.freeze({
+  road:"#737776",roadEdge:"#aeaaa0",marking:"#e7e2cd",gravel:"#b9b09a",paving:"#c8bfae",
+  soil:"#8b775b",fieldSoil:"#786941",rice:"#94b64f",crop:"#698e35",furrow:"#b7a26d",
+  wallCream:"#efdfb9",wallWhite:"#e7e5d9",wallOchre:"#c9ab85",wallGray:"#c4c5bb",
+  roofTile:"#4a535b",roofBlue:"#4e6d77",roofRust:"#965e47",roofGreen:"#557463",
+  timber:"#584b3d",foundation:"#9a968b",door:"#645549",window:"#487181",windowFrame:"#f3e9d2",
+  roofRidge:"#303c43",awning:"#953f39",sign:"#f1e7d3",fence:"#a29b85",
+  trunk:"#73533c",pineDark:"#285c44",pineLight:"#3e7651",leafDark:"#3f783c",leafLight:"#6b9645",
+  hillLow:"#71854e",hillMid:"#6c804b",hillHigh:"#657949",meadow:"#829553",
+  shore:"#a39f76",water:"#4f8797",waterLight:"#77acb4",crossBlack:"#303538",crossYellow:"#e4b348",
+  carWhite:"#e6e3d6",carBlue:"#457389",carGlass:"#334b58",carTire:"#343b3b"
+});
+const DioramaSettings=Object.freeze({
+  building:Object.freeze({foundationHeight:0.10,roofOverhang:0.10,roofThickness:0.035,
+    roofRiseRatio:0.37,frameDepth:0.025,windowWidth:0.29,windowHeight:0.25,
+    doorWidth:0.25,doorHeight:0.45,windowSpacing:0.40,
+    chimneyWidth:0.12,chimneyHeight:0.27,stepDepth:0.15,signHeight:0.15,awningDepth:0.25}),
+  buildings:Object.freeze([
+    {x:-5.5,z:11.4,l:3.5,w:1.40,h:1.10,wall:"wallCream",roof:"roofGreen",front:1,kind:"station"},
+    {x:5.5,z:-11.1,l:2.2,w:0.96,h:0.83,wall:"wallCream",roof:"roofBlue",front:-1,kind:"station"},
+    {x:-14.3,z:2.7,l:2.0,w:1.32,h:0.84,wall:"wallOchre",roof:"roofTile",front:-1,kind:"house"},
+    {x:-11.4,z:2.7,l:2.1,w:1.45,h:1.02,wall:"wallWhite",roof:"roofRust",front:-1,kind:"shop"},
+    {x:-8.4,z:2.7,l:2.0,w:1.32,h:0.91,wall:"wallCream",roof:"roofBlue",front:-1,kind:"shop"},
+    {x:-5.5,z:2.7,l:1.8,w:1.25,h:0.86,wall:"wallGray",roof:"roofTile",front:-1,kind:"house"},
+    {x:-14.0,z:-2.0,l:2.0,w:1.44,h:0.85,wall:"wallCream",roof:"roofGreen",front:1,kind:"house"},
+    {x:-11.1,z:-2.0,l:2.1,w:1.48,h:0.90,wall:"wallGray",roof:"roofTile",front:1,kind:"house"},
+    {x:-8.2,z:-2.0,l:1.95,w:1.32,h:0.87,wall:"wallWhite",roof:"roofBlue",front:1,kind:"house"},
+    {x:4.1,z:-1.6,l:1.9,w:1.25,h:0.85,wall:"wallOchre",roof:"roofRust",front:1,kind:"house"}
+  ].map(Object.freeze)),
+  hill:Object.freeze({x:12.6,z:-2.8,rx:5.4,rz:2.35,height:2.05,rings:10,sectors:40}),
+  pond:Object.freeze({x:-18.5,z:0.55,rx:2.2,rz:1.47,sectors:40,shoreWidth:0.18}),
+  vegetation:Object.freeze({sides:9,trunkRatio:0.075,trunkHeight:0.48,crownRadius:0.27,
+    trees:Object.freeze([
+      [-20,-1.8,1.34,"pine"],[-19.7,2.65,1.23,"leaf"],[-17,2.9,1.0,"pine"],[-16.1,-2.6,1.2,"pine"],
+      [-15.2,4.4,1.0,"leaf"],[-12.4,4.6,1.07,"leaf"],[-9.8,4.4,0.91,"leaf"],[-6.5,4.4,0.97,"leaf"],
+      [-13.0,-4.55,1.2,"leaf"],[-10.0,-4.55,1.1,"pine"],[-6.8,-4.55,1.0,"leaf"],
+      [0.5,-2.3,1.3,"leaf"],[1.8,-4.5,1.12,"pine"],[4.0,-4.5,0.94,"leaf"],
+      [7.2,-3.9,1.26,"pine"],[8.8,-2.7,1.36,"leaf"],[10.1,-1.4,1.22,"pine"],[10.6,-3.5,1.18,"pine"],
+      [11.9,-2.5,1.35,"pine"],[12.8,-4.2,1.12,"leaf"],[13.5,-2.1,1.4,"pine"],[14.7,-3.5,1.27,"leaf"],
+      [15.7,-1.6,1.12,"pine"],[16.5,-3.2,1.37,"pine"],[17.9,-2.3,1.08,"leaf"],
+      [-25.7,7.6,1.5,"pine"],[-23.2,10.8,1.3,"leaf"],[-18.0,11.7,1.22,"pine"],[-14,12.6,1.03,"leaf"],
+      [1.8,12.25,1.05,"leaf"],[6.1,12.65,1.17,"pine"],[10,11.9,1.25,"leaf"],[15,12.1,1.21,"pine"],
+      [23,11.1,1.26,"pine"],[26.2,7.6,1.38,"leaf"],[27.5,1.0,1.22,"pine"],[26.2,-6.6,1.29,"leaf"],
+      [23.5,-10.7,1.35,"pine"],[21.5,-12.1,1.16,"leaf"],[-25.8,-7.6,1.38,"pine"],[-22.9,-11.3,1.2,"leaf"]
+    ].map(Object.freeze))}),
+  field:Object.freeze({rowSpacing:0.28,rowWidth:0.13,rowHeight:0.035,edge:0.14,
+    plots:Object.freeze([
+      {x:-15,z:-11.7,l:4.4,w:2.5,crop:"rice"},{x:-9.7,z:-11.7,l:4.4,w:2.5,crop:"crop"},
+      {x:12.4,z:-11.7,l:4.4,w:2.5,crop:"rice"},{x:17.7,z:-11.7,l:4.1,w:2.5,crop:"crop"}
+    ].map(Object.freeze))}),
+  details:Object.freeze({lotHeight:0.018,pondY:0.023,pondShoreY:0.014,
+    fieldY:0.022,roadsideGrassY:0.009,carLength:0.63,carWidth:0.29,carHeight:0.21,
+    vehicleWheelRadius:0.062,vehicleWheelWidth:0.05,parkingY:0.047,
+    cars:Object.freeze([{x:-9.1,z:1.4,color:"carBlue"},{x:-13.4,z:-0.33,color:"carWhite"}].map(Object.freeze))})
+});
+class SceneryGeometry {
+  static disc(builder,x,y,z,rx,rz,sectors,color){
+    const points=Array.from({length:sectors},(_,i)=>{const a=i*2*Math.PI/sectors;return [x+rx*Math.cos(a),y,z+rz*Math.sin(a)];});
+    builder.face(points.reverse(),color);
+  }
+  static flatBox(builder,x,z,length,width,top,depth,color){
+    builder.box(x,top-depth/2,z,length,depth,width,color);
+  }
+  // Each frustum can be a tree trunk, a crown section, or a conical tip.
+  static frustum(builder,x,z,bottom,top,r0,r1,sides,color){
+    const ring=(y,r)=>Array.from({length:sides},(_,i)=>{const a=i*2*Math.PI/sides;return [x+r*Math.cos(a),y,z+r*Math.sin(a)];});
+    const lower=ring(bottom,r0),upper=ring(top,r1);
+    for(let i=0;i<sides;i++){
+      const j=(i+1)%sides;
+      builder.face(r1===0?[lower[i],upper[i],lower[j]]:[lower[i],upper[i],upper[j],lower[j]],color);
+    }
+    if(r1>0)builder.face(upper.slice().reverse(),color);
+  }
+  static ramp(builder,x,zA,zB,width,yA,yB,color){
+    const left=x-width/2,right=x+width/2;
+    builder.face([[left,yA,zA],[left,yB,zB],[right,yB,zB],[right,yA,zA]],color);
+  }
+}
+class LandscapeMeshFactory {
+  #settings;
+  constructor(settings){this.#settings=settings;}
+  heightAt(x,z){
+    const h=this.#settings.hill,r2=((x-h.x)/h.rx)**2+((z-h.z)/h.rz)**2;
+    return r2>=1?0:h.height*(1-r2)**2;
+  }
+  addTerrain(builder){
+    const h=this.#settings.hill;
+    const point=(r,i)=>{const a=i*2*Math.PI/h.sectors,x=h.x+h.rx*r*Math.cos(a),z=h.z+h.rz*r*Math.sin(a);return [x,this.heightAt(x,z)+this.#settings.details.roadsideGrassY,z];};
+    const palette=[SceneryColor.hillHigh,SceneryColor.hillMid,SceneryColor.hillLow];
+    for(let ring=0;ring<h.rings;ring++){
+      const inner=ring/h.rings,outer=(ring+1)/h.rings;
+      const base=Math.min(palette.length-1,Math.floor(outer*palette.length));
+      for(let i=0;i<h.sectors;i++){
+        const j=(i+1)%h.sectors,color=palette[base];
+        builder.face(ring===0?[point(0,0),point(outer,j),point(outer,i)]:[point(inner,i),point(inner,j),point(outer,j),point(outer,i)],color);
+      }
+    }
+    const p=this.#settings.pond,d=this.#settings.details;
+    SceneryGeometry.disc(builder,p.x,d.pondShoreY,p.z,p.rx+p.shoreWidth,p.rz+p.shoreWidth,p.sectors,SceneryColor.shore);
+    SceneryGeometry.disc(builder,p.x,d.pondY,p.z,p.rx,p.rz,p.sectors,SceneryColor.water);
+    for(const [offset,length] of [[-0.33,0.56],[0.17,0.72],[0.48,0.35]]){
+      SceneryGeometry.flatBox(builder,p.x+offset,p.z+offset*0.45,length,0.023,d.pondY+0.006,0.003,SceneryColor.waterLight);
+    }
+  }
+  addFields(builder){
+    const f=this.#settings.field,d=this.#settings.details;
+    for(const p of f.plots){
+      SceneryGeometry.flatBox(builder,p.x,p.z,p.l,p.w,d.fieldY,d.fieldY,SceneryColor.fieldSoil);
+      const count=Math.floor((p.w-f.edge*2)/f.rowSpacing);
+      for(let i=0;i<count;i++){
+        const z=p.z-p.w/2+f.edge+(i+0.5)*f.rowSpacing;
+        SceneryGeometry.flatBox(builder,p.x,z,p.l-f.edge*2,f.rowWidth,d.fieldY+f.rowHeight,f.rowHeight,SceneryColor[p.crop]);
+      }
+      for(const side of [-1,1])SceneryGeometry.flatBox(builder,p.x,p.z+side*(p.w-f.edge)/2,p.l,f.edge,d.fieldY+0.017,0.017,SceneryColor.furrow);
+    }
+  }
+}
+class VegetationMeshFactory {
+  #settings; #landscape;
+  constructor(settings,landscape){this.#settings=settings;this.#landscape=landscape;}
+  addTrees(builder){
+    for(const [x,z,height,kind] of this.#settings.vegetation.trees){
+      const ground=this.#landscape.heightAt(x,z)+this.#settings.details.roadsideGrassY;
+      this.#addTree(builder,x,z,ground,height,kind);
+    }
+  }
+  #addTree(builder,x,z,y,h,kind){
+    const v=this.#settings.vegetation,t=v.trunkRatio*h,r=v.crownRadius*h;
+    SceneryGeometry.frustum(builder,x,z,y,y+h*v.trunkHeight,t,t*0.73,v.sides,SceneryColor.trunk);
+    if(kind==="pine"){
+      for(const [base,top,scale,color] of [[0.25,0.72,1,"pineDark"],[0.45,0.86,0.79,"pineLight"],[0.64,1,0.56,"pineDark"]]){
+        SceneryGeometry.frustum(builder,x,z,y+base*h,y+top*h,r*scale,0,v.sides,SceneryColor[color]);
+      }
+    }else{
+      const layers=[[0.32,0.49,0.40,0.94,"leafDark"],[0.49,0.70,0.94,1.0,"leafDark"],[0.70,0.88,1.0,0.62,"leafLight"],[0.88,1.0,0.62,0,"leafLight"]];
+      for(const [low,high,a,b,color] of layers)SceneryGeometry.frustum(builder,x,z,y+low*h,y+high*h,r*a,r*b,v.sides,SceneryColor[color]);
+    }
+  }
+}
+class BuildingMeshFactory {
+  #config;
+  constructor(config){this.#config=config;}
+  addBuilding(builder,p){
+    const c=this.#config,ground=c.foundationHeight,top=ground+p.h;
+    builder.box(p.x,ground/2,p.z,p.l+0.07,ground,p.w+0.07,SceneryColor.foundation);
+    builder.box(p.x,ground+p.h/2,p.z,p.l,p.h,p.w,SceneryColor[p.wall]);
+    this.#addRoof(builder,p,top);
+    this.#addFacades(builder,p,ground);
+    if(p.kind==="station"||p.kind==="shop")this.#addPublicFront(builder,p,ground,top);
+  }
+  #addRoof(b,p,top){
+    const c=this.#config,halfL=p.l/2+c.roofOverhang,halfW=p.w/2+c.roofOverhang;
+    const left=p.x-halfL,right=p.x+halfL,back=p.z-halfW,front=p.z+halfW,ridge=top+p.w*c.roofRiseRatio;
+    const a=[left,top,back],d=[right,top,back],e=[left,ridge,p.z],f=[right,ridge,p.z],g=[left,top,front],h=[right,top,front];
+    b.face([a,e,f,d],SceneryColor[p.roof]);b.face([g,h,f,e],SceneryColor[p.roof]);
+    b.face([a,g,e],SceneryColor[p.wall]);b.face([d,f,h],SceneryColor[p.wall]);
+    b.box(p.x,ridge,p.z,p.l+2*c.roofOverhang,c.roofThickness,c.roofThickness*2,SceneryColor.roofRidge);
+    for(const side of [-1,1])b.box(p.x,top-c.roofThickness/2,p.z+side*halfW,p.l+2*c.roofOverhang,c.roofThickness,c.roofThickness*2,SceneryColor.roofRidge);
+    if(p.kind==="house"){
+      const y=ridge-c.chimneyHeight/2;
+      b.box(p.x+p.l*0.30,y+c.chimneyHeight/2,p.z-p.w*0.16,c.chimneyWidth,c.chimneyHeight,c.chimneyWidth,SceneryColor.timber);
+    }
+  }
+  #addFacades(b,p,ground){
+    const c=this.#config,wY=ground+p.h*0.60;
+    for(const side of [-1,1]){
+      const z=p.z+side*(p.w/2+c.frameDepth/2);
+      const count=Math.max(2,Math.floor(p.l/c.windowSpacing));
+      for(let i=0;i<count;i++){
+        const x=p.x-p.l/2+(i+0.5)*p.l/count;
+        if((side===p.front||p.kind==="station")&&Math.abs(x-p.x)<c.doorWidth*0.80)continue;
+        this.#window(b,x,wY,z,c.windowWidth,c.windowHeight,side,false);
+      }
+      const x=p.x+side*(p.l/2+c.frameDepth/2);
+      for(const offset of [-0.23,0.23])this.#window(b,x,wY,p.z+offset,c.windowWidth,c.windowHeight,side,true);
+    }
+    this.#addDoor(b,p,ground,p.front);
+    if(p.kind==="station")this.#addDoor(b,p,ground,-p.front);
+  }
+  #addDoor(b,p,ground,side){
+    const c=this.#config,z=p.z+side*(p.w/2+c.frameDepth/2);
+    b.box(p.x,ground+c.doorHeight/2,z,c.doorWidth+0.04,c.doorHeight+0.04,c.frameDepth,SceneryColor.windowFrame);
+    b.box(p.x,ground+c.doorHeight/2,z+side*c.frameDepth,c.doorWidth,c.doorHeight,c.frameDepth,SceneryColor.door);
+    SceneryGeometry.flatBox(b,p.x,z+side*c.stepDepth/2,c.doorWidth+0.14,c.stepDepth,ground,ground,SceneryColor.foundation);
+  }
+  #window(b,x,y,z,w,h,side,sideWall){
+    const d=this.#config.frameDepth;
+    if(sideWall){
+      b.box(x,y,z,d,h+0.04,w+0.04,SceneryColor.windowFrame);
+      b.box(x+side*d,y,z,d,h,w,SceneryColor.window);
+    }else{
+      b.box(x,y,z,w+0.04,h+0.04,d,SceneryColor.windowFrame);
+      b.box(x,y,z+side*d,w,h,d,SceneryColor.window);
+      b.box(x,y,z+side*d*1.7,0.023,h,d,SceneryColor.windowFrame);
+    }
+  }
+  #addPublicFront(b,p,ground,top){
+    const c=this.#config,z=p.z+p.front*p.w/2;
+    const awning=p.kind==="station"?SceneryColor.roofGreen:SceneryColor.awning;
+    b.box(p.x,ground+p.h*0.72,z+p.front*c.awningDepth/2,p.l*0.86,c.roofThickness,c.awningDepth,awning);
+    b.box(p.x,top-c.signHeight*0.7,z+p.front*c.frameDepth,p.l*0.45,c.signHeight,c.frameDepth,SceneryColor.sign);
+    if(p.kind==="station"){
+      for(const side of [-1,1])b.box(p.x+side*p.l*0.35,ground+p.h*0.36,z+p.front*c.awningDepth,0.055,p.h*0.72,0.055,SceneryColor.timber);
+      const rear=p.z-p.front*p.w/2;
+      b.box(p.x,ground+p.h*0.72,rear-p.front*c.awningDepth/2,p.l*0.86,c.roofThickness,c.awningDepth,awning);
+      b.box(p.x,top-c.signHeight*0.7,rear-p.front*c.frameDepth,p.l*0.45,c.signHeight,c.frameDepth,SceneryColor.sign);
+    }
+  }
+}
+// Original low-poly town, rural plots, hill and maintenance depot. All
+// coordinates are at true model scale; the ground is expanded, not the trains.
+const SceneryDesign=Object.freeze({
+  streetZ:0.55,streetWest:-16.0,streetEast:-3.5,crossingX:-3.5,roadSouth:-13.4,
+  crossingHalf:0.43,roadWidth:0.94,roadY:0.025,deckY:0.167,walkWidth:0.16,
+  shedX:16.5,shedLength:6.3,shedWidth:3.15,shedHeight:1.65,shedPostWidth:0.11
+});
+class RoadMeshFactory {
+  #track;
+  constructor(track){this.#track=track;}
+  addRoads(b){
+    const s=SceneryDesign,l=LayoutDesign;
+    this.#horizontal(b,s.streetWest,s.streetEast,s.streetZ);
+    const crossings=[-l.outerRadius,-l.innerRadius];let from=s.roadSouth;
+    for(const z of crossings){
+      this.#vertical(b,from,z-s.crossingHalf);this.#crossing(b,z);from=z+s.crossingHalf;
+    }
+    this.#vertical(b,from,s.streetZ+s.roadWidth/2);
+    for(const z of crossings)this.#signs(b,z);
+  }
+  #horizontal(b,a,end,z){
+    const s=SceneryDesign;
+    SceneryGeometry.flatBox(b,(a+end)/2,z,end-a,s.roadWidth,s.roadY,s.roadY,SceneryColor.road);
+    for(const side of [-1,1])SceneryGeometry.flatBox(b,(a+end)/2,z+side*(s.roadWidth+s.walkWidth)/2,end-a,s.walkWidth,0.06,0.06,SceneryColor.roadEdge);
+    for(let x=a+0.5;x<end-0.6;x+=1.0)SceneryGeometry.flatBox(b,x,z,0.44,0.03,s.roadY+0.008,0.005,SceneryColor.marking);
+  }
+  #vertical(b,a,end){
+    const s=SceneryDesign;
+    if(end>a)SceneryGeometry.flatBox(b,s.crossingX,(a+end)/2,s.roadWidth,end-a,s.roadY,s.roadY,SceneryColor.road);
+  }
+  #crossing(b,z){
+    const s=SceneryDesign,t=this.#track,inner=t.railGauge/2-t.railWidth/2-0.012,outer=t.railGauge/2+t.railWidth/2+0.012,edge=s.crossingHalf*0.74;
+    for(const side of [-1,1]){
+      SceneryGeometry.flatBox(b,s.crossingX,z+side*(outer+edge)/2,s.roadWidth,edge-outer,s.deckY,s.deckY-0.09,SceneryColor.road);
+      if(side>0)SceneryGeometry.ramp(b,s.crossingX,z+edge,z+s.crossingHalf,s.roadWidth,s.deckY,s.roadY,SceneryColor.road);
+      else SceneryGeometry.ramp(b,s.crossingX,z-s.crossingHalf,z-edge,s.roadWidth,s.roadY,s.deckY,SceneryColor.road);
+    }
+    SceneryGeometry.flatBox(b,s.crossingX,z,s.roadWidth,inner*2,s.deckY,s.deckY-0.09,SceneryColor.road);
+  }
+  #signs(b,z){
+    const s=SceneryDesign;
+    for(const side of [-1,1]){
+      const x=s.crossingX+side*(s.roadWidth/2+0.18),p=z+side*(s.crossingHalf+0.27);
+      for(let i=0;i<6;i++)b.box(x,(i+0.5)*0.15,p,0.085,0.15,0.085,i%2?SceneryColor.crossBlack:SceneryColor.crossYellow);
+      for(const sign of [-1,1])b.face([[x-0.15,1.02-sign*0.15-0.03,p],[x-0.15,1.02-sign*0.15+0.03,p],[x+0.15,1.02+sign*0.15+0.03,p],[x+0.15,1.02+sign*0.15-0.03,p]],SceneryColor.crossYellow);
+    }
+  }
+}
+class DepotMeshFactory {
+  addShed(b){
+    const d=SceneryDesign,l=LayoutDesign,z=(l.depotZ+l.depotSecondZ)/2;
+    for(const end of [-1,0,1])for(const side of [-1,1]){
+      const x=d.shedX+end*(d.shedLength/2-0.13),pz=z+side*(d.shedWidth/2-0.12);
+      b.box(x,d.shedHeight/2,pz,d.shedPostWidth,d.shedHeight,d.shedPostWidth,SceneryColor.timber);
+    }
+    const x0=d.shedX-d.shedLength/2,x1=d.shedX+d.shedLength/2,z0=z-d.shedWidth/2,z1=z+d.shedWidth/2,ridge=d.shedHeight+0.42;
+    b.face([[x0,d.shedHeight,z0],[x0,ridge,z],[x1,ridge,z],[x1,d.shedHeight,z0]],SceneryColor.roofTile);
+    b.face([[x0,ridge,z],[x0,d.shedHeight,z1],[x1,d.shedHeight,z1],[x1,ridge,z]],SceneryColor.roofTile);
+    b.box(d.shedX,ridge,z,d.shedLength,0.045,0.1,SceneryColor.roofRidge);
+  }
+}
+class DioramaMeshFactory {
+  #settings;#track;
+  constructor(settings,track){this.#settings=settings;this.#track=track;}
+  build(){
+    const b=new MeshBuilder(),s=this.#settings,landscape=new LandscapeMeshFactory(s);
+    landscape.addTerrain(b);landscape.addFields(b);
+    for(const p of s.buildings)SceneryGeometry.flatBox(b,p.x,p.z,p.l+0.32,p.w+0.3,s.details.lotHeight,s.details.lotHeight,SceneryColor.gravel);
+    new RoadMeshFactory(this.#track).addRoads(b);
+    const buildings=new BuildingMeshFactory(s.building);
+    for(const p of s.buildings)buildings.addBuilding(b,p);
+    new VegetationMeshFactory(s,landscape).addTrees(b);new DepotMeshFactory().addShed(b);
+    this.#addParkedCars(b);return b.data;
+  }
+  #addParkedCars(b){
+    const d=this.#settings.details;
+    for(const p of d.cars){
+      const y=d.parkingY,r=d.vehicleWheelRadius;
+      b.box(p.x,y+r+d.carHeight*0.30,p.z,d.carLength,d.carHeight*0.55,d.carWidth,SceneryColor[p.color]);
+      b.box(p.x-0.04,y+r+d.carHeight*0.70,p.z,d.carLength*0.56,d.carHeight*0.38,d.carWidth*0.83,SceneryColor.carGlass);
+      b.box(p.x-0.04,y+r+d.carHeight*0.91,p.z,d.carLength*0.58,0.026,d.carWidth*0.87,SceneryColor[p.color]);
+      for(const end of [-1,1])for(const side of [-1,1])b.cylinderZ(p.x+end*d.carLength*0.29,y+r,p.z+side*d.carWidth/2,r,d.vehicleWheelWidth,SceneryColor.carTire,10);
+    }
+  }
+}
+class RailwayEquipmentMeshFactory {
+  #network; #config;
+  constructor(network,config){this.#network=network;this.#config=config;}
+  buildPoints(id){
+    const t=this.#config,route=this.#network.route(id),b=new MeshBuilder(),track=new TrackMeshFactory(t);
+    for(const span of route.spans){
+      if(!span.segment.turnout)continue;
+      const path=span.segment,length=Math.min(path.length/2,t.pointIndicatorLength);
+      for(const [start,end] of [[0,length],[path.length-length,path.length]])for(const side of [-1,1])
+        track.addRibbon(b,path,Math.max(2,Math.ceil(length/LayoutDesign.meshStep)),side*t.railGauge/2,t.railWidth*1.18,t.railY+t.railHeight+0.018,Color.pointMarker,Color.pointMarker,t.railY+t.railHeight,start,end);
+    }
+    return b.data;
+  }
+  buildSignal(aspect){
+    const b=new MeshBuilder(),t=this.#config;
+    b.box(0,0.08,0,0.30,0.16,0.30,Color.signalPole);
+    b.box(0,t.signalHeight/2,0,0.085,t.signalHeight,0.085,Color.signalPole);
+    b.box(0,t.signalHeight,0,0.24,0.57,t.signalHeadWidth,Color.signalHead);
+    // Only the approach face is lit; the back is not a signal for the opposite direction.
+    for(const [height,color] of [[t.signalHeight+0.13,aspect===SignalAspect.STOP?Color.signalRed:Color.signalUnlit],[t.signalHeight-0.13,aspect===SignalAspect.PROCEED?Color.signalGreen:Color.signalUnlit]]){
+      b.box(-0.132,height,0,0.035,t.signalLampSize,t.signalLampSize,color);
+    }
+    return b.data;
+  }
+}
+// Original low-poly DMU geometry based on recognizable body and livery features.
+const RailcarColor=Object.freeze({cream:"#ecd8a2",expressRed:"#ab3735",vermilion:"#d76d35",roof:"#989e99",roofEdge:"#707a79",
+  glass:"#426579",glassLight:"#75a0ae",rubber:"#30383a",metal:"#afb4b0",headlight:"#fff2bb",tail:"#8c2729",sign:"#efe5c6"});
+const RailcarDesign=Object.freeze({bodyBottom:0.40,bodyTop:0.965,roofHeight:0.12,roofSides:6,
+  endFrame:0.022,windowDepth:0.015,windowY:0.775,windowHeight:0.22,windowWidth:0.21,
+  windowStride:0.255,doorWidth:0.18,doorHeight:0.46,doorWindowHeight:0.15,
+  frontGlassHeight:0.19,frontGlassWidth:0.135,frontGlassY:0.80,frontDoorWidth:0.105,
+  headlightY:0.955,headlightSize:0.065,tailY:0.56,tailSize:0.041,
+  radiatorLength:0.25,radiatorWidth:0.17,radiatorHeight:0.07,bandHeight:0.245,lowerBandHeight:0.09});
+class VehicleMeshFactory {
+  #config;#design;
+  constructor(config,design=RailcarDesign){this.#config=config;this.#design=design;}
+  build(kind){
+    if(!Object.values(TrainId).includes(kind))throw new Error("未対応の気動車形式");
+    const b=new MeshBuilder(),c=this.#config,d=this.#design,express=kind===TrainId.KIHA58;
+    const body=express?RailcarColor.cream:RailcarColor.vermilion;
+    this.#chassis(b);
+    b.box(0,(d.bodyBottom+d.bodyTop)/2,0,c.bodyLength,d.bodyTop-d.bodyBottom,c.bodyWidth,body);
+    if(express){
+      b.box(0,d.windowY,0,c.bodyLength+0.006,d.bandHeight,c.bodyWidth+0.006,RailcarColor.expressRed);
+      b.box(0,d.bodyBottom+d.lowerBandHeight/2,0,c.bodyLength+0.010,d.lowerBandHeight,c.bodyWidth+0.009,RailcarColor.expressRed);
+    }
+    this.#roof(b,express);this.#side(b,express,body);
+    this.#cab(b,1,body,express);
+    if(express)this.#gangwayEnd(b,-1,body);else this.#cab(b,-1,body,false);
+    return b.data;
+  }
+  #chassis(b){
+    const c=this.#config;
+    b.box(0,0.336,0,c.bodyLength+0.04,0.13,c.bodyWidth+0.045,Color.frame);
+    for(const end of [-1,1]){
+      const truck=end*c.bogieSpacing/2;b.box(truck,0.285,0,0.67,0.105,0.31,Color.frame);
+      for(const axle of [-1,1])for(const side of [-1,1]){
+        const x=truck+axle*c.axleSpacing/2,z=side*0.128;
+        b.cylinderZ(x,0.302,z,c.wheelRadius,0.071,Color.wheel);
+        b.cylinderZ(x,0.302,z+side*0.039,0.043,0.014,Color.hub);
+      }
+      b.box(end*(c.bodyLength/2+0.09),0.38,0,0.19,0.075,0.10,Color.buffer);
+    }
+    b.box(0,0.275,0,0.62,0.15,0.30,Color.grille);
+    for(const end of [-1,1])b.box(end*0.42,0.285,0,0.23,0.12,0.24,Color.frame);
+  }
+  #roof(b,express){
+    const c=this.#config,d=this.#design,h=c.bodyLength/2,w=c.bodyWidth/2,
+      points=Array.from({length:d.roofSides+1},(_,i)=>{const a=Math.PI*i/d.roofSides;return [d.bodyTop+d.roofHeight*Math.sin(a),w*Math.cos(a)];});
+    const end=sign=>points.map(([y,z])=>[h*sign,y,z]);
+    const a=end(-1),z=end(1);
+    for(let i=0;i<points.length-1;i++)b.face([a[i],z[i],z[i+1],a[i+1]],RailcarColor.roof);
+    b.face(a.slice().reverse(),RailcarColor.roofEdge);b.face(z,RailcarColor.roofEdge);
+    for(const side of [-1,1])b.box(0,d.bodyTop,side*w,c.bodyLength,0.025,0.022,RailcarColor.roofEdge);
+    if(express){
+      for(const x of [-0.79,-0.26,0.27,0.80])b.box(x,d.bodyTop+d.roofHeight+0.035,0,d.radiatorLength,d.radiatorHeight,d.radiatorWidth,RailcarColor.roofEdge);
+    }else{
+      for(const x of [-0.62,0,0.62])b.box(x,d.bodyTop+d.roofHeight+0.028,0,0.12,0.056,0.18,RailcarColor.roofEdge);
+    }
+  }
+  #side(b,express,body){
+    const c=this.#config,d=this.#design,doorXs=express?[-1.13,1.04]:[-0.91,0.91];
+    for(const side of [-1,1]){
+      const z=side*(c.bodyWidth/2+0.014);
+      for(const x of doorXs)this.#door(b,x,z,side,body);
+      for(let x=-0.83;x<=0.84;x+=d.windowStride){
+        if(doorXs.some(door=>Math.abs(x-door)<d.doorWidth/2+d.windowWidth/2+0.035))continue;
+        this.#sideWindow(b,x,z,side,d.windowWidth,d.windowHeight,!express);
+      }
+      for(const x of express?[1.22]:[-1.18,1.18])this.#sideWindow(b,x,z,side,0.13,0.18,false);
+      b.box(0,0.51,z+side*0.009,0.21,0.028,0.012,express?RailcarColor.expressRed:RailcarColor.cream);
+    }
+  }
+  #sideWindow(b,x,z,side,w,h,split){
+    const d=this.#design;
+    b.box(x,d.windowY,z,w+0.024,h+0.026,d.windowDepth,RailcarColor.rubber);
+    b.box(x,d.windowY,z+side*0.009,w,h,0.012,RailcarColor.glass);
+    b.box(x,d.windowY+h/2-0.023,z+side*0.018,w,0.024,0.009,RailcarColor.glassLight);
+    if(split)b.box(x,d.windowY-0.025,z+side*0.020,w,0.017,0.011,RailcarColor.metal);
+  }
+  #door(b,x,z,side,body){
+    const d=this.#design,y=d.bodyBottom+d.doorHeight/2+0.025;
+    b.box(x,y,z,d.doorWidth+0.022,d.doorHeight+0.025,0.018,RailcarColor.roofEdge);
+    b.box(x,y,z+side*0.012,d.doorWidth,d.doorHeight,0.018,body);
+    b.box(x,y+0.094,z+side*0.024,d.doorWidth*0.68,d.doorWindowHeight,0.014,RailcarColor.glass);
+    b.box(x,0.395,z,d.doorWidth+0.035,0.035,0.045,Color.frame);
+  }
+  #cab(b,end,body,express){
+    const c=this.#config,d=this.#design,x=end*(c.bodyLength/2+d.endFrame);
+    b.box(x,d.frontGlassY,0,0.022,0.245,c.bodyWidth*0.93,express?RailcarColor.expressRed:body);
+    for(const side of [-1,1]){
+      b.box(x+end*0.015,d.frontGlassY,side*0.135,0.024,d.frontGlassHeight,d.frontGlassWidth,RailcarColor.rubber);
+      b.box(x+end*0.033,d.frontGlassY,side*0.135,0.015,d.frontGlassHeight-0.025,d.frontGlassWidth-0.015,RailcarColor.glass);
+      b.box(x+end*0.027,d.headlightY,side*0.145,0.026,d.headlightSize+0.018,d.headlightSize+0.018,RailcarColor.metal);
+      b.box(x+end*0.047,d.headlightY,side*0.145,0.019,d.headlightSize,d.headlightSize,RailcarColor.headlight);
+      b.box(x+end*0.035,d.tailY,side*0.16,0.016,d.tailSize,d.tailSize,RailcarColor.tail);
+    }
+    b.box(x+end*0.026,0.70,0,0.026,0.43,d.frontDoorWidth+0.020,RailcarColor.rubber);
+    b.box(x+end*0.043,0.70,0,0.020,0.40,d.frontDoorWidth,body);
+    b.box(x+end*0.055,d.frontGlassY,0,0.017,0.147,d.frontDoorWidth*0.67,RailcarColor.glass);
+    b.box(x+end*0.042,0.974,0,0.020,0.052,0.12,RailcarColor.sign);
+    b.box(x+end*0.018,0.440,0,0.035,0.07,c.bodyWidth*0.86,express?RailcarColor.expressRed:body);
+  }
+  #gangwayEnd(b,end,body){
+    const c=this.#config,x=end*(c.bodyLength/2+0.013);
+    b.box(x,0.69,0,0.03,0.47,0.19,RailcarColor.rubber);
+    b.box(x+end*0.024,0.69,0,0.018,0.40,0.12,body);
+    b.box(x+end*0.035,0.79,0,0.012,0.18,0.085,RailcarColor.glass);
+  }
+}
+
+class CameraController {
+  #mode=CameraMode.OVERVIEW; #azimuth; #elevation; #distance; #config;
+  constructor(config){this.#config=config;this.reset();}
+  get mode(){return this.#mode;}
+  setMode(mode){if(Object.values(CameraMode).includes(mode))this.#mode=mode;}
+  orbit(dx,dy){if(this.#mode!==CameraMode.OVERVIEW)return;this.#azimuth-=dx*this.#config.dragSensitivity;this.#elevation=Math3D.clamp(this.#elevation+dy*this.#config.dragSensitivity,this.#config.minElevation,this.#config.maxElevation);}
+  zoom(delta){if(this.#mode!==CameraMode.OVERVIEW)return;this.#distance=Math3D.clamp(this.#distance*Math.exp(delta*this.#config.zoomSensitivity),this.#config.minDistance,this.#config.maxDistance);}
+  reset(){this.#mode=CameraMode.OVERVIEW;this.#azimuth=this.#config.initialAzimuth;this.#elevation=this.#config.initialElevation;this.#distance=this.#config.initialDistance;}
+  view(train,aspect){
+    const c=this.#config,p=train.leadingPose;
+    let eye,target;
+    if(this.#mode===CameraMode.TRACKSIDE){eye=c.tracksideEye;target=c.tracksideTarget;}
+    else if(this.#mode===CameraMode.CAB){eye=[p.x+p.dx*c.cabForward,c.cabHeight,p.z+p.dz*c.cabForward];target=[eye[0]+p.dx*5,0.61,eye[2]+p.dz*5];}
+    else if(this.#mode===CameraMode.CHASE){eye=[p.x-p.dx*c.chaseDistance-p.dz*c.chaseSide,c.chaseHeight,p.z-p.dz*c.chaseDistance+p.dx*c.chaseSide];target=[p.x+p.dx*1.7,0.45,p.z+p.dz*1.7];}
+    else {
+      target=c.overviewTarget;
+      // Portrait view needs more vertical distance to keep the complete board visible.
+      const distance=this.#distance*Math.max(1,1.65/aspect),horizontal=distance*Math.cos(this.#elevation);
+      eye=[target[0]+Math.sin(this.#azimuth)*horizontal,target[1]+distance*Math.sin(this.#elevation),target[2]+Math.cos(this.#azimuth)*horizontal];
+    }
+    return Math3D.multiply(Math3D.perspective(c.fov,aspect,c.near,c.far),Math3D.lookAt(eye,target));
+  }
+}
+// Camera-only demonstration. It never changes train power, route, or signals.
+class CameraDemo {
+  #camera;#sequence;#intervalMs;#active=false;#index=0;#elapsedMs=0;#lastTimestamp=null;
+  constructor(camera,sequence,intervalSeconds){
+    if(!Array.isArray(sequence)||sequence.length===0||!sequence.every(mode=>CameraSequence.includes(mode))||
+       !Number.isFinite(intervalSeconds)||intervalSeconds<=0)throw new RangeError("Invalid camera demo configuration");
+    this.#camera=camera;this.#sequence=Object.freeze(sequence.slice());this.#intervalMs=intervalSeconds*1000;
+  }
+  get active(){return this.#active;}
+  get intervalSeconds(){return this.#intervalMs/1000;}
+  get remainingSeconds(){return this.#active?Math.ceil(Math.max(0,this.#intervalMs-this.#elapsedMs)/1000):0;}
+  start(){
+    this.#active=true;this.#index=0;this.#elapsedMs=0;this.suspendClock();
+    this.#camera.setMode(this.#sequence[this.#index]);
+  }
+  stop(){this.#active=false;this.#elapsedMs=0;this.suspendClock();}
+  toggle(){if(this.#active)this.stop();else this.start();}
+  selectManual(mode){if(!this.#sequence.includes(mode))return false;this.stop();this.#camera.setMode(mode);return true;}
+  // Visibility changes discard the hidden-time gap, retaining the current countdown.
+  suspendClock(){this.#lastTimestamp=null;}
+  update(timestamp){
+    if(!this.#active||!Number.isFinite(timestamp))return;
+    if(this.#lastTimestamp===null){this.#lastTimestamp=timestamp;return;}
+    if(timestamp<this.#lastTimestamp)return;
+    this.#elapsedMs+=timestamp-this.#lastTimestamp;this.#lastTimestamp=timestamp;
+    const steps=Math.floor(this.#elapsedMs/this.#intervalMs);
+    if(steps===0)return;
+    this.#elapsedMs%=this.#intervalMs;
+    this.#index=(this.#index+steps)%this.#sequence.length;
+    this.#camera.setMode(this.#sequence[this.#index]);
+  }
+}
+class GpuMesh {
+  constructor(gl,data){this.gl=gl;this.solid=this.#buffer(data.vertices);this.wire=this.#buffer(data.lines);this.vertexCount=data.vertices.length/9;this.lineCount=data.lines.length/3;}
+  #buffer(data){const gl=this.gl,buffer=gl.createBuffer();if(!buffer)throw new Error("GPUバッファを作成できません");gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);return buffer;}
+  dispose(){this.gl.deleteBuffer(this.solid);this.gl.deleteBuffer(this.wire);}
+}
+class WebGLRenderer {
+  #canvas; #gl; #program; #attributes; #uniforms; #config; #meshes; #network; #wire=false; #sceneryVisible=true; #invalid=false;
+  constructor(canvas,layout,scenery,vehicleFactory,equipment,network,config){
+    this.#canvas=canvas;this.#config=config;this.#network=network;
+    const gl=canvas.getContext("webgl",{alpha:false,antialias:true});if(!gl)throw new Error("WebGLに対応したブラウザー、またはGPU設定が必要です。");
+    this.#gl=gl;
+    this.#program=this.#createProgram();
+    this.#attributes=Object.fromEntries(["aPosition","aNormal","aColor"].map(n=>[n,gl.getAttribLocation(this.#program,n)]));
+    this.#uniforms=Object.fromEntries(["uViewProjection","uModel","uLight","uAmbient","uWire","uWireColor"].map(n=>[n,gl.getUniformLocation(this.#program,n)]));
+    this.#meshes={layout:new GpuMesh(gl,layout),scenery:new GpuMesh(gl,scenery),kiha58:new GpuMesh(gl,vehicleFactory.build(TrainId.KIHA58)),kiha40:new GpuMesh(gl,vehicleFactory.build(TrainId.KIHA40)),
+      signalRed:new GpuMesh(gl,equipment.buildSignal(SignalAspect.STOP)),signalGreen:new GpuMesh(gl,equipment.buildSignal(SignalAspect.PROCEED))};
+    for(const route of network.routes)this.#meshes["points/"+route.id]=new GpuMesh(gl,equipment.buildPoints(route.id));
+    gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
+  }
+  #createProgram(){
+    const gl=this.#gl;
+    const vs=`attribute vec3 aPosition; attribute vec3 aNormal; attribute vec3 aColor;
+      uniform mat4 uViewProjection; uniform mat4 uModel; uniform vec3 uLight;
+      uniform float uAmbient; uniform bool uWire; uniform vec3 uWireColor;
+      varying vec3 vColor;
+      void main(){gl_Position=uViewProjection*uModel*vec4(aPosition,1.0);
+        if(uWire){vColor=uWireColor;}else{vec3 n=normalize(mat3(uModel)*aNormal);float lighting=uAmbient+(1.0-uAmbient)*max(dot(n,normalize(uLight)),0.0);vColor=aColor*lighting;}}`;
+    const fs=`precision mediump float; varying vec3 vColor; void main(){gl_FragColor=vec4(vColor,1.0);}`;
+    const shaders=[[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]].map(([kind,source])=>{
+      const shader=gl.createShader(kind);if(!shader)throw new Error("シェーダー作成失敗");gl.shaderSource(shader,source);gl.compileShader(shader);
+      if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS)){const details=gl.getShaderInfoLog(shader);gl.deleteShader(shader);throw new Error(details);}return shader;
+    });
+    const program=gl.createProgram();if(!program)throw new Error("WebGLプログラム作成失敗");
+    for(const shader of shaders)gl.attachShader(program,shader);gl.linkProgram(program);
+    for(const shader of shaders)gl.deleteShader(shader);
+    if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program));return program;
+  }
+  set wire(value){this.#wire=Boolean(value);} get wire(){return this.#wire;}
+  set sceneryVisible(value){this.#sceneryVisible=Boolean(value);} get sceneryVisible(){return this.#sceneryVisible;}
+  invalidate(){this.#invalid=true;}
+  #resize(){
+    const canvas=this.#canvas,r=Math.min(window.devicePixelRatio||1,this.#config.maxPixelRatio);
+    const w=Math.max(1,Math.round(canvas.clientWidth*r)),h=Math.max(1,Math.round(canvas.clientHeight*r));
+    if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
+    this.#gl.viewport(0,0,w,h);return w/h;
+  }
+  render(fleet,camera){
+    if(this.#invalid)return;
+    const gl=this.#gl,u=this.#uniforms,r=this.#config,aspect=this.#resize();
+    gl.clearColor(...(this.#wire?r.wireBackground:r.background));gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+    gl.useProgram(this.#program);gl.uniformMatrix4fv(u.uViewProjection,false,camera.view(fleet.activeTrain,aspect));
+    gl.uniform3fv(u.uLight,r.lightDirection);gl.uniform1f(u.uAmbient,r.ambient);gl.uniform3fv(u.uWireColor,r.wireColor);gl.uniform1i(u.uWire,this.#wire?1:0);
+    this.#draw(this.#meshes.layout,Math3D.identity());
+    if(this.#sceneryVisible)this.#draw(this.#meshes.scenery,Math3D.identity());
+    this.#draw(this.#meshes["points/"+fleet.activeTrain.routeId],Math3D.identity());
+    for(const location of this.#network.signalLocations){
+      const mesh=fleet.signalAspect(location)===SignalAspect.STOP?"signalRed":"signalGreen";
+      this.#draw(this.#meshes[mesh],Math3D.poseMatrix(location.pose));
+    }
+    for(const train of fleet.trains)for(const car of train.cars)this.#draw(this.#meshes[car.kind],Math3D.poseMatrix(train.renderPose(car)));
+  }
+  #draw(mesh,matrix){
+    const gl=this.#gl,a=this.#attributes;gl.uniformMatrix4fv(this.#uniforms.uModel,false,matrix);
+    if(this.#wire){
+      gl.bindBuffer(gl.ARRAY_BUFFER,mesh.wire);gl.enableVertexAttribArray(a.aPosition);gl.vertexAttribPointer(a.aPosition,3,gl.FLOAT,false,12,0);
+      gl.disableVertexAttribArray(a.aNormal);gl.disableVertexAttribArray(a.aColor);gl.drawArrays(gl.LINES,0,mesh.lineCount);
+    }else{
+      gl.bindBuffer(gl.ARRAY_BUFFER,mesh.solid);
+      for(const [name,offset] of [["aPosition",0],["aNormal",12],["aColor",24]]){gl.enableVertexAttribArray(a[name]);gl.vertexAttribPointer(a[name],3,gl.FLOAT,false,36,offset);}
+      gl.drawArrays(gl.TRIANGLES,0,mesh.vertexCount);
+    }
+  }
+  dispose(){Object.values(this.#meshes).forEach(m=>m.dispose());this.#gl.deleteProgram(this.#program);this.#invalid=true;}
+}
+// Original procedural equipment sound: no recordings, samples, music, or network requests.
+class AudioEngine {
+  #context=null; #engine; #rolling; #noiseFilter; #engineGain; #rollingGain; #master; #pulseGain; #pulse; #enabled=false; #volume; #config;
+  constructor(config){this.#config=config;this.#volume=config.initialVolume;}
+  get enabled(){return this.#enabled;}
+  setVolume(value){if(Number.isFinite(value)){this.#volume=Math3D.clamp(value,0,1);this.#applyMaster();}}
+  async toggle(){
+    if(this.#enabled){this.#enabled=false;this.#applyMaster();return false;}
+    try{
+      if(!this.#context)this.#initialize();
+      await this.#context.resume();this.#enabled=true;this.#applyMaster();return true;
+    }catch(error){this.#enabled=false;if(this.#context){await this.#context.close().catch(e=>console.warn("Audio close failed",e));this.#context=null;}throw error;}
+  }
+  #initialize(){
+    const AudioContextClass=window.AudioContext||window.webkitAudioContext;if(!AudioContextClass)throw new Error("Web Audio非対応");
+    const c=this.#context=new AudioContextClass(),a=this.#config;
+    this.#master=c.createGain();this.#master.gain.value=0;this.#master.connect(c.destination);
+    this.#engine=c.createOscillator();this.#engine.type="triangle";this.#engine.frequency.value=a.basePitch;
+    this.#engineGain=c.createGain();this.#engineGain.gain.value=0;this.#engine.connect(this.#engineGain).connect(this.#master);this.#engine.start();
+    const length=Math.floor(c.sampleRate*a.noiseSeconds),buffer=c.createBuffer(1,length,c.sampleRate),data=buffer.getChannelData(0);
+    for(let i=0;i<length;i++)data[i]=Math.random()*2-1;
+    this.#rolling=c.createBufferSource();this.#rolling.buffer=buffer;this.#rolling.loop=true;
+    this.#noiseFilter=c.createBiquadFilter();this.#noiseFilter.type="bandpass";this.#noiseFilter.Q.value=0.8;
+    this.#rollingGain=c.createGain();this.#rollingGain.gain.value=0;this.#rolling.connect(this.#noiseFilter).connect(this.#rollingGain).connect(this.#master);
+    this.#pulse=c.createOscillator();this.#pulse.type="sine";this.#pulse.frequency.value=1;
+    this.#pulseGain=c.createGain();this.#pulseGain.gain.value=0;this.#pulse.connect(this.#pulseGain).connect(this.#rollingGain.gain);
+    this.#rolling.start();this.#pulse.start();
+  }
+  #applyMaster(){if(this.#context)this.#master.gain.setTargetAtTime(this.#enabled?this.#volume*this.#config.maxGain:0,this.#context.currentTime,this.#config.smoothing);}
+  update(physics){
+    if(!this.#context||!this.#enabled)return;
+    const a=this.#config,t=this.#context.currentTime,s=physics.speed/Settings.maxSpeed,p=physics.power;
+    this.#engine.frequency.setTargetAtTime(a.basePitch+a.maxPitch*p,t,a.smoothing);
+    this.#engineGain.gain.setTargetAtTime(0.065+0.23*p,t,a.smoothing);
+    this.#noiseFilter.frequency.setTargetAtTime(a.railBase+a.railRange*s,t,a.smoothing);
+    this.#rollingGain.gain.setTargetAtTime(s*0.65,t,a.smoothing);
+    this.#pulse.frequency.setTargetAtTime(1+s*a.clackRate*8,t,a.smoothing);
+    this.#pulseGain.gain.setTargetAtTime(s*0.12,t,a.smoothing);
+  }
+  dispose(){if(this.#context){this.#context.close().catch(e=>console.warn("Audio close failed",e));this.#context=null;}this.#enabled=false;}
+}
+class ControlPanel {
+  #el; #fleet; #camera; #demo; #renderer; #audio; #abort=new AbortController(); #audioBusy=false;
+  constructor(doc,fleet,camera,demo,renderer,audio){
+    this.#fleet=fleet;this.#camera=camera;this.#demo=demo;this.#renderer=renderer;this.#audio=audio;
+    const ids=["scene","speedDisplay","stateDisplay","viewDisplay","viewHint","demoButton","throttle","throttleValue","forward","reverse","brake","driveNote","sceneryButton","wireButton","fullButton","soundButton","soundStatus","volume","reset","errorDisplay"];
+    this.#el=Object.fromEntries(ids.map(id=>[id,doc.getElementById(id)]));
+    this.cameraButtons=[...doc.querySelectorAll("[data-camera]")];this.#bind(doc);
+  }
+  get #train(){return this.#fleet.activeTrain;}
+  get #physics(){return this.#train.physics;}
+  #on(target,event,handler,options={}){target.addEventListener(event,handler,{...options,signal:this.#abort.signal});}
+  #bind(doc){
+    const e=this.#el;
+    this.#on(e.throttle,"input",()=>this.#physics.setPower(Number(e.throttle.value)/100));
+    this.#on(e.forward,"click",()=>this.#direction(Direction.FORWARD));
+    this.#on(e.reverse,"click",()=>this.#direction(Direction.REVERSE));
+    this.#on(e.brake,"click",()=>this.#physics.setBrake(!this.#physics.braking));
+    this.#on(e.sceneryButton,"click",()=>{
+      this.#renderer.sceneryVisible=!this.#renderer.sceneryVisible;
+      this.#pressed(e.sceneryButton,this.#renderer.sceneryVisible);
+      e.sceneryButton.textContent=this.#renderer.sceneryVisible?"ジオラマ ON":"ジオラマ OFF";
+    });
+    this.#on(e.wireButton,"click",()=>{this.#renderer.wire=!this.#renderer.wire;this.#pressed(e.wireButton,this.#renderer.wire);});
+    this.#on(e.demoButton,"click",()=>this.#demo.toggle());
+    for(const button of this.cameraButtons)this.#on(button,"click",()=>this.#demo.selectManual(button.dataset.camera));
+    this.#on(e.fullButton,"click",()=>this.#toggleFull(doc));
+    this.#on(doc,"fullscreenchange",()=>{this.#pressed(e.fullButton,Boolean(doc.fullscreenElement));e.fullButton.textContent=doc.fullscreenElement?"全画面解除":"全画面";});
+    this.#on(e.soundButton,"click",()=>this.#toggleAudio());
+    this.#on(e.volume,"input",()=>this.#audio.setVolume(Number(e.volume.value)/100));
+    this.#on(e.reset,"click",()=>{this.#demo.stop();this.#fleet.reset();this.#camera.reset();});
+    this.#on(window,"keydown",event=>this.#key(event));
+    this.#bindPointer(e.scene);
+  }
+  #pressed(button,value){const next=String(Boolean(value));if(button.getAttribute("aria-pressed")!==next)button.setAttribute("aria-pressed",next);}
+  #text(element,value){if(element.textContent!==value)element.textContent=value;}
+  #value(element,value){if(element.value!==value)element.value=value;}
+  #direction(direction){if(!this.#physics.setDirection(direction))this.#el.driveNote.textContent="完全に停止し、出力を0%にしてください。";}
+  #key(event){
+    if(event.ctrlKey||event.metaKey||event.altKey||event.target?.matches?.("input,button,textarea,select,[contenteditable]"))return;
+    const p=this.#physics;
+    if(event.key==="ArrowUp"||event.key==="ArrowDown"){event.preventDefault();p.setPower(p.power+(event.key==="ArrowUp"?1:-1)*Settings.throttleStep/100);}
+    else if(event.code==="Space"){event.preventDefault();if(!event.repeat)p.setBrake(!p.braking);}
+    else if(["1","2","3","4"].includes(event.key))this.#demo.selectManual(CameraSequence[Number(event.key)-1]);
+  }
+  #bindPointer(canvas){
+    let activeId=null,lastX=0,lastY=0;
+    this.#on(canvas,"pointerdown",event=>{if(event.button!==0||activeId!==null)return;activeId=event.pointerId;lastX=event.clientX;lastY=event.clientY;canvas.setPointerCapture(activeId);canvas.focus({preventScroll:true});});
+    this.#on(canvas,"pointermove",event=>{if(event.pointerId!==activeId)return;this.#camera.orbit(event.clientX-lastX,event.clientY-lastY);lastX=event.clientX;lastY=event.clientY;});
+    const release=event=>{if(event.pointerId===activeId)activeId=null;};
+    for(const type of ["pointerup","pointercancel","lostpointercapture"])this.#on(canvas,type,release);
+    this.#on(canvas,"wheel",event=>{if(this.#camera.mode!==CameraMode.OVERVIEW)return;event.preventDefault();const factor=event.deltaMode===1?16:event.deltaMode===2?canvas.clientHeight:1;this.#camera.zoom(event.deltaY*factor);},{passive:false});
+  }
+  async #toggleFull(doc){
+    try{if(doc.fullscreenElement)await doc.exitFullscreen();else if(doc.body.requestFullscreen)await doc.body.requestFullscreen();else throw new Error("全画面API非対応");}
+    catch(error){console.warn(error);this.#el.fullButton.textContent="全画面不可";}
+  }
+  async #toggleAudio(){
+    if(this.#audioBusy)return;this.#audioBusy=true;
+    try{const enabled=await this.#audio.toggle();this.#pressed(this.#el.soundButton,enabled);this.#el.soundButton.textContent=enabled?"サウンド ON":"サウンド OFF";this.#el.soundStatus.textContent=enabled?"ON":"OFF";}
+    catch(error){console.warn(error);this.#el.soundStatus.textContent="利用不可";}
+    finally{this.#audioBusy=false;}
+  }
+  update(){
+    const e=this.#el,p=this.#physics,mode=this.#camera.mode,percent=String(Math.round(p.power*100));
+    this.#value(e.speedDisplay,String(Math.round(p.speed)));this.#text(e.stateDisplay,this.#train.signalIntervention?(p.stopped?"自動停止":"自動制動"):p.stopped?(p.braking?"停止（制動）":"停止"):p.braking?"制動中":p.direction===Direction.FORWARD?"前進":"後進");
+    this.#value(e.throttle,percent);this.#value(e.throttleValue,percent+"%");
+    this.#pressed(e.forward,p.direction===Direction.FORWARD);this.#pressed(e.reverse,p.direction===Direction.REVERSE);this.#pressed(e.brake,p.braking);
+    if(e.forward.disabled===p.canReverse)e.forward.disabled=!p.canReverse;if(e.reverse.disabled===p.canReverse)e.reverse.disabled=!p.canReverse;
+    this.#text(e.driveNote,p.canReverse?"停止・出力0%で方向切替　画面選択後 Space：制動":"方向切替は停止・出力0%のときのみ");
+    this.#pressed(e.demoButton,this.#demo.active);
+    this.#text(e.demoButton,this.#demo.active?"デモ ON":"デモ OFF");
+    this.#text(e.viewDisplay,this.#demo.active?"デモ："+CameraLabels[mode]+" · 次 "+this.#demo.remainingSeconds+"秒":CameraLabels[mode]);
+    this.#text(e.viewHint,this.#demo.active?this.#demo.intervalSeconds+"秒ごとに視点切替　視点ボタン・1–4で解除":mode===CameraMode.OVERVIEW?"ドラッグ：回転・傾き　ホイール：ズーム":"1–4：視点切替");
+    for(const button of this.cameraButtons)this.#pressed(button,button.dataset.camera===mode);
+  }
+  showError(message){this.#el.errorDisplay.hidden=false;this.#el.errorDisplay.textContent=message;}
+  dispose(){this.#abort.abort();}
+}
+class RailwayControlPanel {
+  #fleet;#signals;#el;#abort=new AbortController();#map;#routes;#signalButtons;
+  constructor(doc,fleet,signals,network){
+    this.#fleet=fleet;this.#signals=signals;
+    this.#el=Object.fromEntries(["pointNote","signalNote","routeStatus","trackMap"].map(id=>[id,doc.getElementById(id)]));
+    this.#routes=[...doc.querySelectorAll("[data-route]")];this.#signalButtons=[...doc.querySelectorAll("[data-station]")];
+    this.#map=new TrackMap(this.#el.trackMap,network);
+    for(const button of this.#routes)this.#bind(button,()=>fleet.selectRoute(button.dataset.route));
+    for(const button of this.#signalButtons)this.#bind(button,()=>signals.toggle(button.dataset.station,Number(button.dataset.direction)));
+  }
+  #bind(button,handler){button.addEventListener("click",handler,{signal:this.#abort.signal});}
+  #text(element,value){if(element.textContent!==value)element.textContent=value;}
+  #routeButton(button,train){
+    const id=button.dataset.route,current=train.routeId===id,pending=train.pendingRoute===id;
+    button.setAttribute("aria-pressed",String(current));button.dataset.pending=String(pending);
+    button.disabled=!this.#fleet.canSelectRoute(id);
+  }
+  #signalButton(button){
+    const station=button.dataset.station,dir=Number(button.dataset.direction);
+    const aspect=this.#fleet.stationAspect(station,dir),manual=this.#signals.aspect(station,dir)===SignalAspect.STOP;
+    button.dataset.aspect=aspect;button.setAttribute("aria-pressed",String(manual));
+    this.#text(button,(dir===Direction.FORWARD?"前進":"後進")+(manual?"：停止":aspect===SignalAspect.STOP?"：閉塞":"：進行"));
+  }
+  update(now){
+    const e=this.#el,t=this.#fleet.activeTrain;
+    for(const button of this.#routes)this.#routeButton(button,t);
+    for(const button of this.#signalButtons)this.#signalButton(button);
+    this.#text(e.pointNote,t.pendingRoute?"予約："+RouteLabels[t.pendingRoute]+"（共通線路に入ると切替）":"進路選択：外周↔内周は連絡周回経由。現在の進路で予約解除");
+    this.#text(e.signalNote,t.signalIntervention?t.stopReason+"：自動制動・停止":"信号・閉塞で自動停止。基地の終端からは後進");
+    this.#text(e.routeStatus,RouteLabels[t.routeId]+(t.pendingRoute?" → "+RouteLabels[t.pendingRoute]:""));
+    e.routeStatus.dataset.locked=String(Boolean(t.pendingRoute));this.#map.draw(this.#fleet,now);
+  }
+  dispose(){this.#abort.abort();}
+}
+class TrackMap {
+  #canvas;#context;#paths;#lastTime=-Infinity;#lastKey="";
+  constructor(canvas,network){
+    this.#canvas=canvas;this.#context=canvas.getContext("2d");
+    this.#paths=network.segments.map(segment=>{
+      const count=Math.max(2,Math.ceil(segment.length/LayoutDesign.mapStep));
+      return {segment,points:Array.from({length:count+1},(_,i)=>segment.sample(i*segment.length/count))};
+    });
+  }
+  draw(fleet,now){
+    if(!this.#context)return;
+    const canvas=this.#canvas,dpr=Math.min(window.devicePixelRatio||1,Settings.render.maxPixelRatio);
+    const width=Math.max(1,Math.round(canvas.clientWidth*dpr)),height=Math.max(1,Math.round(canvas.clientHeight*dpr));
+    const train=fleet.activeTrain,key=[width,height,train.routeId,train.pendingRoute,train.id].join("/");
+    if(key===this.#lastKey&&now-this.#lastTime<LayoutDesign.mapUpdateMs)return;
+    this.#lastKey=key;this.#lastTime=now;if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}
+    const ctx=this.#context,pad=6*dpr,scale=Math.max(0.01,Math.min((width-pad*2)/(Settings.render.groundHalfX*2),(height-pad*2)/(Settings.render.groundHalfZ*2)));
+    const x=p=>width/2+p.x*scale,y=p=>height/2-p.z*scale;
+    ctx.clearRect(0,0,width,height);ctx.lineCap="round";ctx.lineJoin="round";
+    const occupied=new Set(fleet.trains.flatMap(t=>[...fleet.occupied(t)]));
+    for(const path of this.#paths){
+      ctx.beginPath();path.points.forEach((p,i)=>i===0?ctx.moveTo(x(p),y(p)):ctx.lineTo(x(p),y(p)));
+      const active=train.route.has(path.segment.id);
+      ctx.strokeStyle=active?"#83d7ac":occupied.has(path.segment.block)?"#b4976c":"#718082";ctx.lineWidth=(active?2.1:1.2)*dpr;ctx.stroke();
+    }
+    for(const t of fleet.trains){
+      const p=t.leadingPose;
+      ctx.beginPath();ctx.arc(x(p),y(p),(t===train?4:3)*dpr,0,Math.PI*2);
+      ctx.fillStyle=t.id===TrainId.KIHA58?"#f1d7a1":"#e68a43";ctx.fill();
+      if(t===train){ctx.lineWidth=dpr;ctx.strokeStyle="#fff1ca";ctx.stroke();}
+    }
+  }
+}
+class FleetControlPanel {
+  #fleet;#buttons;#status;#station;#active;#note;#abort=new AbortController();
+  constructor(doc,fleet){
+    this.#fleet=fleet;this.#buttons=[...doc.querySelectorAll("[data-train]")];
+    this.#status=new Map(fleet.trains.map(t=>[t.id,doc.getElementById(t.id+"Status")]));
+    this.#station=doc.getElementById("stationStop");this.#active=doc.getElementById("activeTrainDisplay");this.#note=doc.getElementById("fleetNote");
+    for(const button of this.#buttons)button.addEventListener("click",()=>fleet.select(button.dataset.train),{signal:this.#abort.signal});
+    this.#station.addEventListener("click",()=>fleet.activeTrain.toggleStationRequest(),{signal:this.#abort.signal});
+  }
+  #text(el,value){if(el.textContent!==value)el.textContent=value;}
+  update(){
+    const active=this.#fleet.activeTrain;
+    for(const train of this.#fleet.trains){
+      const location=train.location;
+      const speed=Math.round(train.physics.speed),state=train.signalIntervention?train.stopReason:train.physics.stopped?"停止":"走行";
+      this.#text(this.#status.get(train.id),location+" · "+speed+" km/h · "+state);
+      const button=this.#buttons.find(b=>b.dataset.train===train.id);
+      if(button)button.setAttribute("aria-pressed",String(train===active));
+    }
+    this.#text(this.#active,active.label);
+    this.#station.setAttribute("aria-pressed",String(active.stationRequest));
+    this.#text(this.#station,active.stationRequest?"次駅停車予約 ON（解除）":"次駅停車予約 OFF");
+    this.#text(this.#note,active.signalIntervention?active.stopReason+"。解除・進行確認後に再加速":"車両切替後も他列車は運転継続");
+  }
+  dispose(){this.#abort.abort();}
+}
+class RailwayApplication {
+  #fleet;#camera;#demo;#renderer;#audio;#controls;#railwayControls;#fleetControls;#frame=0;#lastTime=null;#abort=new AbortController();#running=false;
+  constructor(doc){
+    const track=new TrackNetwork(Settings.track),signals=new RailwaySignals(Settings.track);
+    this.#fleet=new TrainFleet(track,signals,Settings,TrainSpecs);this.#camera=new CameraController(Settings.camera);this.#demo=new CameraDemo(this.#camera,CameraSequence,Settings.demo.intervalSeconds);
+    this.#renderer=new WebGLRenderer(doc.getElementById("scene"),new LayoutMeshFactory(track,Settings).build(),new DioramaMeshFactory(DioramaSettings,Settings.track).build(),new VehicleMeshFactory(Settings.train),new RailwayEquipmentMeshFactory(track,Settings.track),track,Settings.render);
+    this.#audio=new AudioEngine(Settings.audio);this.#controls=new ControlPanel(doc,this.#fleet,this.#camera,this.#demo,this.#renderer,this.#audio);this.#railwayControls=new RailwayControlPanel(doc,this.#fleet,signals,track);this.#fleetControls=new FleetControlPanel(doc,this.#fleet);
+    doc.getElementById("scene").addEventListener("webglcontextlost",event=>{event.preventDefault();this.#renderer.invalidate();this.stop();this.#audio.dispose();this.#controls.showError("WebGL接続が失われました。ページを再読み込みしてください。");},{signal:this.#abort.signal});
+    window.addEventListener("pagehide",event=>{if(!event.persisted)this.dispose();},{signal:this.#abort.signal});
+    doc.addEventListener("visibilitychange",()=>{this.#lastTime=null;this.#demo.suspendClock();},{signal:this.#abort.signal});
+  }
+  start(){if(this.#running)return;this.#running=true;this.#frame=requestAnimationFrame(this.#tick);}
+  #tick=(now)=>{
+    if(!this.#running)return;
+    try{
+      const dt=this.#lastTime===null?0:Math3D.clamp((now-this.#lastTime)/1000,0,Settings.maxFrameTime);this.#lastTime=now;
+      this.#fleet.update(dt);this.#demo.update(now);this.#renderer.render(this.#fleet,this.#camera);this.#audio.update(this.#fleet.activeTrain.physics);this.#controls.update();this.#railwayControls.update(now);this.#fleetControls.update();
+      this.#frame=requestAnimationFrame(this.#tick);
+    }catch(error){console.error(error);this.stop();this.#audio.dispose();this.#controls.showError("描画を継続できません。再読み込みしてください。");}
+  };
+  stop(){this.#running=false;cancelAnimationFrame(this.#frame);this.#lastTime=null;this.#demo.stop();}
+  dispose(){this.stop();this.#abort.abort();this.#controls.dispose();this.#railwayControls.dispose();this.#fleetControls.dispose();this.#audio.dispose();this.#renderer.dispose();}
+}
+try { new RailwayApplication(document).start(); }
+catch(error){console.error(error);const display=document.getElementById("errorDisplay");display.hidden=false;display.textContent="初期化に失敗しました。"+error.message;}
+</script>
+</body>
+</html>
