@@ -1,0 +1,1097 @@
+<!DOCTYPE html>
+<!--
+===============================================================================
+ RC Yacht Simulator V4.0
+ File: rc_yacht_simulator_v4_0.html
+ Release date: 2026-12-29
+
+ Copyright (c) 2026 Yasuhiro Kaizu. All rights reserved.
+
+ Description:
+   Standalone RC sailing simulator with five yacht types, a natural lake,
+   wireframe and solid Canvas 2D rendering, and fullscreen display.
+
+ Requirements:
+   Modern browser with JavaScript, Canvas 2D and optional Fullscreen API.
+   No external libraries, assets, network connections or installation required.
+
+ Note:
+   The sailing physics and heel estimates are illustrative models, not
+   calibrated against measured vessel performance.
+===============================================================================
+-->
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>RC Yacht Simulator V4.0</title>
+<style>
+:root{color-scheme:dark;--bg:#080d0c;--panel:#101916;--line:#294335;--green:#89ffae;--muted:#a3b5a9;--white:#e7f4eb;--warn:#ffd18a;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--white);font:14px system-ui,sans-serif;min-height:100vh}button,input,select{font:inherit}button,select{border:1px solid var(--line);background:#16231c;color:var(--white);border-radius:5px;padding:8px 12px;cursor:pointer}button:hover,select:hover{border-color:var(--green)}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--green);outline-offset:3px}button.primary{background:var(--green);color:#092214;border-color:var(--green);font-weight:800}
+header{height:60px;padding:0 20px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line);background:#0c1410}.brand{font:800 19px var(--mono);letter-spacing:1px;color:var(--green)}.version,.status{font:12px var(--mono);color:var(--muted)}.spacer{flex:1}.status{display:flex;gap:8px;align-items:center}.dot{height:8px;width:8px;border-radius:50%;background:var(--warn)}body.running .dot{background:var(--green);box-shadow:0 0 8px var(--green)}
+main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:12px;padding:12px;max-width:1800px;margin:auto}.left,.sidebar{min-width:0;display:flex;flex-direction:column;gap:10px}.scene{flex:1;min-height:440px;position:relative;border:1px solid var(--line);overflow:hidden;background:#020806;border-radius:7px}canvas{display:block;width:100%;height:100%}.scene canvas{position:absolute;inset:0}.hud{position:absolute;left:14px;top:14px;pointer-events:none;display:flex;flex-wrap:wrap;gap:6px}.hud-item{min-width:91px;padding:8px 10px;background:#07130fe0;border:1px solid #284a36;border-radius:4px}.hud-item small{display:block;color:var(--muted);font-size:10px;letter-spacing:.7px}.hud-item strong{font:700 19px var(--mono);color:var(--green);white-space:nowrap}.scene-label,.scene-message{position:absolute;bottom:13px;background:#07130fe0;padding:7px 9px;border-radius:3px;pointer-events:none}.scene-label{left:13px;color:var(--green);font:12px var(--mono)}.scene-message{right:13px;font-size:12px;color:var(--warn)}.overlay{position:absolute;inset:0;display:grid;place-items:center;background:#02080696;padding:20px}.overlay[hidden]{display:none}.intro{max-width:450px;padding:27px;background:#101a16f5;border:1px solid #477457;border-radius:8px;text-align:center;box-shadow:0 18px 55px #0008}.intro h1{font:700 25px var(--mono);color:var(--green);margin:0 0 12px}.intro p{line-height:1.65;color:var(--muted);margin:0 0 20px}.intro button{width:100%;padding:12px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:11px;min-width:0}.panel h2{font-size:12px;letter-spacing:.7px;color:var(--green);margin:0 0 8px;font-weight:700}.instrument{display:grid;grid-template-columns:104px 1fr;gap:8px;align-items:center}.compass{height:104px;width:104px}.readouts{display:grid;gap:6px}.stat{display:flex;align-items:baseline;justify-content:space-between;gap:5px}.stat span,.control-title{font-size:11px;color:var(--muted)}.stat strong{font:700 13px var(--mono);color:var(--green);white-space:nowrap}.map{height:149px;background:#080e0b;border-radius:4px;border:1px solid #213a2c}.legend{display:flex;gap:9px;margin-top:6px;color:var(--muted);font-size:10px;flex-wrap:wrap}.legend b{color:var(--green)}.wind{color:#71dce9}.hint{color:var(--warn)}.control-title{display:flex;justify-content:space-between;align-items:center;margin-bottom:3px}.control-title output{font:700 13px var(--mono);color:var(--green)}input[type=range]{appearance:none;width:100%;height:18px;background:transparent;margin:2px 0;cursor:pointer;touch-action:pan-y}input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:5px;background:#395342}input[type=range]::-webkit-slider-thumb{appearance:none;background:var(--green);width:15px;height:15px;border-radius:50%;margin-top:-5px}input[type=range]::-moz-range-track{height:5px;border-radius:5px;background:#395342}input[type=range]::-moz-range-thumb{background:var(--green);width:15px;height:15px;border:0;border-radius:50%}.scale{display:flex;justify-content:space-between;color:#91a89a;font-size:10px;margin:0 0 7px}.mode-controls{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}.mode-controls button{font-size:12px;padding:7px}.mode-controls button[aria-pressed=true]{border-color:var(--green);color:var(--green);background:#213e2d}.wind-select{width:100%;font-size:12px;padding:6px}.guide{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:11px 14px}.guide div{font-size:12px;color:var(--muted)}kbd{display:inline-block;padding:2px 6px;background:#08100c;border:1px solid #3a5243;border-radius:3px;color:var(--white);font:11px var(--mono)}.guide strong{font-size:12px;color:var(--green)}footer{display:flex;justify-content:space-between;gap:10px;padding:0 16px 10px;color:#96a99c;font-size:11px;max-width:1800px;margin:auto}.help{font-size:12px;line-height:1.65;color:var(--muted)}.help summary{cursor:pointer;color:var(--green)}.help p{margin:6px 0 0}
+@media(min-width:721px){main{min-height:calc(100vh - 90px)}.camera-bar{display:flex;align-items:center;gap:12px}.camera-bar h2{margin:0;white-space:nowrap}.camera-bar .mode-controls{display:flex;flex:1}.camera-bar button{flex:1}.sidebar{gap:8px}.sidebar .panel{padding:9px}.sidebar .map{height:139px}}
+@media(max-width:1000px){main{grid-template-columns:minmax(0,1fr) 270px}.hud-item{min-width:73px;padding:6px 8px}.hud-item strong{font-size:16px}}
+@media(max-width:720px){header{height:auto;min-height:58px;flex-wrap:wrap;padding:10px;gap:7px}.brand{font-size:15px}.version,.status{font-size:10px}header button{padding:7px 9px;font-size:12px}main{display:flex;flex-direction:column;padding:8px;gap:8px}.scene{flex:none;height:56vh;min-height:340px}.sidebar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.panel{padding:10px}.instrument{grid-template-columns:1fr;justify-items:center}.readouts{width:100%}.hud{top:8px;left:8px;gap:4px}.hud-item{min-width:64px;padding:5px 6px}.hud-item strong{font-size:14px}.scene-message{max-width:50%;font-size:10px}.scene-label{font-size:10px;max-width:46%}.guide{gap:8px}footer{flex-wrap:wrap}}
+@media(max-width:440px){.sidebar{grid-template-columns:1fr}.instrument{grid-template-columns:104px 1fr}}
+
+/* Keep the complete desktop dashboard inside the available viewport. */
+.graphics-bar{display:flex;align-items:center;gap:8px;min-width:0}.graphics-bar h2{white-space:nowrap;margin:0}.graphics-bar .mode-controls{flex:1}
+.mode-controls button{white-space:nowrap}
+@media(min-width:721px){
+  body{height:100vh;height:100dvh;min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden}
+  header{height:50px;padding:0 14px}
+  main{width:100%;height:100%;min-height:0;grid-template-columns:minmax(0,1fr) 284px;padding:8px;gap:8px;overflow:hidden}
+  .left,.sidebar{min-height:0;gap:6px;overflow-y:auto;scrollbar-width:thin}
+  .left>.panel,.sidebar>.panel{flex-shrink:0}
+  .scene{min-height:160px;flex:1 1 0}
+  .left>.panel{padding:7px 9px}
+  .camera-bar{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 10px}
+  .camera-bar>.mode-controls{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+  .graphics-bar{grid-column:1/-1;justify-content:flex-start}
+  .graphics-bar .mode-controls{flex:0 1 210px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .camera-bar button{padding:5px 5px;font-size:11px}
+  .camera-bar button:disabled{opacity:.45;cursor:default}
+  .guide{gap:7px 12px}
+  .guide div,.guide strong{font-size:11px}
+  .left .help{max-height:120px;overflow:auto}
+  .sidebar .panel{padding:7px 8px}
+  .panel h2{margin-bottom:6px}
+  .camera-bar h2{margin:0}
+  .sidebar .track-panel{display:flex;flex-direction:column;flex:1 1 0;min-height:110px}
+  .sidebar .map{height:auto;min-height:60px;flex:1 1 0}
+  .sidebar .legend{margin-top:4px;gap:5px 8px}
+  .instrument{grid-template-columns:90px minmax(0,1fr);gap:6px}
+  .compass{width:90px;height:90px}
+  .readouts{gap:4px}
+  .scale{margin-bottom:4px}
+  footer{width:100%;padding:4px 12px 7px;line-height:1.3}
+  .hud{max-width:calc(100% - 28px)}
+  .scene-message{max-width:49%;text-align:right}.scene-label{max-width:46%}
+}
+@media(min-width:721px) and (max-width:920px){
+  .camera-bar{grid-template-columns:1fr}
+  .camera-bar>.mode-controls{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .camera-bar button{white-space:normal}
+}
+@media(min-width:1250px){
+  .camera-bar{grid-template-columns:auto minmax(0,1fr) auto}
+  .graphics-bar{grid-column:auto}
+  .graphics-bar .mode-controls{flex:initial;grid-template-columns:auto auto}
+}
+@media(min-width:721px) and (max-height:760px){
+  header{height:44px}
+  header button{padding:5px 10px}
+  .sidebar .panel{padding:6px 8px}
+  .sidebar .panel h2{margin-bottom:4px;font-size:11px}
+  .sidebar .instrument{grid-template-columns:78px minmax(0,1fr)}
+  .compass{height:78px;width:78px}
+  .readouts{gap:3px}
+  .legend{font-size:10px;line-height:1.25}
+  .control-title{margin-bottom:1px}
+  input[type=range]{height:16px;margin:0}
+  .scale{margin-bottom:2px;line-height:1.2}
+  .wind-select{padding:4px}
+  .guide{gap:6px 9px}
+}
+@media(min-width:721px) and (max-height:620px){
+  header{height:39px}
+  main{padding:6px;gap:6px}
+  .sidebar,.left{gap:4px}
+  .sidebar .panel{padding:4px 7px}
+  .sidebar .track-panel{min-height:94px}
+  .sidebar .map{min-height:50px}
+  .sidebar .instrument{grid-template-columns:66px minmax(0,1fr)}
+  .compass{height:66px;width:66px}
+  .readouts{gap:1px}
+  .stat strong,.control-title output{font-size:12px}
+  .sidebar .legend{margin-top:2px}
+  .scale{margin-bottom:1px}
+  .left>.panel{padding:5px 7px}
+  .intro{padding:14px}.intro h1{font-size:20px;margin-bottom:7px}.intro p{font-size:12px;margin-bottom:10px}.intro button{padding:7px}
+  footer{padding:3px 9px}
+}
+@media(max-width:720px){
+ .scene{height:clamp(300px,51dvh,520px);min-height:0}
+ .camera-bar .mode-controls button{white-space:normal}
+ .graphics-bar{margin-top:9px}
+ .graphics-bar .mode-controls{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .hud{max-width:calc(100% - 16px)}
+ .scene-message,.scene-label{bottom:7px}
+ .intro{padding:18px}.intro h1{font-size:20px}
+}
+
+/* Fullscreen preserves the dashboard; landscape mode maximizes the sailing viewport. */
+.display-button{white-space:nowrap}
+.display-button[aria-pressed=true]{color:var(--green);border-color:var(--green);background:#213e2d}
+.display-button:disabled{opacity:.55;cursor:wait}
+.focus-hud,.focus-hint{display:none}
+.display-notice{position:fixed;z-index:10;bottom:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;max-width:calc(100% - 24px);width:max-content;padding:10px 12px;background:#14261cf5;border:1px solid #52755b;border-radius:6px;box-shadow:0 6px 22px #0007;color:var(--white);font-size:12px}
+.display-notice[hidden]{display:none}
+.display-notice button{flex-shrink:0;padding:4px 8px}
+html:fullscreen{width:100%;height:100%;background:var(--bg)}
+html:fullscreen main,html:fullscreen footer{max-width:none}
+body.scene-focus{height:100vh;height:100dvh;min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden}
+body.scene-focus main{display:block;width:100%;height:100%;min-height:0;max-width:none;margin:0;padding:0;overflow:hidden}
+body.scene-focus .left{height:100%;min-height:0;overflow:hidden;gap:0;display:flex;flex-direction:column}
+body.scene-focus .sidebar,body.scene-focus .left>.panel:not(.camera-bar){display:none}
+body.scene-focus .scene{flex:1 1 0;height:auto;min-height:0;border:0;border-radius:0}
+body.scene-focus .camera-bar{flex:0 0 auto;border-radius:0;border-left:0;border-right:0;padding:5px 10px}
+body.scene-focus .focus-hud{display:block}
+body.scene-focus .focus-hint{display:block;position:absolute;bottom:46px;left:50%;transform:translateX(-50%);background:#07130fdc;color:var(--white);border:1px solid #284a36;border-radius:4px;padding:5px 9px;width:max-content;max-width:calc(100% - 24px);text-align:center;font-size:11px;pointer-events:none}
+body.scene-focus footer{width:100%;max-width:none;padding:3px 10px;font-size:10px;line-height:1.3;margin:0}
+@media(min-width:721px) and (max-width:920px){
+  header{gap:6px;padding:0 8px}
+  header .brand{font-size:15px;letter-spacing:0}
+  header button{padding:5px 7px;font-size:12px}
+}
+@media(max-width:720px){
+  body.scene-focus .camera-bar{display:flex;flex-wrap:wrap;align-items:center;gap:5px 8px;padding:5px}
+  body.scene-focus .camera-bar h2{margin:0;font-size:10px}
+  body.scene-focus .camera-bar>.mode-controls{flex:1;grid-template-columns:repeat(5,minmax(0,1fr))}
+  body.scene-focus .camera-bar .mode-controls button{padding:4px;font-size:10px}
+  body.scene-focus .graphics-bar{flex:1 0 100%;margin:0}
+  body.scene-focus .focus-hint{display:none}
+  body.scene-focus .hud{gap:3px}
+  body.scene-focus .hud-item{padding:4px 5px}
+  body.scene-focus .hud-item small{font-size:9px}
+  body.scene-focus .hud-item strong{font-size:13px}
+}
+@media(max-width:420px){
+  header{justify-content:flex-start}
+  header .spacer{display:none}
+  header .brand{flex:1}
+}
+
+/* Fleet selection remains available in normal, focus and fullscreen modes. */
+.boat-picker{display:flex;align-items:center;gap:6px;white-space:nowrap;color:var(--muted);font-size:12px}
+.boat-picker select{padding:5px 8px;max-width:145px;font-size:12px;color:var(--green)}
+.boat-spec{font:11px var(--mono);color:var(--muted);margin:0 0 4px;white-space:normal}
+@media(min-width:721px) and (max-width:1120px){
+  header{height:auto;min-height:44px;flex-wrap:wrap;gap:5px 8px;padding:5px 10px}
+  header .brand{font-size:15px;letter-spacing:0}
+  header button{padding:5px 7px;font-size:12px}
+}
+@media(max-width:720px){
+  .boat-picker{gap:4px;font-size:11px}
+  .boat-picker select{max-width:130px;padding:4px 6px}
+}
+</style>
+</head>
+<body>
+<header><div class="brand">RC YACHT SIMULATOR</div><div class="version">V4.0</div><label class="boat-picker" for="boatSelect"><span>艇種</span><select id="boatSelect" aria-label="艇種を選択" title="艇種変更で出発地点へ戻ります"><option value="monohull">モノハル</option><option value="catamaran">カタマラン</option><option value="trimaran">トリマラン</option><option value="classic">クラシック</option><option value="schooner">スクーナー</option></select></label><div class="spacer"></div><div class="status"><span class="dot"></span><span id="runStatus">READY</span></div><button id="pause" class="primary">開始</button><button id="reset">リセット</button><button id="sceneMode" class="display-button" type="button" aria-pressed="false" title="景観表示を切り替え（Hキー）">景観表示</button><button id="fullscreen" class="display-button" type="button" aria-pressed="false" title="全画面表示を切り替え（Fキー）">全画面</button></header>
+<main>
+<div class="left">
+<section class="scene" aria-label="3D帆走シミュレーション">
+<canvas id="scene" aria-label="ヨットと水面の3D描画"></canvas>
+<div class="hud"><div class="hud-item"><small>SPEED</small><strong id="speed">0.00 m/s</strong></div><div class="hud-item"><small>HEADING</small><strong id="heading">060°</strong></div><div class="hud-item"><small>WIND</small><strong id="hudWind">4.0 m/s</strong></div><div class="hud-item"><small>DISTANCE</small><strong id="distance">15 m</strong></div><div class="hud-item"><small>TIME</small><strong id="time">00:00</strong></div><div class="hud-item"><small>HEEL</small><strong id="heelAngle">0°</strong></div><div class="hud-item focus-hud"><small>WIND FROM</small><strong id="hudWindFrom">000°</strong></div><div class="hud-item focus-hud"><small>RUDDER</small><strong id="hudRudder">0%</strong></div><div class="hud-item focus-hud"><small>SAIL</small><strong id="hudSheet">30%</strong></div></div>
+<div class="scene-label" id="viewLabel">SHORE VIEW · 岸辺固定位置</div><div class="scene-message" id="sailingStatus">開始を押してください</div>
+<div class="focus-hint">← → ラダー　 ↑ ↓ セール　 Space 一時停止　 V 視点　 G 描画　 Z 望遠　 R リセット　 H 計器表示　 F 全画面</div>
+<div class="overlay" id="intro"><div class="intro"><h1>RC YACHT SIMULATOR</h1><p>自然の湖で、5種類のラジコンヨットから選んで帆走する。<br>風上へはタッキングで進みます。</p><button class="primary" id="start">帆走を開始</button></div></div>
+</section>
+<section class="panel camera-bar"><h2>CAMERA　視点</h2><div class="mode-controls"><button data-view="shore" aria-pressed="true">岸辺・追視</button><button data-view="fixed" aria-pressed="false">岸辺・固定</button><button data-view="chase" aria-pressed="false">追尾</button><button data-view="overhead" aria-pressed="false">上空</button><button id="zoom" title="岸辺視点の望遠切替（Zキー）" aria-label="岸辺視点の望遠切替">望遠 1×</button></div><div class="graphics-bar"><h2>GRAPHICS　描画</h2><div class="mode-controls"><button data-graphics="wire" aria-pressed="true">ワイヤー</button><button data-graphics="solid" aria-pressed="false">塗りつぶし</button></div></div></section>
+<section class="panel guide"><strong>KEYBOARD</strong><div><kbd>←</kbd> <kbd>→</kbd> ラダー</div><div><kbd>↑</kbd> <kbd>↓</kbd> セール開閉</div><div><kbd>Space</kbd> 一時停止</div><div><kbd>V</kbd> 視点切替</div><div><kbd>G</kbd> 描画切替</div><div><kbd>Z</kbd> 望遠切替</div><div><kbd>R</kbd> リセット</div><div><kbd>F</kbd> 全画面</div><div><kbd>H</kbd> 景観切替</div></section>
+<section class="panel"><details class="help"><summary>帆走のヒント・操作方法</summary><p>艇種変更時は風の設定を維持したまま、出発位置に戻り、帆走は一時停止します。HEELは風による傾斜の近似値です（転覆・浸水や傾斜による推進力の変化は未計算）。風上へは真正面に進めません。風向から約40～50°の角度を保ち、セールを絞って走り、ラダーで反対側の斜め風上へ向きを変えます（タッキング）。横風ではセールを中程度、追い風では大きく開くと推進力を得やすくなります。↑は開く、↓は絞る、左右キーを離すと舵は中央へ戻ります。マウスでも操作できます。岸辺・追視は位置を固定し、視線だけ艇を追います。Zキーまたは望遠ボタンで岸辺視点の倍率を変更できます。DISTANCEは操縦者からの水平距離です。上空視点の円は艇の位置を示しています。Fキーまたは全画面ボタンでブラウザの全画面表示を切り替えます（Escで解除可能）。Hキーまたは景観表示ボタンで計器・送信機パネルを隠し、3D画面を拡大します。風の設定やマウスによる送信機の操作を行う場合は計器表示に戻してください。固定方向視点で艇を見失った場合は航跡図を確認してください。岸に接触した場合はリセットで出発位置に戻れます。</p></details></section>
+</div>
+<aside class="sidebar">
+<section class="panel"><h2>WIND &amp; HEADING　風と船首</h2><div class="instrument"><canvas id="compass" class="compass" aria-label="風向と船首"></canvas><div class="readouts"><div class="stat"><span>真風向（来る方向）</span><strong id="trueWind">000°</strong></div><div class="stat"><span>見かけの風速</span><strong id="apparentSpeed">4.0 m/s</strong></div><div class="stat"><span>見かけの風角</span><strong id="apparentAngle">60° 左</strong></div><div class="stat"><span>風上方向速度</span><strong id="vmg">0.00 m/s</strong></div></div></div><div class="legend"><span class="wind">━ 真風向</span><span><b>━</b> 船首</span><span class="hint">■ 風上不能域</span></div></section>
+<section class="panel track-panel"><h2>TRACK　航跡・湖の全体図</h2><canvas id="map" class="map" aria-label="湖の全体図と航跡"></canvas><div class="legend"><span><b>━</b> 航跡</span><span class="wind">↓ 風が吹く方向</span><span>▲ 艇</span><span>□ 操縦者</span></div></section>
+<section class="panel"><h2>TRANSMITTER　送信機</h2><div class="boat-spec" id="boatSpec">1.00 m · 4.2 kg · 帆 0.62 m²</div><label class="control-title" for="rudder"><span>ラダー</span><output id="rudderValue">0%</output></label><input id="rudder" type="range" min="-100" max="100" value="0"><div class="scale"><span>PORT 左</span><span>中央</span><span>右 STBD</span></div><label class="control-title" for="sheet"><span>セール開度</span><output id="sheetValue">30%</output></label><input id="sheet" type="range" min="0" max="100" value="30"><div class="scale"><span>絞る</span><span>開く</span></div><div class="stat"><span>実際の帆の角度</span><strong id="boomAngle">0°</strong></div></section>
+<section class="panel"><h2>ENVIRONMENT　風の設定</h2><label class="control-title" for="windSpeed"><span>風速</span><output id="windSpeedValue">4.0 m/s</output></label><input id="windSpeed" type="range" min="0" max="8" step="0.5" value="4"><div class="scale"><span>無風</span><span>8 m/s</span></div><label class="control-title" for="windDirection"><span>風向（来る方向）</span></label><select id="windDirection" class="wind-select"><option value="0">北　N</option><option value="45">北東　NE</option><option value="90">東　E</option><option value="135">南東　SE</option><option value="180">南　S</option><option value="225">南西　SW</option><option value="270">西　W</option><option value="315">北西　NW</option></select></section>
+
+</aside>
+</main>
+<footer><span>Copyright (c) 2026 Yasuhiro Kaizu. All rights reserved.</span><span>艇種別の近似物理モデル・実艇の実測データによる校正は未実施</span></footer>
+<div class="display-notice" id="displayNotice" hidden><span id="displayNoticeText" role="status" aria-live="polite"></span><button id="dismissDisplayNotice" type="button" aria-label="通知を閉じる">閉じる</button></div>
+<script>
+'use strict';
+(() => {
+  // Model coefficients are illustrative; distances, forces and time use SI units.
+  const C = Object.freeze({
+    timing:Object.freeze({step:1/120,maxFrame:.12,trailInterval:.7,trailLimit:1800,sheetRate:.45}),
+    lake:Object.freeze({
+      center:Object.freeze({x:0,z:78}),operator:Object.freeze({x:0,z:-26}),
+      margin:.7,grid:10,shoreSamples:5,collisionIterations:16,
+      // Authored shoreline control points, in increasing polar order around the lake.
+      outline:Object.freeze([[-12,-24],[14,-22],[38,-16],[58,-25],[83,-8],[96,8],[91,24],
+        [103,42],[125,53],[131,78],[118,105],[101,122],[109,146],[82,169],[51,172],
+        [21,155],[-7,178],[-35,182],[-62,168],[-81,151],[-79,133],[-112,120],
+        [-128,98],[-115,76],[-127,53],[-100,31],[-87,14],[-59,17],[-45,-9],[-28,-22]].map(Object.freeze)),
+      shoreWidth:1.8,mapScaleBar:50
+    }),
+    boat:Object.freeze({mass:4.2,area:.62,airDensity:1.225,pressureCoefficient:1.65,airDrag:.013,
+      forwardLinear:.85,forwardQuadratic:2.8,lateralLinear:38,lateralQuadratic:30,
+      rudderMaxRate:1.8,rudderAuthority:1.8,rudderResponse:3.8,boomResponse:5,
+      sheetMin:8,sheetMax:85,noGo:34,noGoBlend:7,sideSwitch:4,maxSpeed:3.4}),
+    start:Object.freeze({x:-2.5,z:-11,heading:60,sheet:.30,windSpeed:4,windDirection:0}),
+    wind:Object.freeze({min:0,max:8}),
+    camera:Object.freeze({shoreHeight:2.5,shoreFov:46,chaseFov:58,chaseDistance:5.5,chaseHeight:2.8,overheadFov:64,overheadPadding:1.08,near:.18,zoomLevels:Object.freeze([1,2,4,8])}),
+    color:Object.freeze({grid:'#1b3829',shore:'#467557',hull:'#a2ffbb',sail:'#8affaf',trail:'#4c875c',wind:'#71dce9',marker:'#d4bc73',text:'#9fae9f'}),
+    markers:Object.freeze([{x:-10,z:7,label:'A'},{x:10,z:7,label:'B'},{x:0,z:18,label:'C'},{x:65,z:65,label:'D'},{x:-65,z:90,label:'E'},{x:0,z:135,label:'F'}].map(Object.freeze)),
+    keys:Object.freeze({left:['ArrowLeft','KeyA'],right:['ArrowRight','KeyD'],open:['ArrowUp','KeyW'],close:['ArrowDown','KeyS'],actions:['Space','KeyV','KeyG','KeyZ','KeyR','KeyF','KeyH']})
+  });
+  // Each model shares the same sailing equations but owns its illustrative coefficients and geometry.
+  const BOAT_ID=Object.freeze({MONOHULL:'monohull',CATAMARAN:'catamaran',TRIMARAN:'trimaran',CLASSIC:'classic',SCHOONER:'schooner'});
+  const RIG_KIND=Object.freeze({BERMUDA:'bermuda',GAFF:'gaff'});
+  const MATERIAL=Object.freeze({
+    white:'#e5eced',blue:'#5e8cb0',red:'#b84f45',wood:'#876043',cream:'#f8f5e6',
+    teak:'#c89d69',sail:'#fff8dc',ivory:'#e8f0e7',tan:'#e6cba0',dark:'#344b55'
+  });
+  // Geometry coordinates use metres, with z forward and x to starboard.
+  const freezeTree=value=>{
+    if(value&&typeof value==='object'&&!Object.isFrozen(value)){
+      Object.values(value).forEach(freezeTree);Object.freeze(value);
+    }
+    return value;
+  };
+  const defineBoat=(id,name,physics,heel,mesh)=>freezeTree({id,name,physics:{...C.boat,...physics},heel,mesh});
+  const FLEET=Object.freeze([
+    defineBoat(BOAT_ID.MONOHULL,'モノハル',{},
+      {lever:.56,stiffness:36,maxAngle:29,response:2.5},
+      {length:1, hulls:[{x:0,z:0,length:1,beam:.29,freeboard:.09,draft:.075,side:MATERIAL.white,deck:MATERIAL.cream,rudder:true}],
+       bars:[],masts:[{kind:RIG_KIND.BERMUDA,z:.08,height:1.48,tack:.25,foot:.48,color:MATERIAL.sail}],
+       jib:{mast:0,head:.83,tackZ:.44,tackY:.20,foot:.34,color:MATERIAL.ivory}}),
+    defineBoat(BOAT_ID.CATAMARAN,'カタマラン',
+      {mass:3.6,area:.68,forwardLinear:.65,forwardQuadratic:1.65,lateralLinear:43,lateralQuadratic:34,rudderAuthority:1.50,rudderMaxRate:1.55,rudderResponse:3.2,noGo:38,maxSpeed:4.6},
+      {lever:.59,stiffness:140,maxAngle:10,response:3.6},
+      {length:1.10,hulls:[
+        {x:-.225,z:0,length:1.10,beam:.15,freeboard:.10,draft:.07,side:MATERIAL.blue,deck:MATERIAL.white,rudder:true},
+        {x:.225,z:0,length:1.10,beam:.15,freeboard:.10,draft:.07,side:MATERIAL.blue,deck:MATERIAL.white,rudder:true}],
+       bars:[{x:0,z:.20,width:.48,length:.055,y:.115,depth:.055,color:MATERIAL.dark},{x:0,z:-.24,width:.48,length:.055,y:.115,depth:.055,color:MATERIAL.dark},
+        {x:0,z:-.02,width:.39,length:.42,y:.105,depth:.028,color:MATERIAL.dark}],
+       masts:[{kind:RIG_KIND.BERMUDA,z:.08,height:1.55,tack:.28,foot:.50,color:MATERIAL.sail}],
+       jib:{mast:0,head:.80,tackZ:.49,tackY:.19,foot:.33,color:MATERIAL.ivory}}),
+    defineBoat(BOAT_ID.TRIMARAN,'トリマラン',
+      {mass:3.9,area:.72,forwardLinear:.62,forwardQuadratic:1.40,lateralLinear:47,lateralQuadratic:38,rudderAuthority:1.65,rudderMaxRate:1.65,rudderResponse:3.5,noGo:36,maxSpeed:4.9},
+      {lever:.60,stiffness:180,maxAngle:8,response:3.8},
+      {length:1.12,hulls:[
+        {x:0,z:0,length:1.12,beam:.19,freeboard:.10,draft:.09,side:MATERIAL.white,deck:MATERIAL.cream,rudder:true},
+        {x:-.30,z:-.03,length:.78,beam:.105,freeboard:.075,draft:.05,side:MATERIAL.red,deck:MATERIAL.white,rudder:false},
+        {x:.30,z:-.03,length:.78,beam:.105,freeboard:.075,draft:.05,side:MATERIAL.red,deck:MATERIAL.white,rudder:false}],
+       bars:[{x:0,z:.15,width:.63,length:.06,y:.13,depth:.045,color:MATERIAL.dark},
+        {x:0,z:-.22,width:.63,length:.06,y:.13,depth:.045,color:MATERIAL.dark}],
+       masts:[{kind:RIG_KIND.BERMUDA,z:.09,height:1.60,tack:.27,foot:.53,color:MATERIAL.sail}],
+       jib:{mast:0,head:.82,tackZ:.50,tackY:.19,foot:.36,color:MATERIAL.ivory}}),
+    defineBoat(BOAT_ID.CLASSIC,'クラシック',
+      {mass:5.0,area:.53,forwardLinear:1.15,forwardQuadratic:3.5,lateralLinear:40,lateralQuadratic:35,rudderMaxRate:1.45,rudderAuthority:1.55,rudderResponse:2.7,boomResponse:3.8,noGo:43,maxSpeed:2.7},
+      {lever:.49,stiffness:38,maxAngle:29,response:1.9},
+      {length:1.02,hulls:[{x:0,z:0,length:1.02,beam:.33,freeboard:.13,draft:.11,side:MATERIAL.wood,deck:MATERIAL.teak,rudder:true}],
+       bars:[{x:0,z:.48,width:.042,length:.20,y:.115,depth:.04,color:MATERIAL.wood}],
+       masts:[{kind:RIG_KIND.GAFF,z:.14,height:1.12,tack:.26,foot:.53,gaff:.28,peak:1.16,color:MATERIAL.tan}],
+       jib:{mast:0,head:.91,tackZ:.58,tackY:.20,foot:.34,color:MATERIAL.cream}}),
+    defineBoat(BOAT_ID.SCHOONER,'スクーナー',
+      {mass:5.6,area:.76,forwardLinear:1.1,forwardQuadratic:3.0,lateralLinear:45,lateralQuadratic:40,rudderAuthority:1.35,rudderMaxRate:1.30,rudderResponse:2.3,boomResponse:3.4,noGo:45,maxSpeed:3.1},
+      {lever:.58,stiffness:54,maxAngle:25,response:1.8},
+      {length:1.20,hulls:[{x:0,z:0,length:1.20,beam:.32,freeboard:.14,draft:.12,side:MATERIAL.dark,deck:MATERIAL.teak,rudder:true}],
+       bars:[{x:0,z:.57,width:.04,length:.20,y:.14,depth:.038,color:MATERIAL.wood}],
+       masts:[
+        {kind:RIG_KIND.GAFF,z:.26,height:1.05,tack:.27,foot:.30,gaff:.19,peak:1.13,color:MATERIAL.tan},
+        {kind:RIG_KIND.GAFF,z:-.14,height:1.28,tack:.29,foot:.43,gaff:.24,peak:1.36,color:MATERIAL.cream}],
+       jib:{mast:0,head:.92,tackZ:.67,tackY:.21,foot:.32,color:MATERIAL.ivory}})
+  ]);
+  class BoatCatalog {
+    #entries=new Map(FLEET.map(boat=>[boat.id,boat]));
+    get defaultBoat(){return this.get(BOAT_ID.MONOHULL);}
+    has(id){return this.#entries.has(id);}
+    get(id){const boat=this.#entries.get(id);if(!boat)throw new RangeError('Unknown vessel: '+id);return boat;}
+  }
+  const VIEW=Object.freeze({SHORE:'shore',FIXED:'fixed',CHASE:'chase',OVERHEAD:'overhead'});
+  const GRAPHICS=Object.freeze({WIRE:'wire',SOLID:'solid'});
+  const SOLID_STYLE=Object.freeze({
+    skyTop:'#8db8c6',skyBottom:'#d8e3dc',land:'#647d55',waterTop:'#486f81',waterBottom:'#1c5368',
+    ripples:'#9ac5d4',trail:'#f2e2aa',
+    hull:'#e5eced',hullShade:'#748f9a',deck:'#f8f5e6',sail:'#fff8dc',jib:'#e8f0e7',
+    sailEdge:'#9fae9e',rig:'#334852',rudder:'#be6a42',buoy:'#dca146',buoyShade:'#a1652c',
+    terrainExtent:520,waveSpacing:7,waveLength:1.3,waveOpacity:.28,
+    wakeHeight:.016,hullWaterline:.006,edgeWidth:.8,faceShadeMin:.72,faceShadeRange:.28,
+    light:Object.freeze([-.5,.85,-.3])
+  });
+  const LANDSCAPE=Object.freeze({
+    hillSetback:48,hillBack:86,hillFoot:15,hillHeight:23,hillSpacing:5,hillFade:32,hillPalette:Object.freeze(['#79916f','#758b69','#708765']),
+    treeSetback:6,treeSpread:15,treeSpacing:2,treeMinHeight:3.4,treeHeightRange:3.1,
+    treeRadiusRatio:.27,treeTrunkRatio:.12,treeCrownBase:.18,treeSides:5,
+    treePalette:Object.freeze(['#3e6448','#496f4c','#5b7c4e','#355d48']),
+    wireHill:'#345740',wireTree:'#4b8057',trunk:'#735a41',
+    foregroundLimit:0,beach:'#b7b29a',waterMap:'#102f31',mapLand:'#15241a',
+    waveJitter:2.8,waveLengthVariation:.55,locatorRadius:9,locatorSolid:'#f9efd0'
+  });
+  const VIEW_LABELS=Object.freeze({shore:'SHORE VIEW · 岸辺固定位置・追視',fixed:'FIXED VIEW · 岸辺固定方向',chase:'CHASE VIEW · 追尾',overhead:'OVERHEAD · 上空'});
+  const TAU=Math.PI*2,DEG=Math.PI/180,EPS=.0001;
+  const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+  const rad=d=>d*DEG,deg=r=>r/DEG;
+  const wrap=r=>((r+Math.PI)%TAU+TAU)%TAU-Math.PI;
+  const bearing=r=>((Math.round(deg(r))%360+360)%360).toString().padStart(3,'0')+'°';
+  const mix=(a,b,t)=>a+(b-a)*t;
+  const ease=(rate,dt)=>1-Math.exp(-rate*dt);
+  class Vec2 {
+    constructor(x=0,z=0){this.x=x;this.z=z;}
+    add(v){return new Vec2(this.x+v.x,this.z+v.z);}
+    sub(v){return new Vec2(this.x-v.x,this.z-v.z);}
+    scale(k){return new Vec2(this.x*k,this.z*k);}
+    dot(v){return this.x*v.x+this.z*v.z;}
+    get length(){return Math.hypot(this.x,this.z);}
+    static direction(heading){return new Vec2(Math.sin(heading),Math.cos(heading));}
+  }
+  class Vec3 {
+    constructor(x,y,z){this.x=x;this.y=y;this.z=z;}
+    add(v){return new Vec3(this.x+v.x,this.y+v.y,this.z+v.z);}
+    sub(v){return new Vec3(this.x-v.x,this.y-v.y,this.z-v.z);}
+    scale(k){return new Vec3(this.x*k,this.y*k,this.z*k);}
+    dot(v){return this.x*v.x+this.y*v.y+this.z*v.z;}
+    cross(v){return new Vec3(this.y*v.z-this.z*v.y,this.z*v.x-this.x*v.z,this.x*v.y-this.y*v.x);}
+    unit(){const len=Math.hypot(this.x,this.y,this.z);return len>EPS?this.scale(1/len):new Vec3(0,0,0);}
+  }
+  class LakeGeometry {
+    #outline;#bounds;#operator;#center;#config;
+    constructor(config){
+      this.#config=config;
+      this.#center=Object.freeze(new Vec2(config.center.x,config.center.z));
+      this.#operator=Object.freeze(new Vec2(config.operator.x,config.operator.z));
+      const controls=config.outline.map(([x,z])=>new Vec2(x,z));
+      this.#outline=Object.freeze(this.#smooth(controls).map(Object.freeze));
+      const xs=this.#outline.map(p=>p.x),zs=this.#outline.map(p=>p.z);
+      this.#bounds=Object.freeze({minX:Math.min(...xs),maxX:Math.max(...xs),minZ:Math.min(...zs),maxZ:Math.max(...zs)});
+      if(!this.isNavigable(new Vec2(C.start.x,C.start.z)))throw new Error('Invalid start position');
+      if(this.contains(this.#operator))throw new Error('Operator must be on shore');
+      if(C.markers.some(m=>!this.isNavigable(new Vec2(m.x,m.z))))throw new Error('Invalid buoy position');
+    }
+    get outline(){return this.#outline;}
+    get bounds(){return this.#bounds;}
+    get operator(){return this.#operator;}
+    get center(){return this.#center;}
+    get grid(){return this.#config.grid;}
+    get shoreWidth(){return this.#config.shoreWidth;}
+    get mapScaleBar(){return this.#config.mapScaleBar;}
+    #smooth(points){
+      const result=[],n=points.length,count=this.#config.shoreSamples;
+      const spline=(a,b,c,d,t)=>.5*((2*b)+(-a+c)*t+(2*a-5*b+4*c-d)*t*t+(-a+3*b-3*c+d)*t*t*t);
+      for(let i=0;i<n;i++){
+        const a=points[(i+n-1)%n],b=points[i],c=points[(i+1)%n],d=points[(i+2)%n];
+        for(let j=0;j<count;j++){const t=j/count;result.push(new Vec2(spline(a.x,b.x,c.x,d.x,t),spline(a.z,b.z,c.z,d.z,t)));}
+      }
+      return result;
+    }
+    contains(point){
+      let inside=false;
+      for(let i=0,j=this.#outline.length-1;i<this.#outline.length;j=i++){
+        const a=this.#outline[j],b=this.#outline[i];
+        if((a.z>point.z)!==(b.z>point.z)&&point.x<(b.x-a.x)*(point.z-a.z)/(b.z-a.z)+a.x)inside=!inside;
+      }
+      return inside;
+    }
+    #nearest(point){
+      let distanceSquared=Infinity,nearest=null;
+      for(let i=0;i<this.#outline.length;i++){
+        const a=this.#outline[i],b=this.#outline[(i+1)%this.#outline.length];
+        const dx=b.x-a.x,dz=b.z-a.z,denom=dx*dx+dz*dz;
+        const t=denom>EPS?clamp(((point.x-a.x)*dx+(point.z-a.z)*dz)/denom,0,1):0;
+        const x=a.x+t*dx,z=a.z+t*dz,dist=(point.x-x)**2+(point.z-z)**2;
+        if(dist<distanceSquared){nearest=new Vec2(x,z);distanceSquared=dist;}
+      }
+      return {point:nearest,distance:Math.sqrt(distanceSquared)};
+    }
+    isNavigable(point){
+      return this.contains(point)&&this.#nearest(point).distance>=this.#config.margin;
+    }
+    constrain(previous,candidate,velocity){
+      if(this.isNavigable(candidate))return {position:candidate,velocity,hit:false};
+      // Find the last navigable point of the current short integration step.
+      const delta=candidate.sub(previous);
+      let low=0,high=1;
+      for(let i=0;i<this.#config.collisionIterations;i++){
+        const mid=(low+high)/2;
+        if(this.isNavigable(previous.add(delta.scale(mid))))low=mid;else high=mid;
+      }
+      const position=previous.add(delta.scale(low));
+      const nearest=this.#nearest(position),inward=position.sub(nearest.point);
+      const normal=inward.scale(1/Math.max(inward.length,EPS)),outward=velocity.dot(normal);
+      return {position,velocity:outward<0?velocity.sub(normal.scale(outward)):velocity,hit:true};
+    }
+    outward(point,offset){
+      const direction=point.sub(this.#center);
+      return point.add(direction.scale(offset/Math.max(EPS,direction.length)));
+    }
+    // Intersections with a horizontal or vertical world line, paired inside the lake.
+    gridSegments(axis,value){
+      const other=axis==='x'?'z':'x',intersections=[];
+      for(let i=0;i<this.#outline.length;i++){
+        const a=this.#outline[i],b=this.#outline[(i+1)%this.#outline.length];
+        if((a[axis]>value)===(b[axis]>value))continue;
+        const t=(value-a[axis])/(b[axis]-a[axis]);
+        intersections.push(mix(a[other],b[other],t));
+      }
+      intersections.sort((a,b)=>a-b);
+      const make=coordinate=>axis==='x'?new Vec3(value,0,coordinate):new Vec3(coordinate,0,value);
+      const segments=[];
+      for(let i=1;i<intersections.length;i+=2){if(intersections[i]-intersections[i-1]>EPS)segments.push([make(intersections[i-1]),make(intersections[i])]);}
+      return segments;
+    }
+  }
+  class Wind {
+    #speed=C.start.windSpeed;#direction=rad(C.start.windDirection);
+    setSpeed(value){if(Number.isFinite(value))this.#speed=clamp(value,C.wind.min,C.wind.max);}
+    setDirection(value){if(Number.isFinite(value))this.#direction=wrap(rad(value));}
+    get speed(){return this.#speed;}get direction(){return this.#direction;}
+    get from(){return Vec2.direction(this.#direction);}
+    get velocity(){return this.from.scale(-this.#speed);}
+  }
+  class Controls {
+    #rudder=0;#sheet=C.start.sheet;
+    get rudder(){return this.#rudder;}get sheet(){return this.#sheet;}
+    setRudder(v){if(Number.isFinite(v))this.#rudder=clamp(v,-1,1);}
+    setSheet(v){if(Number.isFinite(v))this.#sheet=clamp(v,0,1);}
+    reset(){this.#rudder=0;this.#sheet=C.start.sheet;}
+  }
+  class SailPhysics {
+    constructor(config){this.config=config;}
+    // A sheet limits the boom angle. A loose sail aligns with local airflow.
+    calculate(apparent,forward,right,sheet,boom,side,dt){
+      const c=this.config,speed=apparent.length,from=apparent.scale(-1);
+      const angle=speed>EPS?Math.atan2(from.dot(right),from.dot(forward)):0;
+      if(Math.abs(Math.sin(angle))>Math.sin(rad(c.sideSwitch)))side=Math.sign(angle);
+      const limit=rad(mix(c.sheetMin,c.sheetMax,sheet));
+      const nextBoom=mix(boom,-side*Math.min(limit,Math.abs(angle)),ease(c.boomResponse,dt));
+      // Normal pressure vanishes when flow aligns with the sail chord.
+      const normal=right.scale(Math.cos(nextBoom)).add(forward.scale(Math.sin(nextBoom)));
+      const incidence=apparent.dot(normal);
+      const pressure=.5*c.airDensity*c.area*c.pressureCoefficient*incidence*speed;
+      let force=normal.scale(pressure).add(apparent.scale(speed*c.airDrag));
+      // An approximate stall correction prevents direct upwind drive.
+      const drive=force.dot(forward);
+      if(drive>0){
+        const factor=clamp((Math.abs(angle)-rad(c.noGo))/rad(c.noGoBlend),0,1);
+        force=force.sub(forward.scale(drive*(1-factor)));
+      }
+      return {force,boom:nextBoom,side};
+    }
+  }
+  class HeelModel {
+    #angle=0;#config;
+    constructor(config){this.#config=config;}
+    get angle(){return this.#angle;}
+    reset(){this.#angle=0;}
+    step(lateralForce,dt){
+      const c=this.#config,limit=rad(c.maxAngle);
+      const equilibrium=clamp(lateralForce*c.lever/c.stiffness,-limit,limit);
+      this.#angle=mix(this.#angle,equilibrium,ease(c.response,dt));
+    }
+  }
+  class Yacht {
+    #position;#velocity;#heading;#yaw;#boom;#side;#rudder;#profile;#heel;
+    constructor(profile,physics,lake){this.#profile=profile;this.config=profile.physics;this.physics=physics;this.lake=lake;this.#heel=new HeelModel(profile.heel);this.reset();}
+    get id(){return this.#profile.id;}
+    reset(){this.#heel.reset();this.#position=new Vec2(C.start.x,C.start.z);this.#velocity=new Vec2();this.#heading=rad(C.start.heading);this.#yaw=0;this.#boom=rad(mix(this.config.sheetMin,this.config.sheetMax,C.start.sheet));this.#side=-1;this.#rudder=0;}
+    get forward(){return Vec2.direction(this.#heading);}
+    get right(){return Vec2.direction(this.#heading+Math.PI/2);}
+    snapshot(wind){
+      const apparent=wind.velocity.sub(this.#velocity),from=apparent.scale(-1);
+      return {boatId:this.id,noGo:this.config.noGo,heel:this.#heel.angle,x:this.#position.x,z:this.#position.z,vx:this.#velocity.x,vz:this.#velocity.z,heading:this.#heading,speed:this.#velocity.length,boom:this.#boom,rudder:this.#rudder,
+        windAngle:apparent.length>EPS?Math.atan2(from.dot(this.right),from.dot(this.forward)):0,apparentSpeed:apparent.length,vmg:this.#velocity.dot(wind.from)};
+    }
+    step(dt,wind,controls){
+      const c=this.config,forward=this.forward,right=this.right;
+      const longitudinal=this.#velocity.dot(forward),lateral=this.#velocity.dot(right);
+      const aero=this.physics.calculate(wind.velocity.sub(this.#velocity),forward,right,controls.sheet,this.#boom,this.#side,dt);
+      this.#boom=aero.boom;this.#side=aero.side;this.#rudder=controls.rudder;
+      // The estimated heel changes the visible attitude, not the existing translational force model.
+      this.#heel.step(aero.force.dot(right),dt);
+      // High lateral resistance approximates the keel's prevention of leeway.
+      const water=forward.scale(-longitudinal*(c.forwardLinear+c.forwardQuadratic*Math.abs(longitudinal))).add(right.scale(-lateral*(c.lateralLinear+c.lateralQuadratic*Math.abs(lateral))));
+      this.#velocity=this.#velocity.add(aero.force.add(water).scale(dt/c.mass));
+      if(this.#velocity.length>c.maxSpeed)this.#velocity=this.#velocity.scale(c.maxSpeed/this.#velocity.length);
+      const yawTarget=controls.rudder*clamp(longitudinal*c.rudderAuthority,-c.rudderMaxRate,c.rudderMaxRate);
+      this.#yaw=mix(this.#yaw,yawTarget,ease(c.rudderResponse,dt));
+      this.#heading=wrap(this.#heading+this.#yaw*dt);
+      const next=this.#position.add(this.#velocity.scale(dt));
+      const constrained=this.lake.constrain(this.#position,next,this.#velocity);
+      this.#position=constrained.position;this.#velocity=constrained.velocity;
+      return constrained.hit;
+    }
+  }
+  class Simulation {
+    #time=0;#lastTrail=0;#trail=[];#atShore=false;#yacht;#catalog;#lake;
+    constructor(catalog,lake,wind,controls){this.#catalog=catalog;this.#lake=lake;this.wind=wind;this.controls=controls;this.#yacht=this.#createYacht(catalog.defaultBoat);this.reset();}
+    #createYacht(profile){return new Yacht(profile,new SailPhysics(profile.physics),this.#lake);}
+    selectBoat(id){
+      if(!this.#catalog.has(id)||id===this.#yacht.id)return false;
+      this.#yacht=this.#createYacht(this.#catalog.get(id));this.reset();return true;
+    }
+    reset(){this.#yacht.reset();this.controls.reset();this.#time=0;this.#lastTrail=0;this.#atShore=false;this.#trail=[this.#yacht.snapshot(this.wind)];}
+    step(dt){
+      this.#atShore=this.#yacht.step(dt,this.wind,this.controls);this.#time+=dt;
+      if(this.#time-this.#lastTrail>=C.timing.trailInterval){this.#lastTrail=this.#time;this.#trail.push(this.#yacht.snapshot(this.wind));if(this.#trail.length>C.timing.trailLimit)this.#trail.shift();}
+    }
+    snapshot(){return {...this.#yacht.snapshot(this.wind),time:this.#time,atShore:this.#atShore,trail:this.#trail.slice()};}
+  }
+  class CanvasSurface {
+    constructor(canvas){this.canvas=canvas;this.context=canvas.getContext('2d');if(!this.context)throw new Error('Canvas 2D unavailable');}
+    resize(){
+      const w=Math.max(1,this.canvas.clientWidth),h=Math.max(1,this.canvas.clientHeight),ratio=Math.min(window.devicePixelRatio||1,2);
+      const pw=Math.round(w*ratio),ph=Math.round(h*ratio);
+      if(this.canvas.width!==pw||this.canvas.height!==ph){this.canvas.width=pw;this.canvas.height=ph;}
+      this.context.setTransform(pw/w,0,0,ph/h,0,0);return {w,h,ctx:this.context};
+    }
+  }
+  class GraphicsMode {
+    #mode=GRAPHICS.WIRE;
+    get mode(){return this.#mode;}
+    setMode(mode){if(Object.values(GRAPHICS).includes(mode))this.#mode=mode;}
+    cycle(){this.setMode(this.#mode===GRAPHICS.WIRE?GRAPHICS.SOLID:GRAPHICS.WIRE);}
+  }
+  class Camera {
+    #mode=VIEW.SHORE;#zoomIndex=0;
+    constructor(lake){this.lake=lake;}
+    get mode(){return this.#mode;}
+    get zoom(){return C.camera.zoomLevels[this.#zoomIndex];}
+    get supportsZoom(){return this.#mode===VIEW.SHORE||this.#mode===VIEW.FIXED;}
+    cycleZoom(){if(this.supportsZoom)this.#zoomIndex=(this.#zoomIndex+1)%C.camera.zoomLevels.length;}
+    setMode(mode){if(Object.values(VIEW).includes(mode))this.#mode=mode;}
+    cycle(){const values=Object.values(VIEW);this.setMode(values[(values.indexOf(this.#mode)+1)%values.length]);}
+    projector(state,w,h){
+      const c=C.camera,operator=this.lake.operator,center=new Vec3(state.x,.48,state.z),shore=new Vec3(operator.x,c.shoreHeight,operator.z);
+      let location=shore,target=center,fov=c.shoreFov,up=new Vec3(0,1,0);
+      if(this.#mode===VIEW.FIXED)target=new Vec3(0,.4,this.lake.center.z);
+      if(this.supportsZoom)fov=deg(2*Math.atan(Math.tan(rad(fov)/2)/this.zoom));
+      if(this.#mode===VIEW.CHASE){const forward=Vec2.direction(state.heading);location=new Vec3(state.x-forward.x*c.chaseDistance,c.chaseHeight,state.z-forward.z*c.chaseDistance);target=new Vec3(state.x+forward.x*2,.45,state.z+forward.z*2);fov=c.chaseFov;}
+      if(this.#mode===VIEW.OVERHEAD){
+        const b=this.lake.bounds,x=(b.minX+b.maxX)/2,z=(b.minZ+b.maxZ)/2;
+        const spanX=(b.maxX-b.minX)/Math.max(EPS,w/Math.min(w,h)),spanZ=(b.maxZ-b.minZ)/Math.max(EPS,h/Math.min(w,h));
+        const altitude=Math.max(spanX,spanZ)*c.overheadPadding/(2*Math.tan(rad(c.overheadFov)/2));
+        location=new Vec3(x,altitude,z);target=new Vec3(x,0,z);up=new Vec3(0,0,1);fov=c.overheadFov;
+      }
+      return new Projection(location,target,up,w,h,fov,c.near);
+    }
+  }
+  class Projection {
+    constructor(location,target,up,w,h,fov,near){
+      this.location=location;this.forward=target.sub(location).unit();this.right=up.cross(this.forward).unit();this.up=this.forward.cross(this.right).unit();
+      this.width=w;this.height=h;this.cx=w/2;this.cy=h/2;this.focal=Math.min(w,h)/(2*Math.tan(rad(fov)/2));this.near=near;
+    }
+    transform(p){const d=p.sub(this.location);return new Vec3(d.dot(this.right),d.dot(this.up),d.dot(this.forward));}
+    screen(p){return {x:this.cx+this.focal*p.x/p.z,y:this.cy-this.focal*p.y/p.z};}
+    point(p){const q=this.transform(p);return q.z>=this.near?this.screen(q):null;}
+    // Clip a polygon in camera space before projecting it to the canvas.
+    polygon(points){
+      if(points.length<3)return [];
+      const source=points.map(p=>this.transform(p)),clipped=[];
+      for(let i=0;i<source.length;i++){
+        const a=source[i],b=source[(i+1)%source.length],insideA=a.z>=this.near,insideB=b.z>=this.near;
+        if(insideA)clipped.push(a);
+        if(insideA!==insideB)clipped.push(a.add(b.sub(a).scale((this.near-a.z)/(b.z-a.z))));
+      }
+      const projected=clipped.map(p=>this.screen(p));
+      if(projected.length<3||projected.every(p=>p.x<0)||projected.every(p=>p.x>this.width)||projected.every(p=>p.y<0)||projected.every(p=>p.y>this.height))return [];
+      return projected;
+    }
+    depth(points){return points.reduce((sum,p)=>sum+this.transform(p).z,0)/points.length;}
+    segment(a,b){
+      let p=this.transform(a),q=this.transform(b);if(p.z<this.near&&q.z<this.near)return null;
+      if(p.z<this.near)p=p.add(q.sub(p).scale((this.near-p.z)/(q.z-p.z)));
+      if(q.z<this.near)q=q.add(p.sub(q).scale((this.near-q.z)/(p.z-q.z)));
+      const a2=this.screen(p),b2=this.screen(q);
+      if((a2.x<0&&b2.x<0)||(a2.x>this.width&&b2.x>this.width)||(a2.y<0&&b2.y<0)||(a2.y>this.height&&b2.y>this.height))return null;
+      return [a2,b2];
+    }
+  }
+  class WirePainter {
+    constructor(ctx,projection){this.ctx=ctx;this.projection=projection;}
+    get solid(){return false;}
+    face(){}
+    line(a,b,color,width=1){const p=this.projection.segment(a,b);if(!p)return;const c=this.ctx;c.strokeStyle=color;c.lineWidth=width;c.beginPath();c.moveTo(p[0].x,p[0].y);c.lineTo(p[1].x,p[1].y);c.stroke();}
+    path(points,color,width=1,closed=false){for(let i=1;i<points.length;i++)this.line(points[i-1],points[i],color,width);if(closed&&points.length>2)this.line(points[points.length-1],points[0],color,width);}
+    label(p,text,color){const q=this.projection.point(p);if(q){this.ctx.fillStyle=color;this.ctx.font='11px monospace';this.ctx.fillText(text,q.x+4,q.y-4);}}
+  }
+  class SolidPainter {
+    #queue=[];
+    constructor(ctx,projection){this.ctx=ctx;this.projection=projection;}
+    get solid(){return true;}
+    // Depth sorting is local to the objects; the water and shore form a background layer.
+    #add(points,draw){this.#queue.push({depth:this.projection.depth(points),draw});}
+    flush(){this.#queue.sort((a,b)=>b.depth-a.depth);for(const item of this.#queue)item.draw();this.#queue.length=0;}
+    #trace(points){const c=this.ctx;c.beginPath();c.moveTo(points[0].x,points[0].y);for(const p of points.slice(1))c.lineTo(p.x,p.y);}
+    #shade(points,color){
+      const normal=points[1].sub(points[0]).cross(points[2].sub(points[0])).unit();
+      const light=new Vec3(...SOLID_STYLE.light).unit();
+      const factor=SOLID_STYLE.faceShadeMin+SOLID_STYLE.faceShadeRange*Math.abs(normal.dot(light));
+      const values=color.match(/[a-f0-9]{2}/gi).map(v=>Math.round(parseInt(v,16)*factor));
+      return 'rgb('+values.join(',')+')';
+    }
+    face(points,color,edge=null,shade=false){
+      const projected=this.projection.polygon(points);if(projected.length<3)return;
+      const fill=shade?this.#shade(points,color):color;
+      this.#add(points,()=>{const c=this.ctx;this.#trace(projected);c.closePath();c.fillStyle=fill;c.fill();if(edge){c.strokeStyle=edge;c.lineWidth=SOLID_STYLE.edgeWidth;c.stroke();}});
+    }
+    line(a,b,color,width=1){
+      const p=this.projection.segment(a,b);if(!p)return;
+      this.#add([a,b],()=>{const c=this.ctx;this.#trace(p);c.strokeStyle=color;c.lineWidth=width;c.stroke();});
+    }
+    path(points,color,width=1,closed=false){
+      for(let i=1;i<points.length;i++)this.line(points[i-1],points[i],color,width);
+      if(closed&&points.length>2)this.line(points[points.length-1],points[0],color,width);
+    }
+    label(p,text,color){
+      const q=this.projection.point(p);if(!q)return;
+      this.#add([p],()=>{const c=this.ctx;c.fillStyle=color;c.font='bold 12px monospace';c.fillText(text,q.x+5,q.y-5);});
+    }
+  }
+  const HULL_PROFILE=freezeTree({
+    deck:[[0,1,.5],[.72,.944,.23],[1,.833,-.12],[.7,.722,-.45],[-.7,.722,-.45],[-1,.833,-.12],[-.72,.944,.23]],
+    bottom:[[0,-.267,.47],[.44,-.733,.19],[.54,-1,-.14],[.4,-.6,-.43],[-.4,-.6,-.43],[-.54,-1,-.14],[-.44,-.733,.19]],
+    stern:-.46,rudderLength:.12,rudderThrow:.55
+  });
+  const RIG_GEOMETRY=Object.freeze({headGap:.06,jibSwing:.68,jibWireWidth:1.5,mastWidth:1.5,boomWidth:2,rigAnchorY:.08,rigSeams:Object.freeze([.25,.5,.75])});
+  class BoatTransform {
+    #state;#forward;#right;#cos;#sin;
+    constructor(state){
+      this.#state=state;this.#forward=Vec2.direction(state.heading);this.#right=Vec2.direction(state.heading+Math.PI/2);
+      this.#cos=Math.cos(state.heel);this.#sin=Math.sin(state.heel);
+    }
+    point(x,y,z){
+      // A positive heel leans the mast towards starboard, around the longitudinal axis.
+      const across=x*this.#cos+y*this.#sin,height=y*this.#cos-x*this.#sin;
+      return new Vec3(this.#state.x+this.#right.x*across+this.#forward.x*z,height,this.#state.z+this.#right.z*across+this.#forward.z*z);
+    }
+  }
+  class WaterlineClip {
+    static polygon(points){
+      const result=[],y=SOLID_STYLE.hullWaterline;
+      for(let i=0;i<points.length;i++){
+        const a=points[i],b=points[(i+1)%points.length],insideA=a.y>=y,insideB=b.y>=y;
+        if(insideA)result.push(a);
+        if(insideA!==insideB)result.push(a.add(b.sub(a).scale((y-a.y)/(b.y-a.y))));
+      }
+      return result;
+    }
+    static face(p,points,color,edge,shade){const clipped=this.polygon(points);if(clipped.length>=3)p.face(clipped,color,edge,shade);}
+  }
+  class HullMesh {
+    draw(p,transform,hull,rudder){
+      const deck=this.#outline(transform,hull,HULL_PROFILE.deck),lower=this.#outline(transform,hull,HULL_PROFILE.bottom);
+      if(p.solid){
+        deck.forEach((v,i)=>{
+          const j=(i+1)%deck.length;
+          WaterlineClip.face(p,[v,deck[j],lower[j],lower[i]],hull.side,SOLID_STYLE.hullShade,true);
+        });
+        WaterlineClip.face(p,deck,hull.deck,SOLID_STYLE.hullShade,false);
+      }else{
+        p.path(deck,C.color.hull,1.8,true);p.path(lower,C.color.shore,1,true);
+        deck.forEach((v,i)=>p.line(v,lower[i],C.color.hull));
+        p.line(deck[0],transform.point(hull.x,hull.freeboard*.88,hull.z+hull.length*HULL_PROFILE.stern),C.color.shore);
+      }
+      if(hull.rudder)this.#rudder(p,transform,hull,rudder);
+    }
+    #outline(transform,hull,profile){
+      return profile.map(([x,y,z])=>transform.point(hull.x+x*hull.beam/2,y*(y>=0?hull.freeboard:hull.draft),hull.z+z*hull.length));
+    }
+    #rudder(p,transform,hull,rudder){
+      const g=HULL_PROFILE,z=hull.z+hull.length*g.stern,angle=rudder*g.rudderThrow;
+      const start=transform.point(hull.x,.025,z),end=transform.point(hull.x+Math.sin(angle)*g.rudderLength,.02,z-Math.cos(angle)*g.rudderLength);
+      // The visible tiller/rudder line is sufficient at model scale.
+      p.line(start,end,p.solid?SOLID_STYLE.rudder:C.color.marker,1.6);
+    }
+  }
+  class DeckMesh {
+    draw(p,transform,bar){
+      const {x,z,width,length,y,depth,color}=bar;
+      const ring=height=>[
+        transform.point(x-width/2,height,z-length/2),transform.point(x+width/2,height,z-length/2),
+        transform.point(x+width/2,height,z+length/2),transform.point(x-width/2,height,z+length/2)
+      ];
+      const top=ring(y),bottom=ring(y-depth);
+      if(p.solid){
+        WaterlineClip.face(p,top,color,SOLID_STYLE.hullShade,false);
+        top.forEach((v,i)=>{const j=(i+1)%top.length;WaterlineClip.face(p,[v,top[j],bottom[j],bottom[i]],color,SOLID_STYLE.hullShade,true);});
+      }else{
+        p.path(top,C.color.hull,1.2,true);p.path(bottom,C.color.shore,1,true);
+        top.forEach((v,i)=>p.line(v,bottom[i],C.color.hull));
+      }
+    }
+  }
+  class RigMesh {
+    draw(p,transform,mesh,boom){
+      const seam=p.solid?SOLID_STYLE.sailEdge:C.color.shore,rig=p.solid?SOLID_STYLE.rig:C.color.hull;
+      mesh.masts.forEach(mast=>this.#main(p,transform,mast,boom,rig,seam));
+      this.#jib(p,transform,mesh,boom,seam);
+      const fore=mesh.masts[0],aft=mesh.masts[mesh.masts.length-1],anchor=RIG_GEOMETRY.rigAnchorY;
+      p.line(transform.point(0,fore.height,fore.z),transform.point(0,anchor,mesh.jib.tackZ),seam);
+      p.line(transform.point(0,aft.height,aft.z),transform.point(0,anchor,-mesh.length*.45),seam);
+    }
+    #sail(p,points,color,wireWidth){
+      if(p.solid)p.face(points,color,SOLID_STYLE.sailEdge,true);
+      else p.path(points,C.color.sail,wireWidth,true);
+    }
+    #main(p,t,mast,boom,rig,seam){
+      const g=RIG_GEOMETRY,dx=Math.sin(boom),dz=-Math.cos(boom);
+      const head=t.point(0,mast.height-g.headGap,mast.z),tack=t.point(0,mast.tack,mast.z);
+      const clew=t.point(dx*mast.foot,mast.tack,mast.z+dz*mast.foot);
+      if(mast.kind===RIG_KIND.GAFF){
+        const peak=t.point(dx*mast.gaff,mast.peak,mast.z+dz*mast.gaff);
+        this.#sail(p,[head,tack,clew,peak],mast.color,1.9);p.line(head,peak,rig,g.mastWidth);
+      }else{
+        this.#sail(p,[head,tack,clew],mast.color,1.9);
+        if(!p.solid)for(const f of g.rigSeams)p.line(head.add(tack.sub(head).scale(f)),head.add(clew.sub(head).scale(f)),seam);
+      }
+      p.line(t.point(0,g.rigAnchorY,mast.z),t.point(0,mast.height,mast.z),rig,g.mastWidth);
+      p.line(tack,clew,rig,g.boomWidth);
+    }
+    #jib(p,t,mesh,boom,seam){
+      const j=mesh.jib,mast=mesh.masts[j.mast],g=RIG_GEOMETRY;
+      const head=t.point(0,mast.height*j.head,mast.z),tack=t.point(0,j.tackY,j.tackZ);
+      const clew=t.point(Math.sin(boom)*j.foot*g.jibSwing,j.tackY,j.tackZ-Math.cos(boom)*j.foot);
+      this.#sail(p,[head,tack,clew],j.color,g.jibWireWidth);
+      p.line(head,t.point(0,g.rigAnchorY,j.tackZ),seam);
+    }
+  }
+  class YachtMesh {
+    #catalog;#hulls=new HullMesh();#deck=new DeckMesh();#rig=new RigMesh();
+    constructor(catalog){this.#catalog=catalog;}
+    draw(p,state){
+      const mesh=this.#catalog.get(state.boatId).mesh,transform=new BoatTransform(state);
+      for(const hull of mesh.hulls)this.#hulls.draw(p,transform,hull,state.rudder);
+      for(const bar of mesh.bars)this.#deck.draw(p,transform,bar);
+      this.#rig.draw(p,transform,mesh,state.boom);
+    }
+  }
+  class LandscapeMesh {
+    #hills=[];#trees=[];
+    constructor(lake){
+      const outline=lake.outline,s=LANDSCAPE;
+      // Deterministic variation avoids flicker and makes the terrain reproducible.
+      const hillSections=[];
+      for(let i=0;i<outline.length;i+=s.hillSpacing){
+        const point=outline[i],fade=clamp((point.z-s.foregroundLimit)/s.hillFade,0,1);
+        // Fade relief to ground level on the near shore, and close both slopes.
+        const height=s.hillHeight*fade*(.75+.22*Math.sin(i*.17)+.12*Math.cos(i*.41));
+        hillSections.push({
+          foot:this.#world(lake.outward(point,s.hillFoot)),
+          ridge:this.#world(lake.outward(point,s.hillSetback),height),
+          back:this.#world(lake.outward(point,s.hillBack)),
+          height
+        });
+      }
+      for(let i=0;i<hillSections.length;i++){
+        const a=hillSections[i],b=hillSections[(i+1)%hillSections.length];
+        if(a.height<=EPS&&b.height<=EPS)continue;
+        const color=s.hillPalette[i%s.hillPalette.length];
+        this.#hills.push({points:[a.foot,b.foot,b.ridge],color},{points:[a.foot,b.ridge,a.ridge],color});
+        this.#hills.push({points:[a.ridge,b.ridge,b.back],color},{points:[a.ridge,b.back,a.back],color});
+      }
+      for(let i=0;i<outline.length;i+=s.treeSpacing){
+        const point=outline[i];if(point.z<s.foregroundLimit)continue;
+        const offset=s.treeSetback+s.treeSpread*(.5+.5*Math.sin(i*1.91));
+        const position=lake.outward(point,offset);
+        const height=s.treeMinHeight+s.treeHeightRange*(.5+.5*Math.cos(i*2.13));
+        if(lake.contains(position))continue;
+        this.#trees.push({position,height,color:s.treePalette[Math.floor(i/s.treeSpacing)%s.treePalette.length]});
+      }
+    }
+    #world(p,y=0){return new Vec3(p.x,y,p.z);}
+    draw(p){
+      for(const hill of this.#hills){
+        if(p.solid)p.face(hill.points,hill.color,null,true);
+        else p.path(hill.points,LANDSCAPE.wireHill,1,true);
+      }
+      if(p.solid)p.flush();
+      for(const tree of this.#trees)this.#tree(p,tree);
+      if(p.solid)p.flush();
+    }
+    #tree(p,tree){
+      const s=LANDSCAPE,{position,height,color}=tree,radius=height*s.treeRadiusRatio;
+      const foot=this.#world(position),trunkTop=this.#world(position,height*s.treeCrownBase),top=this.#world(position,height);
+      const ring=Array.from({length:s.treeSides},(_,i)=>{
+        const angle=i*TAU/s.treeSides;
+        return new Vec3(position.x+Math.sin(angle)*radius,height*s.treeCrownBase,position.z+Math.cos(angle)*radius);
+      });
+      p.line(foot,trunkTop,p.solid?s.trunk:s.wireTree,p.solid?Math.max(1,height*s.treeTrunkRatio):1);
+      if(p.solid){
+        ring.forEach((v,i)=>p.face([v,ring[(i+1)%ring.length],top],color,null,true));
+      }else{
+        p.path(ring,s.wireTree,1,true);ring.forEach(v=>p.line(v,top,s.wireTree));
+      }
+    }
+  }
+  class LakeMesh {
+    #surface;#beach;#grid=[];#waves=[];#landscape;#ground;
+    constructor(lake){
+      this.lake=lake;
+      this.#surface=lake.outline.map(v=>new Vec3(v.x,0,v.z));
+      this.#beach=lake.outline.map(v=>{const q=lake.outward(v,lake.shoreWidth);return new Vec3(q.x,0,q.z);});
+      const e=SOLID_STYLE.terrainExtent;
+      this.#ground=[new Vec3(-e,0,-e),new Vec3(e,0,-e),new Vec3(e,0,e),new Vec3(-e,0,e)];
+      const b=lake.bounds,step=lake.grid;
+      for(let x=Math.ceil(b.minX/step)*step;x<b.maxX;x+=step)this.#grid.push(...lake.gridSegments('x',x));
+      for(let z=Math.ceil(b.minZ/step)*step;z<b.maxZ;z+=step)this.#grid.push(...lake.gridSegments('z',z));
+      this.#createWaves();
+      this.#landscape=new LandscapeMesh(lake);
+    }
+    #createWaves(){
+      const b=this.lake.bounds,s=SOLID_STYLE,g=LANDSCAPE;
+      for(let z=b.minZ+s.waveSpacing;z<b.maxZ;z+=s.waveSpacing){
+        for(let x=b.minX+s.waveSpacing;x<b.maxX;x+=s.waveSpacing){
+          const offset=Math.sin(x+z)*g.waveJitter,depth=z+Math.cos(x*.7+z*1.3)*g.waveJitter;
+          const length=s.waveLength*(1+g.waveLengthVariation*Math.sin(x*1.4-z));
+          const first=new Vec2(x+offset,depth),last=new Vec2(x+offset+length,depth);
+          if(this.lake.contains(first)&&this.lake.contains(last))this.#waves.push([new Vec3(first.x,0,first.z),new Vec3(last.x,0,last.z)]);
+        }
+      }
+    }
+    draw(p,state){
+      if(p.solid)this.#solidBackground(p);
+      else{
+        for(const [a,b] of this.#grid)p.line(a,b,C.color.grid);
+        p.path(this.#beach,LANDSCAPE.wireHill,1,true);
+        p.path(this.#surface,C.color.shore,1.6,true);
+      }
+      this.#landscape.draw(p);
+      this.#trailAndMarkers(p,state);
+    }
+    #solidBackground(p){
+      const s=SOLID_STYLE;
+      // Fill terrain, the irregular beach and water as separate background layers.
+      p.face(this.#ground,s.land);p.flush();
+      p.face(this.#beach,LANDSCAPE.beach);p.flush();
+      const water=p.ctx.createLinearGradient(0,0,0,p.ctx.canvas.clientHeight);
+      water.addColorStop(0,s.waterTop);water.addColorStop(1,s.waterBottom);
+      p.face(this.#surface,water);p.flush();
+      p.ctx.globalAlpha=s.waveOpacity;
+      for(const [a,b] of this.#waves)p.line(a,b,s.ripples);
+      p.flush();p.ctx.globalAlpha=1;
+    }
+    #trailAndMarkers(p,state){
+      const trail=state.trail.map(v=>new Vec3(v.x,SOLID_STYLE.wakeHeight,v.z));
+      trail.push(new Vec3(state.x,SOLID_STYLE.wakeHeight,state.z));
+      p.path(trail,p.solid?SOLID_STYLE.trail:C.color.trail,1.1);
+      if(p.solid)p.flush();
+      for(const marker of C.markers)this.#buoy(p,marker);
+    }
+    #buoy(p,b){
+      const col=C.color.marker,r=.23;
+      const base=[new Vec3(b.x-r,0,b.z),new Vec3(b.x,0,b.z+r),new Vec3(b.x+r,0,b.z),new Vec3(b.x,0,b.z-r)],top=new Vec3(b.x,.47,b.z);
+      if(p.solid){
+        base.forEach((v,i)=>p.face([v,base[(i+1)%base.length],top],SOLID_STYLE.buoy,SOLID_STYLE.buoyShade,true));
+        p.label(top,b.label,SOLID_STYLE.deck);
+      }else{
+        p.path(base,col,1.3,true);base.forEach(v=>p.line(v,top,col,1.3));p.label(top,b.label,col);
+      }
+    }
+  }
+  class SceneRenderer {
+    constructor(surface,camera,lake,graphics,yachtMesh){this.surface=surface;this.camera=camera;this.lake=lake;this.graphics=graphics;this.yachtMesh=yachtMesh;}
+    render(state){
+      const {w,h,ctx}=this.surface.resize(),gradient=ctx.createLinearGradient(0,0,0,h);
+      const solid=this.graphics.mode===GRAPHICS.SOLID,projection=this.camera.projector(state,w,h);
+      if(solid){gradient.addColorStop(0,SOLID_STYLE.skyTop);gradient.addColorStop(1,SOLID_STYLE.skyBottom);}
+      else{gradient.addColorStop(0,'#030806');gradient.addColorStop(.55,'#09150d');gradient.addColorStop(1,'#030806');}
+      ctx.fillStyle=gradient;ctx.fillRect(0,0,w,h);
+      const painter=solid?new SolidPainter(ctx,projection):new WirePainter(ctx,projection);
+      this.lake.draw(painter,state);this.yachtMesh.draw(painter,state);
+      if(solid)painter.flush();
+      if(this.camera.mode===VIEW.OVERHEAD)this.#locate(ctx,projection,state,solid);
+    }
+    #locate(ctx,projection,state,solid){
+      // A non-physical optical locator helps find the one-metre hull in the full-lake overview.
+      const point=projection.point(new Vec3(state.x,0,state.z));if(!point)return;
+      ctx.strokeStyle=solid?LANDSCAPE.locatorSolid:C.color.hull;ctx.lineWidth=1;
+      ctx.beginPath();ctx.arc(point.x,point.y,LANDSCAPE.locatorRadius,0,TAU);ctx.stroke();
+    }
+  }
+  class Drawing2D {
+    static arrow(ctx,x,y,angle,length,color,width=1.6){
+      const dx=Math.sin(angle),dy=-Math.cos(angle),ex=x+dx*length,ey=y+dy*length,head=6;
+      ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=width;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(ex,ey);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(ex,ey);ctx.lineTo(ex-dx*head-dy*head*.55,ey-dy*head+dx*head*.55);ctx.lineTo(ex-dx*head+dy*head*.55,ey-dy*head-dx*head*.55);ctx.closePath();ctx.fill();
+    }
+  }
+  class CompassRenderer {
+    constructor(surface){this.surface=surface;}
+    render(state,wind){
+      const {w,h,ctx}=this.surface.resize(),x=w/2,y=h/2,r=Math.min(w,h)*.37,c=C.color;
+      ctx.clearRect(0,0,w,h);
+      if(wind.speed>EPS){ctx.fillStyle='#a576394f';ctx.beginPath();ctx.moveTo(x,y);ctx.arc(x,y,r,wind.direction-Math.PI/2-rad(state.noGo),wind.direction-Math.PI/2+rad(state.noGo));ctx.closePath();ctx.fill();}
+      ctx.strokeStyle='#456050';ctx.lineWidth=1;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.stroke();
+      for(let i=0;i<36;i++){const a=i*TAU/36,inner=r-(i%9===0?7:3);ctx.beginPath();ctx.moveTo(x+Math.sin(a)*inner,y-Math.cos(a)*inner);ctx.lineTo(x+Math.sin(a)*r,y-Math.cos(a)*r);ctx.stroke();}
+      ctx.font='10px monospace';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=c.text;
+      ['N','E','S','W'].forEach((label,i)=>{const a=i*Math.PI/2;ctx.fillText(label,x+Math.sin(a)*(r+9),y-Math.cos(a)*(r+9));});
+      if(wind.speed>EPS)Drawing2D.arrow(ctx,x,y,wind.direction,r*.86,c.wind);Drawing2D.arrow(ctx,x,y,state.heading,r*.75,c.hull,2.5);
+    }
+  }
+  class MapRenderer {
+    constructor(surface,lake){this.surface=surface;this.lake=lake;}
+    render(state,wind){
+      const {w,h,ctx}=this.surface.resize(),l=this.lake,c=C.color,m=13,b=l.bounds,operator=l.operator;
+      const minZ=Math.min(b.minZ,operator.z),spanX=b.maxX-b.minX,spanZ=b.maxZ-minZ;
+      const scale=Math.max(EPS,Math.min((w-2*m)/spanX,(h-2*m)/spanZ));
+      const x=v=>w/2+(v-(b.minX+b.maxX)/2)*scale,y=v=>h/2+((b.maxZ+minZ)/2-v)*scale;
+      ctx.clearRect(0,0,w,h);ctx.fillStyle=LANDSCAPE.mapLand;ctx.fillRect(0,0,w,h);
+      ctx.beginPath();l.outline.forEach((v,i)=>i?ctx.lineTo(x(v.x),y(v.z)):ctx.moveTo(x(v.x),y(v.z)));
+      ctx.closePath();ctx.fillStyle=LANDSCAPE.waterMap;ctx.fill();ctx.strokeStyle=c.shore;ctx.lineWidth=1.2;ctx.stroke();
+      ctx.strokeStyle=c.trail;ctx.lineWidth=1.3;ctx.beginPath();state.trail.forEach((p,i)=>i?ctx.lineTo(x(p.x),y(p.z)):ctx.moveTo(x(p.x),y(p.z)));ctx.lineTo(x(state.x),y(state.z));ctx.stroke();
+      ctx.fillStyle=c.marker;ctx.font='10px monospace';
+      for(const marker of C.markers){ctx.beginPath();ctx.arc(x(marker.x),y(marker.z),2.7,0,TAU);ctx.fill();ctx.fillText(marker.label,x(marker.x)+5,y(marker.z)-3);}
+      ctx.save();ctx.translate(x(state.x),y(state.z));ctx.rotate(state.heading);ctx.fillStyle=c.hull;ctx.strokeStyle='#06130b';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,-7);ctx.lineTo(4,5);ctx.lineTo(0,3);ctx.lineTo(-4,5);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
+      ctx.strokeStyle=c.text;ctx.strokeRect(x(operator.x)-3,y(operator.z)-3,6,6);ctx.fillStyle=c.text;ctx.fillText('N',m,11);
+      if(wind.speed>EPS)Drawing2D.arrow(ctx,w-m-9,m+10,wind.direction+Math.PI,17,c.wind,2);
+      ctx.strokeStyle=c.text;ctx.beginPath();ctx.moveTo(m,h-7);ctx.lineTo(m+l.mapScaleBar*scale,h-7);ctx.stroke();ctx.fillText(l.mapScaleBar+'m',m+l.mapScaleBar*scale+4,h-4);
+    }
+  }
+  const DISPLAY_TEXT=Object.freeze({
+    enterFullscreen:'全画面',leaveFullscreen:'全画面解除',
+    sceneFocus:'景観表示',dashboard:'計器表示',
+    fullscreenUnavailable:'全画面表示が許可されていません。HTMLをブラウザで直接開くか、ブラウザの全画面機能（F11等）をお試しください。',
+    fullscreenFailed:'全画面表示の切り替えに失敗しました。ブラウザの全画面機能（F11等）をお試しください。'
+  });
+  class NativeFullscreen {
+    #document;#onChange;#pending=false;#notice='';
+    constructor(document,onChange){
+      this.#document=document;this.#onChange=onChange;
+      document.addEventListener('fullscreenchange',()=>{this.#notice='';this.#onChange();});
+      document.addEventListener('fullscreenerror',()=>{this.#notice=DISPLAY_TEXT.fullscreenFailed;this.#onChange();});
+    }
+    get active(){return this.#document.fullscreenElement===this.#document.documentElement;}
+    get pending(){return this.#pending;}
+    get notice(){return this.#notice;}
+    dismiss(){this.#notice='';this.#onChange();}
+    // Execute directly from a click or a non-repeated key press to retain user activation.
+    async toggle(){
+      if(this.#pending)return;
+      const doc=this.#document,root=doc.documentElement,leaving=Boolean(doc.fullscreenElement);
+      if((leaving&&typeof doc.exitFullscreen!=='function')||
+         (!leaving&&(doc.fullscreenEnabled===false||typeof root.requestFullscreen!=='function'))){
+        this.#notice=DISPLAY_TEXT.fullscreenUnavailable;this.#onChange();return;
+      }
+      this.#notice='';this.#pending=true;this.#onChange();
+      try{
+        if(leaving)await doc.exitFullscreen();
+        else await root.requestFullscreen();
+      }catch(error){
+        // A rejected request must leave the dashboard and simulation usable.
+        console.warn('Fullscreen transition failed:',error);
+        this.#notice=DISPLAY_TEXT.fullscreenFailed;
+      }finally{
+        this.#pending=false;this.#onChange();
+      }
+    }
+  }
+  class DisplayController {
+    #document;#fullscreen;#sceneFocus=false;#elements;
+    constructor(document){
+      this.#document=document;
+      this.#elements=Object.fromEntries(['fullscreen','sceneMode','displayNotice','displayNoticeText','dismissDisplayNotice'].map(id=>[id,document.getElementById(id)]));
+      this.#fullscreen=new NativeFullscreen(document,()=>this.#render());
+      this.#elements.fullscreen.addEventListener('click',()=>this.toggleFullscreen());
+      this.#elements.sceneMode.addEventListener('click',()=>this.toggleSceneFocus());
+      this.#elements.dismissDisplayNotice.addEventListener('click',()=>this.#fullscreen.dismiss());
+      this.#render();
+    }
+    get sceneFocus(){return this.#sceneFocus;}
+    toggleFullscreen(){return this.#fullscreen.toggle();}
+    toggleSceneFocus(){
+      this.#sceneFocus=!this.#sceneFocus;
+      this.#document.body.classList.toggle('scene-focus',this.#sceneFocus);
+      // Keep focus on a visible control when the selected panel is hidden.
+      if(this.#sceneFocus&&this.#document.activeElement?.closest('.sidebar,.left>.panel:not(.camera-bar)')){
+        this.#elements.sceneMode.focus();
+      }
+      this.#render();
+    }
+    #render(){
+      const e=this.#elements,active=this.#fullscreen.active;
+      e.fullscreen.textContent=active?DISPLAY_TEXT.leaveFullscreen:DISPLAY_TEXT.enterFullscreen;
+      e.fullscreen.setAttribute('aria-pressed',String(active));e.fullscreen.disabled=this.#fullscreen.pending;
+      e.sceneMode.textContent=this.#sceneFocus?DISPLAY_TEXT.dashboard:DISPLAY_TEXT.sceneFocus;
+      e.sceneMode.setAttribute('aria-pressed',String(this.#sceneFocus));
+      const notice=this.#fullscreen.notice;
+      e.displayNoticeText.textContent=notice;e.displayNotice.hidden=!notice;
+    }
+  }
+  class KeyboardInput {
+    #pressed=new Set();
+    constructor(controls,actions){this.controls=controls;this.actions=actions;
+      window.addEventListener('keydown',e=>this.#down(e));window.addEventListener('keyup',e=>this.#up(e));window.addEventListener('blur',()=>this.clear());document.addEventListener('visibilitychange',()=>{if(document.hidden)this.clear();});}
+    #matches(codes){return codes.some(code=>this.#pressed.has(code));}
+    #steering(){this.controls.setRudder(Number(this.#matches(C.keys.right))-Number(this.#matches(C.keys.left)));}
+    #isControl(code){return Object.values(C.keys).flat().includes(code);}
+    #down(e){
+      if(e.ctrlKey||e.altKey||e.metaKey||!this.#isControl(e.code))return;
+      const tag=e.target?.tagName;if(['INPUT','SELECT','TEXTAREA'].includes(tag)||(tag==='BUTTON'&&e.code==='Space'))return;
+      e.preventDefault();this.#pressed.add(e.code);
+      if(C.keys.left.includes(e.code)||C.keys.right.includes(e.code))this.#steering();
+      if(!e.repeat){if(e.code==='Space')this.actions.toggle();if(e.code==='KeyV')this.actions.view();if(e.code==='KeyG')this.actions.graphics();if(e.code==='KeyZ')this.actions.zoom();if(e.code==='KeyR')this.actions.reset();if(e.code==='KeyF')this.actions.fullscreen();if(e.code==='KeyH')this.actions.sceneFocus();}
+    }
+    #up(e){if(this.#pressed.delete(e.code)&&(C.keys.left.includes(e.code)||C.keys.right.includes(e.code)))this.#steering();}
+    step(dt){const direction=Number(this.#matches(C.keys.open))-Number(this.#matches(C.keys.close));if(direction)this.controls.setSheet(this.controls.sheet+direction*C.timing.sheetRate*dt);}
+    clear(){this.#pressed.clear();this.controls.setRudder(0);}
+  }
+  class Interface {
+    constructor(controls,wind,camera,graphics,lake,catalog,actions){
+      this.controls=controls;this.wind=wind;this.camera=camera;this.graphics=graphics;this.lake=lake;this.catalog=catalog;this.actions=actions;
+      this.el=Object.fromEntries(['boatSelect','boatSpec','heelAngle','speed','heading','hudWind','hudWindFrom','hudRudder','hudSheet','distance','zoom','time','sailingStatus','viewLabel','intro','pause','reset','start','runStatus','trueWind','apparentSpeed','apparentAngle','vmg','rudder','rudderValue','sheet','sheetValue','boomAngle','windSpeed','windSpeedValue','windDirection'].map(id=>[id,document.getElementById(id)]));
+      this.views=[...document.querySelectorAll('[data-view]')];this.graphicsButtons=[...document.querySelectorAll('[data-graphics]')];this.#bind();
+    }
+    #bind(){
+      const e=this.el;e.start.addEventListener('click',()=>this.actions.start());e.pause.addEventListener('click',()=>this.actions.toggle());e.reset.addEventListener('click',()=>this.actions.reset());e.zoom.addEventListener('click',()=>this.actions.zoom());
+      e.boatSelect.addEventListener('change',()=>{this.actions.selectBoat(e.boatSelect.value);e.boatSelect.blur();});
+      e.rudder.addEventListener('input',()=>this.controls.setRudder(Number(e.rudder.value)/100));
+      let pointerSteering=false;const center=()=>{pointerSteering=false;this.controls.setRudder(0);};e.rudder.addEventListener('pointerdown',()=>{pointerSteering=true;});window.addEventListener('pointerup',()=>{if(pointerSteering)center();});e.rudder.addEventListener('pointerup',center);e.rudder.addEventListener('pointercancel',center);e.rudder.addEventListener('blur',center);e.rudder.addEventListener('keyup',center);
+      e.sheet.addEventListener('input',()=>this.controls.setSheet(Number(e.sheet.value)/100));
+      e.windSpeed.addEventListener('input',()=>this.wind.setSpeed(Number(e.windSpeed.value)));e.windDirection.addEventListener('change',()=>this.wind.setDirection(Number(e.windDirection.value)));
+      this.views.forEach(b=>b.addEventListener('click',()=>this.camera.setMode(b.dataset.view)));
+      this.graphicsButtons.forEach(b=>b.addEventListener('click',()=>this.graphics.setMode(b.dataset.graphics)));
+    }
+    #text(element,value){if(element.textContent!==value)element.textContent=value;}
+    #status(s,running,started){
+      if(!started)return '開始を押してください';if(!running)return '一時停止';if(s.atShore)return '岸に接近 · 進路変更またはリセット';if(s.apparentSpeed<.15)return '無風';
+      const angle=Math.abs(deg(s.windAngle));if(angle<s.noGo)return '風上不能域 · タッキング';if(angle<65)return 'クローズホールド · 斜め風上';if(angle<115)return 'アビーム · 横風';if(angle<160)return 'クォーターリー · 斜め追い風';return 'ランニング · 追い風';
+    }
+    render(s,running,started){
+      const e=this.el,t=Math.floor(s.time),minute=Math.floor(t/60),boat=this.catalog.get(s.boatId);
+      if(e.boatSelect.value!==boat.id)e.boatSelect.value=boat.id;
+      this.#text(e.boatSpec,boat.mesh.length.toFixed(2)+' m · '+boat.physics.mass.toFixed(1)+' kg · 帆 '+boat.physics.area.toFixed(2)+' m²');
+      const heel=Math.round(deg(s.heel));this.#text(e.heelAngle,heel===0?'0°':Math.abs(heel)+'° '+(heel>0?'右':'左'));
+      this.#text(e.distance,Math.round(Math.hypot(s.x-this.lake.operator.x,s.z-this.lake.operator.z))+' m');
+      this.#text(e.zoom,'望遠 '+this.camera.zoom+'×');e.zoom.disabled=!this.camera.supportsZoom;
+      this.#text(e.speed,s.speed.toFixed(2)+' m/s');this.#text(e.heading,bearing(s.heading));this.#text(e.hudWind,this.wind.speed.toFixed(1)+' m/s');this.#text(e.time,String(minute).padStart(2,'0')+':'+String(t%60).padStart(2,'0'));
+      const trueWind=this.wind.speed>EPS?bearing(this.wind.direction):'—';this.#text(e.trueWind,trueWind);this.#text(e.hudWindFrom,trueWind);this.#text(e.apparentSpeed,s.apparentSpeed.toFixed(1)+' m/s');this.#text(e.apparentAngle,s.apparentSpeed>EPS?Math.abs(Math.round(deg(s.windAngle)))+'° '+(deg(s.windAngle)>1?'右':deg(s.windAngle)<-1?'左':'前'):'—');
+      this.#text(e.vmg,s.vmg.toFixed(2)+' m/s');this.#text(e.boomAngle,Math.round(Math.abs(deg(s.boom)))+'°');
+      const rudderPercent=Math.round(this.controls.rudder*100),sheetPercent=Math.round(this.controls.sheet*100);
+      this.#text(e.rudderValue,rudderPercent+'%');this.#text(e.hudRudder,rudderPercent+'%');e.rudder.value=String(rudderPercent);
+      this.#text(e.sheetValue,sheetPercent+'%');this.#text(e.hudSheet,sheetPercent+'%');e.sheet.value=String(sheetPercent);
+      this.#text(e.windSpeedValue,this.wind.speed.toFixed(1)+' m/s');this.#text(e.sailingStatus,this.#status(s,running,started));this.#text(e.viewLabel,VIEW_LABELS[this.camera.mode]);
+      this.#text(e.runStatus,running?'SAILING':started?'PAUSED':'READY');this.#text(e.pause,running?'一時停止':started?'再開':'開始');e.intro.hidden=started;document.body.classList.toggle('running',running);this.views.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===this.camera.mode)));
+      this.graphicsButtons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.graphics===this.graphics.mode)));
+    }
+  }
+  class Application {
+    #running=false;#started=false;#last=null;#accumulator=0;
+    constructor(){
+      const lake=new LakeGeometry(C.lake),wind=new Wind(),controls=new Controls(),camera=new Camera(lake),graphics=new GraphicsMode(),catalog=new BoatCatalog();this.simulation=new Simulation(catalog,lake,wind,controls);this.wind=wind;
+      this.display=new DisplayController(document);
+      const actions={start:()=>this.start(),toggle:()=>this.toggle(),reset:()=>this.reset(),view:()=>camera.cycle(),graphics:()=>graphics.cycle(),zoom:()=>camera.cycleZoom(),
+        fullscreen:()=>this.display.toggleFullscreen(),sceneFocus:()=>this.display.toggleSceneFocus(),selectBoat:id=>this.selectBoat(id)};
+      this.keyboard=new KeyboardInput(controls,actions);this.ui=new Interface(controls,wind,camera,graphics,lake,catalog,actions);
+      this.scene=new SceneRenderer(new CanvasSurface(document.getElementById('scene')),camera,new LakeMesh(lake),graphics,new YachtMesh(catalog));this.compass=new CompassRenderer(new CanvasSurface(document.getElementById('compass')));this.map=new MapRenderer(new CanvasSurface(document.getElementById('map')),lake);
+      document.addEventListener('visibilitychange',()=>{if(document.hidden){this.#running=false;this.keyboard.clear();this.#accumulator=0;}this.#last=null;});
+      requestAnimationFrame(t=>this.#frame(t));
+    }
+    selectBoat(id){
+      if(!this.simulation.selectBoat(id))return;
+      this.#running=false;this.keyboard.clear();this.#accumulator=0;this.#last=null;
+    }
+    start(){this.#started=true;this.#running=true;this.#last=null;}
+    toggle(){if(!this.#started){this.start();return;}this.#running=!this.#running;this.#accumulator=0;this.#last=null;if(!this.#running)this.keyboard.clear();}
+    reset(){this.keyboard.clear();this.simulation.reset();this.#accumulator=0;this.#last=null;}
+    #frame(timestamp){
+      const dt=this.#last===null?0:clamp((timestamp-this.#last)/1000,0,C.timing.maxFrame);this.#last=timestamp;
+      if(this.#running){this.keyboard.step(dt);this.#accumulator+=dt;while(this.#accumulator>=C.timing.step){this.simulation.step(C.timing.step);this.#accumulator-=C.timing.step;}}
+      const s=this.simulation.snapshot();this.scene.render(s);
+      // Hidden instruments do not need to be rasterized; their data remains current.
+      if(!this.display.sceneFocus){this.compass.render(s,this.wind);this.map.render(s,this.wind);}
+      this.ui.render(s,this.#running,this.#started);requestAnimationFrame(t=>this.#frame(t));
+    }
+  }
+  new Application();
+})();
+</script>
+</body>
+</html>
