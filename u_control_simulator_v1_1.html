@@ -1,0 +1,619 @@
+<!doctype html>
+<!--
+===============================================================================
+  U-CONTROL FLIGHT SIMULATOR
+  Version     : V1.1
+  Release date: 2026-12-29
+  Author      : Yasuhiro Kaizu
+  Copyright (c) 2026 Yasuhiro Kaizu. All rights reserved.
+===============================================================================
+
+  PURPOSE
+    Educational, standalone control-line model aircraft flight simulator.
+
+  FEATURES
+    - Filled polygon 3D rendering using the Canvas 2D API.
+    - Trainer, stunt and speed aircraft with air and ground start modes.
+    - Approximate lift, drag, gravity, thrust and unilateral cable constraints.
+    - Four camera views, automatic view cycling and fullscreen mode.
+    - Keyboard and standard-mapped gamepad input.
+    - Locally synthesized engine sound using the Web Audio API.
+    - Viewport-adaptive desktop layout; scrollable fallback for small windows.
+
+  ARCHITECTURE
+    CFG / AIRCRAFT  : Central simulation settings and aircraft specifications.
+    Vec             : Three-dimensional vector mathematics.
+    FlightModel     : Aircraft dynamics, line constraints and flight state.
+    Projection,
+    CameraRig       : Perspective projection and camera positioning.
+    MeshBuilder,
+    SceneRenderer   : Polygon geometry and Canvas 2D rendering.
+    InputController : Keyboard and gamepad input.
+    EngineAudio     : Engine sound generation and audio lifecycle.
+    View            : DOM presentation, controls and fullscreen requests.
+    Simulator       : Application coordination and frame update loop.
+
+  REQUIREMENTS
+    A modern browser with JavaScript and Canvas 2D support.
+    Gamepad, Web Audio and Fullscreen APIs are optional.
+    No installation, network connection or external libraries are required.
+
+  SECURITY AND PRIVACY
+    No external scripts, assets, network requests, storage, or telemetry.
+    Keyboard and gamepad input are processed locally for simulation controls.
+    The gamepad identifier is displayed locally while a controller is connected.
+    Content Security Policy explicitly blocks external connections and resources.
+    No betting, payment, or monetary reward functions are included.
+
+  LIMITATIONS
+    The physical model and aircraft specifications are simplified and unvalidated.
+    Do not use this software for actual flight design, safety decisions, or
+    real-world flight training.
+
+  VERSION HISTORY
+    V1.0  2026-12-29  Initial release.
+    V1.1  2026-12-29  Viewport-fitted desktop display and compact control panels.
+                      Source header expanded for publication; behavior unchanged.
+
+===============================================================================
+-->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>U-Control Flight Simulator V1.1</title>
+<style>
+:root{color-scheme:dark;--bg:#10171c;--panel:#192329;--line:#34434c;--text:#eef5f7;--muted:#9aadb6;--accent:#ffb85d;--green:#8ee0bd;--danger:#ff8d80;font-family:system-ui,-apple-system,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);min-width:320px}button,select,input{font:inherit}button,select{border:1px solid var(--line);background:#26353e;color:var(--text);border-radius:7px;padding:9px 12px;cursor:pointer}button:hover,select:hover{border-color:#a5b6be}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}button.primary{background:var(--accent);color:#1b2429;font-weight:750;border-color:var(--accent)}button.active{border-color:var(--accent);color:var(--accent);background:#302b21}button:disabled{opacity:.45;cursor:default}header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 20px;border-bottom:1px solid var(--line)}h1{font-size:clamp(16px,2vw,23px);margin:0;letter-spacing:.025em}header small{color:var(--muted);font-size:12px}main{max-width:1700px;margin:auto;padding:14px;display:grid;gap:12px}.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.toolbar label{color:var(--muted);font-size:13px}.toolbar .spacer{flex:1}.stage{position:relative;isolation:isolate;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#6da4c9;min-height:280px;aspect-ratio:16/9;max-height:calc(100dvh - 235px)}#scene{display:block;width:100%;height:100%;position:absolute;inset:0}.overlay{position:absolute;inset:0;display:grid;place-items:center;background:#101a2070;padding:12px}.overlay[hidden]{display:none}.intro{background:#152129ed;border:1px solid #91a5ac70;border-radius:14px;padding:24px;max-width:435px;width:100%;box-shadow:0 10px 40px #0a121a70}.intro h2{margin:0 0 10px;font-size:25px}.intro p{line-height:1.6;color:#c3d0d7;font-size:14px;margin:0 0 18px}.intro .actions{display:flex;gap:8px;flex-wrap:wrap}.hud{position:absolute;left:12px;top:12px;right:12px;display:flex;gap:6px;flex-wrap:wrap;pointer-events:none}.metric{background:#101a22e6;border:1px solid #ffffff28;border-radius:6px;padding:7px 10px;min-width:80px}.metric span{display:block;color:#b9cdd6;font-size:10px;letter-spacing:.03em}.metric b{font-size:clamp(14px,2.2vw,22px);font-variant-numeric:tabular-nums;white-space:nowrap}.metric em{font-size:11px;font-style:normal;color:#b9cdd6}.state{position:absolute;bottom:13px;left:13px;padding:7px 11px;background:#101a22e6;border-radius:6px;font-size:13px;pointer-events:none}.state.warn{color:#ffd0b0}.camera-tag{position:absolute;right:13px;bottom:13px;padding:7px 11px;background:#101a22cf;border-radius:6px;color:#e8f4f5;font-size:12px;pointer-events:none}.lower{display:grid;grid-template-columns:1.15fr 1fr 1fr;gap:12px}.panel{border:1px solid var(--line);background:var(--panel);padding:12px 15px;border-radius:9px;min-width:0}.panel h2{margin:0 0 12px;font-size:13px;color:#d2e0e6;letter-spacing:.08em}.controlrow{display:flex;align-items:center;gap:8px;margin:8px 0;font-size:13px}.controlrow label{min-width:92px;color:var(--muted)}.controlrow input{width:100%;min-width:30px;accent-color:var(--accent)}.controlrow output{width:45px;text-align:right;font-variant-numeric:tabular-nums}.elevMeter{height:9px;background:#0d1519;border-radius:8px;position:relative;flex:1;overflow:hidden}.elevMeter:after{content:"";position:absolute;left:50%;width:1px;height:100%;background:#91a5ac}.elevMeter i{position:absolute;height:100%;background:var(--accent);border-radius:5px;left:50%;width:0}.camera-buttons{display:grid;grid-template-columns:1fr 1fr;gap:6px}.camera-buttons button{font-size:13px;padding:7px}.controls{font-size:12px;line-height:1.7;color:#cbd7dc;display:grid;grid-template-columns:1fr 1fr;gap:2px 8px}kbd{font:600 11px system-ui;background:#0e181d;border:1px solid #40515a;border-radius:4px;padding:1px 5px;color:#f0f5f6}#padStatus{font-size:12px;color:var(--muted);margin:9px 0 0}.note{font-size:11px;color:var(--muted);line-height:1.5;margin:0}.stage:fullscreen{width:100vw;height:100vh;max-height:none;aspect-ratio:auto;border:0;border-radius:0}.stage:fullscreen .metric{padding:10px 15px}.stage:fullscreen .camera-tag{font-size:15px}.stage:fullscreen .hud{top:20px;left:20px}.stage:fullscreen .state{bottom:20px;left:20px}.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:850px){header{padding:10px 12px}.lower{grid-template-columns:1fr 1fr}.lower .panel:last-child{grid-column:1/-1}.stage{max-height:none}.metric{min-width:63px;padding:5px 6px}.toolbar .spacer{display:none}}@media(max-width:560px){main{padding:8px;gap:8px}.lower{grid-template-columns:1fr}.lower .panel:last-child{grid-column:auto}.stage{aspect-ratio:4/3;min-height:300px}.hud{left:6px;right:6px;top:6px}.metric{min-width:54px;padding:4px 6px}.metric b{font-size:14px}.metric em{font-size:9px}.intro{padding:14px}.intro h2{font-size:20px}.intro p{font-size:12px;margin-bottom:9px}.toolbar button,.toolbar select{padding:7px;font-size:12px}.camera-tag,.state{font-size:10px;bottom:6px}.state{left:6px}.camera-tag{right:6px}header small{display:none}}
+
+/* Viewport-fitted desktop layout. The flight canvas consumes the remaining height,
+   rather than independently enforcing 16:9 and pushing the controls off-screen. */
+@media (min-width:701px) and (min-height:460px) {
+  html { height:100%; }
+  body { height:100vh; height:100dvh; display:flex; flex-direction:column; }
+  header { flex:0 0 auto; padding:8px 14px; }
+  h1 { font-size:clamp(16px,1.65vw,22px); }
+  main {
+    flex:1 1 0; min-height:0; min-width:0;
+    width:100%; max-width:none; margin:0 auto; padding:8px 12px;
+    grid-template-rows:auto minmax(0,1fr) auto auto; gap:7px;
+  }
+  .toolbar { gap:5px; min-width:0; }
+  .toolbar button,.toolbar select { font-size:13px; padding:6px 9px; white-space:nowrap; }
+  .toolbar .spacer { flex:1 1 0; }
+  .stage { width:100%; height:100%; min-width:0; min-height:0; max-height:none; aspect-ratio:auto; }
+  .lower { grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,1fr); gap:7px; }
+  .lower .panel:last-child { grid-column:auto; }
+  .panel { padding:7px 10px; }
+  .panel h2 { margin-bottom:5px; font-size:12px; }
+  .controlrow { margin:3px 0; gap:6px; font-size:12px; min-width:0; }
+  .controlrow label { min-width:85px; }
+  .controlrow select { padding:3px 7px; font-size:12px; }
+  .controlrow input { flex:1 1 0; min-width:20px; width:auto; }
+  .controlrow output { flex:0 0 39px; }
+  #padStatus { margin:4px 0 0; font-size:11px; overflow-wrap:anywhere; }
+  .camera-buttons { gap:4px; }
+  .camera-buttons button { padding:5px 6px; font-size:12px; }
+  .controls { grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:1px 5px; font-size:11px; line-height:1.45; }
+  .controls kbd { font-size:10px; padding:0 3px; }
+  .note { font-size:10px; line-height:1.35; overflow-wrap:anywhere; }
+  .panel .note { margin-top:5px !important; }
+  .intro { padding:16px; }
+  .intro h2 { font-size:21px; }
+  .intro p { margin-bottom:10px; }
+  .hud { top:8px; left:8px; right:8px; }
+  .metric { padding:5px 8px; min-width:70px; }
+  .metric b { font-size:clamp(14px,1.8vw,20px); }
+  .state,.camera-tag { bottom:8px; }
+  .state { left:8px; }
+  .camera-tag { right:8px; }
+  .stage:fullscreen { width:100vw; height:100vh; }
+}
+/* Short desktop windows: reduce chrome while retaining all controls and labels. */
+@media (min-width:701px) and (min-height:460px) and (max-height:620px) {
+  header { padding:5px 12px; }
+  main { padding:5px 8px; gap:5px; }
+  .toolbar { gap:4px; }
+  .toolbar button,.toolbar select { padding:4px 7px; font-size:12px; }
+  .lower { gap:5px; }
+  .panel { padding:5px 7px; }
+  .panel h2 { margin-bottom:3px; }
+  .controlrow { margin:2px 0; }
+  .camera-buttons button { padding:3px 5px; }
+  .controls { line-height:1.3; }
+  .overlay { padding:6px; }
+  .intro { padding:9px 12px; }
+  .intro h2 { font-size:18px; margin-bottom:3px; }
+  .intro p { font-size:12px; line-height:1.35; margin-bottom:6px; }
+  .intro .actions button { padding:5px 8px; font-size:12px; }
+  .intro p:last-child { margin-top:6px !important; font-size:11px !important; }
+  .hud { top:5px; left:5px; right:5px; gap:4px; }
+  .metric { padding:3px 6px; min-width:60px; }
+  .metric span { font-size:9px; }
+  .metric b { font-size:15px; }
+  .metric em { font-size:10px; }
+  .state,.camera-tag { bottom:5px; padding:4px 7px; font-size:11px; }
+}
+/* Tiny or portrait viewports retain the original scrollable layout rather than
+   clipping controls or reducing them below readable sizes. */
+@media (max-width:700px), (max-height:459px) {
+  .stage { max-height:none; }
+}
+</style>
+</head>
+<body>
+<header><h1>U-Control Flight Simulator <small>V1.1</small></h1><small>CONTROL LINE &nbsp; / &nbsp; MODEL AVIATION</small></header>
+<main>
+  <div class="toolbar">
+    <label for="aircraft">機体</label>
+    <select id="aircraft"><option value="trainer">練習機 / Trainer</option><option value="stunt">スタント機 / Stunt</option><option value="speed">スピード機 / Speed</option></select>
+    <button id="airStart" class="primary">空中スタート</button><button id="groundStart">地上スタート</button>
+    <button id="pause">一時停止 [P]</button><button id="engine">エンジン [E]</button>
+    <span class="spacer"></span><button id="sound">音声 OFF [M]</button><button id="demo">デモ OFF [D]</button><button id="full">全画面 [F]</button>
+  </div>
+  <div class="stage" id="stage">
+    <canvas id="scene" aria-label="Uコントロール模型飛行機の3D飛行画面"></canvas>
+    <div class="hud">
+      <div class="metric"><span>速度 SPEED</span><b id="speed">0</b> <em>km/h</em></div>
+      <div class="metric"><span>高度 ALT</span><b id="alt">0.0</b> <em>m</em></div>
+      <div class="metric"><span>張力 TENSION</span><b id="tension">0.0</b> <em>N</em></div>
+      <div class="metric"><span>エンジン RPM</span><b id="rpm">0</b></div>
+      <div class="metric"><span>周回 LAPS</span><b id="laps">0</b></div>
+    </div>
+    <div id="state" class="state" role="status">スタート待機</div><div id="cameraTag" class="camera-tag">操縦者視点</div>
+    <div id="overlay" class="overlay"><section class="intro"><h2>U-Control Flight Simulator</h2><p>操縦者を中心にサークル飛行。上下キーでエレベーターを操作し、離着陸や曲技飛行に挑戦できます。</p><div class="actions"><button id="introAir" class="primary">空中から始める</button><button id="introGround">地上から始める</button></div><p style="margin:14px 0 0;font-size:12px">ゲームパッド対応 / キーボード操作推奨</p></section></div>
+  </div>
+  <div class="lower">
+    <section class="panel"><h2>FLIGHT CONTROLS</h2>
+      <div class="controlrow"><label for="throttle">スロットル</label><input id="throttle" type="range" min="0" max="100" value="100"><output id="throttleValue">100%</output></div>
+      <div class="controlrow"><label>エレベーター</label><div class="elevMeter"><i id="elevatorBar"></i></div><output id="elevatorValue">0%</output></div>
+      <div class="controlrow"><label for="modelScale">機体表示倍率</label><select id="modelScale"><option value="1">1.0×</option><option value="1.5">1.5×</option><option value="2" selected>2.0×</option><option value="3">3.0×</option></select></div>
+      <p id="padStatus">ゲームパッド：未接続</p>
+    </section>
+    <section class="panel"><h2>CAMERA</h2><div class="camera-buttons"><button data-camera="0" class="active">1 操縦者</button><button data-camera="1">2 観客</button><button data-camera="2">3 追尾</button><button data-camera="3">4 俯瞰</button></div><p class="note" style="margin-top:9px">デモ：10秒ごとに4つの視点を切り替えます。表示倍率は物理計算に影響しません。</p></section>
+    <section class="panel"><h2>KEYBOARD / GAMEPAD</h2><div class="controls"><span><kbd>↑</kbd> <kbd>↓</kbd> 昇降舵</span><span>左スティック上下</span><span><kbd>W</kbd> <kbd>S</kbd> 出力増減</span><span>RT / LT 出力増減</span><span><kbd>E</kbd> エンジン</span><span>X ボタン</span><span><kbd>P</kbd> 一時停止</span><span>A ボタン</span><span><kbd>1</kbd>〜<kbd>4</kbd> 視点</span><span>Y 視点切替</span><span><kbd>R</kbd> リスタート</span><span>B リスタート</span></div></section>
+  </div>
+  <p class="note">Copyright (c) 2026 Yasuhiro Kaizu. All rights reserved.　|　飛行物理・機体諸元・張力は簡略化した近似モデルです。実機の設計・安全判断や操縦訓練に用いるものではありません。</p>
+</main>
+<script>
+'use strict';
+(() => {
+  // Named, centralized simulation and rendering parameters.
+  const CFG = Object.freeze({
+    gravity:9.80665, handleHeight:1.15, groundHeight:.22, airStartHeight:3.9,
+    maxStep:1/120, maxFrame:.08, groundFriction:1.15, brakeSpeed:.12,
+    impactLimit:3.7, slackEpsilon:.035, minSpeed:.08, liftLimit:7.5,
+    stallExponent:2, slackLift:.25, throttleRate:.55, elevatorResponse:8,
+    demoInterval:10, padDeadzone:.12, padButtonThreshold:.15,
+    groundTakeoffCommand:.025, trimDamping:.65, trimProjectionFloor:.25, trimSpeedFraction:.78, maxPixelRatio:2, near:.25, cameraFov:58, sceneryRadius:150,
+    grassGrid:10, circleSegments:100, viewNames:['操縦者視点','観客視点','追尾視点','俯瞰視点'],
+    keys:['ArrowUp','ArrowDown','KeyW','KeyS','KeyE','KeyP','KeyR','KeyM','KeyD','KeyF','Digit1','Digit2','Digit3','Digit4'],
+    defaultScale:2, maxRPM:16000, speedToKmh:3.6, engineGain:.10,
+    engineMinHz:27, engineLowpass:830, maxAudioGain:.18, tau:Math.PI*2
+  });
+  const AIRCRAFT = Object.freeze({
+    trainer:Object.freeze({name:'Trainer',length:.83,span:1.22,mass:.85,line:16,cruise:17,stall:8.2,power:8.3,authority:3.3,rpm:10500,wingChord:.26,body:'#e4ae32',top:'#f4e9c5',bottom:'#255d9d',tip:'#e45634',tail:'#e45634'}),
+    stunt:Object.freeze({name:'Stunt',length:1.02,span:1.44,mass:1.25,line:18,cruise:20,stall:9,power:9.7,authority:5.1,rpm:12400,wingChord:.31,body:'#e84536',top:'#f6f3e8',bottom:'#214c86',tip:'#ed4539',tail:'#f4d649'}),
+    speed:Object.freeze({name:'Speed',length:.68,span:.92,mass:.72,line:19,cruise:32,stall:13,power:15,authority:2.4,rpm:CFG.maxRPM,wingChord:.20,body:'#d69c1c',top:'#f8e6a0',bottom:'#142e56',tip:'#e85632',tail:'#d69c1c'})
+  });
+  const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+  class Vec {
+    constructor(x=0,y=0,z=0){this.x=x;this.y=y;this.z=z;}
+    add(v){return new Vec(this.x+v.x,this.y+v.y,this.z+v.z);}
+    sub(v){return new Vec(this.x-v.x,this.y-v.y,this.z-v.z);}
+    mul(k){return new Vec(this.x*k,this.y*k,this.z*k);}
+    dot(v){return this.x*v.x+this.y*v.y+this.z*v.z;}
+    cross(v){return new Vec(this.y*v.z-this.z*v.y,this.z*v.x-this.x*v.z,this.x*v.y-this.y*v.x);}
+    get length(){return Math.hypot(this.x,this.y,this.z);}
+    unit(fallback=new Vec(1,0,0)){const m=this.length;return m>1e-9?this.mul(1/m):fallback;}
+  }
+  const UP=new Vec(0,1,0), HANDLE=new Vec(0,CFG.handleHeight,0);
+  const Mode=Object.freeze({READY:'ready',RUNNING:'running',PAUSED:'paused',CRASHED:'crashed'});
+  class FlightModel {
+    #spec;#p;#v;#forward;#up;#engine;#throttle;#elevator;#tension;#grounded;#crashed;#angle;#travel;#rpm;
+    constructor(spec){this.#spec=spec;this.reset(false);}
+    reset(airborne){
+      const y=(airborne?CFG.airStartHeight:CFG.groundHeight)-CFG.handleHeight;
+      const x=Math.sqrt(this.#spec.line**2-y*y);
+      this.#p=new Vec(x,y,0);this.#forward=new Vec(0,0,-1);this.#v=this.#forward.mul(airborne?this.#spec.cruise:0);
+      this.#up=this.#p.unit().cross(this.#forward).unit(UP);this.#engine=true;this.#throttle=1;this.#elevator=0;
+      this.#grounded=!airborne;this.#crashed=false;this.#angle=0;this.#travel=0;this.#rpm=0;this.#tension=0;
+    }
+    get spec(){return this.#spec;}
+    setThrottle(v){this.#throttle=clamp(Number.isFinite(v)?v:0,0,1);}
+    toggleEngine(){if(!this.#crashed)this.#engine=!this.#engine;}
+    setEngine(on){this.#engine=Boolean(on);}
+    step(dt,requestedElevator){
+      if(this.#crashed||!Number.isFinite(dt)||dt<=0)return;
+      this.#elevator+=(clamp(requestedElevator,-1,1)-this.#elevator)*Math.min(1,CFG.elevatorResponse*dt);
+      const speed=this.#v.length,n=this.#p.unit(),forward=this.#v.unit(this.#forward);
+      const up=n.cross(forward).unit(this.#up),slack=this.#p.length<this.#spec.line-CFG.slackEpsilon;
+      const ratio=speed/this.#spec.cruise;
+      const stallFactor=clamp(speed/this.#spec.stall,0,1)**CFG.stallExponent;
+      const throttle=this.#engine?this.#throttle:0;
+      const power=this.#spec.power*(throttle-ratio*ratio);
+      const command=slack?0:this.#elevator;
+      // Trim includes the upward component needed for a level small-circle orbit.
+      // It is intentionally an approximate, speed-dependent model, not an autopilot.
+      const upright=Math.max(up.y,0);
+      const curvature=speed*speed/this.#spec.line;
+      const trim=upright*(1+curvature*n.y/(CFG.gravity*Math.max(up.y*up.y,CFG.trimProjectionFloor)))
+        -CFG.trimDamping*this.#v.y*upright/CFG.gravity;
+      const trimFactor=clamp(speed/(this.#spec.cruise*CFG.trimSpeedFraction),0,1)**2;
+      const liftG=clamp(trim*trimFactor+command*this.#spec.authority*ratio*ratio,-CFG.liftLimit,CFG.liftLimit);
+      const lift=up.mul(CFG.gravity*liftG*stallFactor*(slack?CFG.slackLift:1));
+      let acceleration=forward.mul(power).add(lift).sub(UP.mul(CFG.gravity));
+      if(this.#grounded&&speed>CFG.brakeSpeed)acceleration=acceleration.sub(forward.mul(CFG.groundFriction));
+      let velocity,position;
+      const radialDemand=curvature+acceleration.dot(n);
+      const floor=CFG.groundHeight-CFG.handleHeight;
+      const stayGrounded=this.#grounded&&(speed<this.#spec.stall||command<CFG.groundTakeoffCommand||acceleration.y-Math.max(0,radialDemand)*n.y<=0);
+      this.#tension=0;
+      if(stayGrounded){
+        const horizontal=new Vec(this.#p.x,0,this.#p.z).unit();
+        const heading=new Vec(-horizontal.z,0,horizontal.x).mul(-1);
+        const radius=Math.sqrt(this.#spec.line**2-floor**2);
+        const newSpeed=Math.max(0,this.#v.dot(heading)+acceleration.dot(heading)*dt);
+        const rotation=newSpeed*dt/radius;
+        const radial=horizontal.mul(Math.cos(rotation)).add(heading.mul(Math.sin(rotation)));
+        const tangent=heading.mul(Math.cos(rotation)).sub(horizontal.mul(Math.sin(rotation)));
+        position=radial.mul(radius).add(UP.mul(floor));velocity=tangent.mul(newSpeed);
+        this.#tension=this.#spec.mass*newSpeed*newSpeed/radius;
+      }else if(!slack&&radialDemand>=0){
+        // Integrate along a spherical geodesic to preserve tangent speed and line length.
+        const tangentAcceleration=acceleration.sub(n.mul(acceleration.dot(n)));
+        const initialTangent=this.#v.sub(n.mul(this.#v.dot(n)));
+        const tangentVelocity=initialTangent.add(tangentAcceleration.mul(dt));
+        const midpoint=initialTangent.add(tangentVelocity).mul(.5);
+        const tangent=midpoint.unit(forward),rotation=midpoint.length*dt/this.#spec.line;
+        const radial=n.mul(Math.cos(rotation)).add(tangent.mul(Math.sin(rotation)));
+        position=radial.mul(this.#spec.line);
+        const parallel=tangentVelocity.dot(tangent),perpendicular=tangentVelocity.sub(tangent.mul(parallel));
+        velocity=tangent.mul(Math.cos(rotation)).sub(n.mul(Math.sin(rotation))).mul(parallel).add(perpendicular);
+        this.#tension=this.#spec.mass*radialDemand;
+      }else{
+        // A slack line cannot push the aircraft; re-tension only on outward contact.
+        velocity=this.#v.add(acceleration.mul(dt));position=this.#p.add(velocity.mul(dt));
+        if(position.length>=this.#spec.line){
+          const radial=position.unit();position=radial.mul(this.#spec.line);
+          const outward=Math.max(0,velocity.dot(radial));velocity=velocity.sub(radial.mul(outward));
+          this.#tension=this.#spec.mass*outward/dt;
+        }
+      }
+      if(stayGrounded||position.y<=floor){
+        const landed=!this.#grounded;
+        if(landed&&velocity.y<-CFG.impactLimit){
+          this.#crashed=true;this.#engine=false;this.#tension=0;this.#rpm=0;velocity=new Vec();
+        }
+        this.#grounded=true;
+        // Reinstate both ground and cable constraints at their intersection.
+        const horizontal=new Vec(position.x,0,position.z);
+        const maxRadius=Math.sqrt(this.#spec.line**2-floor**2);
+        const hr=Math.min(horizontal.length,maxRadius),h=horizontal.unit();
+        position=h.mul(hr).add(new Vec(0,floor,0));
+        velocity=new Vec(velocity.x,0,velocity.z);
+        if(hr>=maxRadius-CFG.slackEpsilon)velocity=velocity.sub(h.mul(Math.max(0,velocity.dot(h))));
+        if(velocity.length<CFG.brakeSpeed&&power<=CFG.groundFriction)velocity=new Vec();
+      }else this.#grounded=false;
+      this.#p=position;this.#v=velocity;
+      this.#forward=velocity.unit(this.#forward);
+      this.#up=position.unit().cross(this.#forward).unit(this.#up);
+      if(this.#grounded)this.#up=UP;
+      const angle=Math.atan2(-position.z,position.x),delta=Math.atan2(Math.sin(angle-this.#angle),Math.cos(angle-this.#angle));
+      if(!this.#grounded&&Math.hypot(position.x,position.z)>this.#spec.line*.3)this.#travel+=delta;
+      this.#angle=angle;
+      const targetRpm=this.#crashed?0:throttle*this.#spec.rpm;
+      this.#rpm+=(targetRpm-this.#rpm)*Math.min(1,dt*5);
+    }
+    snapshot(){
+      const f=this.#forward.unit(),right=f.cross(this.#up).unit(this.#p.unit()),u=right.cross(f).unit(UP);
+      return {position:this.#p.add(HANDLE),speed:this.#v.length,forward:f,up:u,right,
+        engine:this.#engine,throttle:this.#throttle,elevator:this.#elevator,tension:this.#tension,
+        grounded:this.#grounded,crashed:this.#crashed,laps:Math.max(0,Math.floor(this.#travel/CFG.tau)),
+        rpm:this.#rpm,slack:this.#p.length<this.#spec.line-CFG.slackEpsilon,stalled:!this.#grounded&&this.#v.length<this.#spec.stall};
+    }
+  }
+  class Projection {
+    constructor(width,height,eye,target,vertical=UP,fov=CFG.cameraFov){
+      this.w=width;this.h=height;this.eye=eye;this.forward=target.sub(eye).unit();
+      this.right=this.forward.cross(vertical).unit(new Vec(1,0,0));this.up=this.right.cross(this.forward).unit(UP);
+      this.focal=height/(2*Math.tan(fov*Math.PI/360));
+    }
+    local(p){const d=p.sub(this.eye);return new Vec(d.dot(this.right),d.dot(this.up),d.dot(this.forward));}
+    screen(p){return {x:this.w/2+p.x*this.focal/p.z,y:this.h/2-p.y*this.focal/p.z};}
+    clip(points,closed){
+      const a=points.map(p=>this.local(p)),out=[];
+      if(closed){
+        for(let i=0;i<a.length;i++){const current=a[i],previous=a[(i+a.length-1)%a.length];const ci=current.z>=CFG.near,pi=previous.z>=CFG.near;
+          if(ci!==pi)out.push(previous.add(current.sub(previous).mul((CFG.near-previous.z)/(current.z-previous.z))));
+          if(ci)out.push(current);
+        }
+      }else{
+        let [p,q]=a;if(p.z<CFG.near&&q.z<CFG.near)return [];
+        if(p.z<CFG.near)p=p.add(q.sub(p).mul((CFG.near-p.z)/(q.z-p.z)));
+        if(q.z<CFG.near)q=q.add(p.sub(q).mul((CFG.near-q.z)/(p.z-q.z)));out.push(p,q);
+      }
+      return out.map(p=>this.screen(p));
+    }
+  }
+  class CameraRig {
+    create(w,h,state,index,spec){
+      const p=state.position,radial=new Vec(p.x,0,p.z).unit(),r=spec.line;
+      if(index===1)return new Projection(w,h,new Vec(r*1.58,5.2,r*1.56),new Vec(0,Math.min(6,p.y*.38),0),UP,65);
+      if(index===2){const eye=p.sub(state.forward.mul(5.5)).add(UP.mul(2.3)).add(radial.mul(1.8));return new Projection(w,h,eye,p.add(state.forward.mul(1.15)),UP,62);}
+      if(index===3)return new Projection(w,h,new Vec(0,r*2.3,r*.64),new Vec(0,0,0),new Vec(0,0,-1),57);
+      return new Projection(w,h,new Vec(0,1.72,0),p,UP,43);
+    }
+  }
+  class MeshBuilder {
+    #faces=[];
+    face(points,color){this.#faces.push({points:points.map(p=>new Vec(...p)),color});}
+    extrusion(points,bottom,top,topColor,bottomColor,edgeColor){
+      const upper=points.map(([x,z])=>[x,top,z]),lower=points.map(([x,z])=>[x,bottom,z]);
+      this.face(upper,topColor);this.face(lower.slice().reverse(),bottomColor);
+      for(let i=0;i<points.length;i++){const j=(i+1)%points.length;this.face([lower[i],lower[j],upper[j],upper[i]],edgeColor);}
+    }
+    tube(rings,color,segments=10,lowerColor=color){
+      const verts=rings.map(([x,y,z,ry,rz])=>Array.from({length:segments},(_,i)=>{let a=i*CFG.tau/segments;return [x,y+ry*Math.cos(a),z+rz*Math.sin(a)];}));
+      for(let k=0;k<verts.length-1;k++)for(let i=0;i<segments;i++){const j=(i+1)%segments;this.face([verts[k][i],verts[k][j],verts[k+1][j],verts[k+1][i]],Math.cos((i+.5)*CFG.tau/segments)>=0?color:lowerColor);}
+      this.face(verts[0],color);this.face(verts.at(-1).slice().reverse(),color);
+    }
+    aircraft(s){
+      const l=s.length,b=s.span/2,c=s.wingChord;
+      this.tube([[-l*.54,0,0,.018,.018],[-l*.34,0,0,.047,.044],[-l*.06,0,0,.085,.064],[l*.34,0,0,.068,.062],[l*.48,0,0,.036,.036]],s.body,10,s.bottom);
+      for(const sign of [-1,1]){
+        const outline=[[c*.55,0],[c*.17,sign*b*.88],[-c*.12,sign*b],[-c*.64,sign*b*.94],[-c*.66,0]];
+        this.extrusion(outline,.015,.052,s.top,s.bottom,s.body);
+        this.extrusion([[c*.17,sign*b*.83],[c*.1,sign*b*.88],[-c*.12,sign*b],[-c*.64,sign*b*.94],[-c*.65,sign*b*.83]],.012,.055,s.tip,s.tip,s.tip);
+        this.extrusion([[-l*.30,0],[-l*.40,sign*b*.36],[-l*.51,sign*b*.31],[-l*.53,0]],.015,.041,s.tail,s.bottom,s.body);
+      }
+      this.face([[-l*.28,.035,0],[-l*.47,.21,0],[-l*.55,.045,0]],s.tail);
+      this.face([[-l*.28,.035,.008],[-l*.47,.21,.008],[-l*.55,.045,.008]],s.tail);
+      this.tube([[-l*.04,.064,0,.015,.022],[l*.05,.077,0,.046,.052],[l*.15,.07,0,.026,.044],[l*.22,.06,0,.01,.008]],'#263f52',8);
+      this.tube([[l*.48,0,0,.037,.037],[l*.55,0,0,.006,.006]],'#d8dbd6',8);
+      const wheelR=.047;
+      for(const z of [-.11,.11]){
+        this.face([[l*.11,-.025,0],[l*.07,-.17,z],[l*.11,-.17,z]],'#646d73');
+        const wheel=Array.from({length:10},(_,i)=>[l*.09+wheelR*Math.cos(i*CFG.tau/10),-.17+wheelR*Math.sin(i*CFG.tau/10),z]);
+        this.face(wheel,'#22282b');
+      }
+      return this.#faces;
+    }
+  }
+  class SceneRenderer {
+    #canvas;#ctx;#rig=new CameraRig();#meshes=new Map();#circleCache=new Map();
+    constructor(canvas){this.#canvas=canvas;this.#ctx=canvas.getContext('2d');if(!this.#ctx)throw new Error('Canvas 2D unavailable');}
+    resize(){
+      const rect=this.#canvas.getBoundingClientRect(),ratio=Math.min(devicePixelRatio||1,CFG.maxPixelRatio);
+      const w=Math.max(1,Math.round(rect.width*ratio)),h=Math.max(1,Math.round(rect.height*ratio));
+      if(this.#canvas.width!==w||this.#canvas.height!==h){this.#canvas.width=w;this.#canvas.height=h;}
+    }
+    path(points,fill,stroke,width=1,closed=true){
+      if(points.length<(closed?3:2))return;const c=this.#ctx;c.beginPath();c.moveTo(points[0].x,points[0].y);
+      for(const p of points.slice(1))c.lineTo(p.x,p.y);if(closed)c.closePath();
+      if(fill){c.fillStyle=fill;c.fill();}if(stroke){c.strokeStyle=stroke;c.lineWidth=width;c.stroke();}
+    }
+    line(cam,p,q,color,width=1){this.path(cam.clip([p,q],false),null,color,width,false);}
+    poly(cam,points,fill,stroke=null,width=1){this.path(cam.clip(points,true),fill,stroke,width);}
+    circle(radius,y=0){
+      const key=radius+':'+y;if(!this.#circleCache.has(key))this.#circleCache.set(key,Array.from({length:CFG.circleSegments},(_,i)=>new Vec(radius*Math.cos(i*CFG.tau/CFG.circleSegments),y,radius*Math.sin(i*CFG.tau/CFG.circleSegments))));
+      return this.#circleCache.get(key);
+    }
+    ring(cam,r,y,color,width){const ps=this.circle(r,y);for(let i=0;i<ps.length;i++)this.line(cam,ps[i],ps[(i+1)%ps.length],color,width);}
+    drawGround(cam,spec){
+      const c=this.#ctx,w=cam.w,h=cam.h,sky=c.createLinearGradient(0,0,0,h);
+      sky.addColorStop(0,'#609ac7');sky.addColorStop(.68,'#b9dbea');sky.addColorStop(1,'#e0ece3');c.fillStyle=sky;c.fillRect(0,0,w,h);
+      const r=CFG.sceneryRadius;
+      this.poly(cam,[new Vec(-r,0,-r),new Vec(r,0,-r),new Vec(r,0,r),new Vec(-r,0,r)],'#73905b');
+      // Broad field, subtle perspective grid and a painted flight circle.
+      this.poly(cam,this.circle(spec.line+5,.008),'#91a66c');
+      this.poly(cam,this.circle(spec.line+.3,.014),'#9fb17a');
+      for(let i=-r;i<=r;i+=CFG.grassGrid){
+        this.line(cam,new Vec(i,.019,-r),new Vec(i,.019,r),'#6d855241',.8);
+        this.line(cam,new Vec(-r,.019,i),new Vec(r,.019,i),'#6d855241',.8);
+      }
+      this.ring(cam,spec.line,.026,'#f6f3d7',2);
+      this.ring(cam,spec.line+2.2,.025,'#c6d3a5',1);
+      this.ring(cam,1.25,.027,'#f6f3d7',2);
+      for(let i=0;i<12;i++){const a=i*CFG.tau/12,rad=new Vec(Math.cos(a),0,Math.sin(a));this.line(cam,rad.mul(spec.line-.4).add(UP.mul(.03)),rad.mul(spec.line+.4).add(UP.mul(.03)),'#fcf8db',2);}
+    }
+    landmarks(cam,spec){
+      const colors=['#e5b34b','#f5eee0','#cc5b42','#e2e9d6'];
+      const radius=spec.line+4.2;
+      for(let i=0;i<colors.length;i++){
+        const a=(i+.25)*CFG.tau/colors.length,p=new Vec(radius*Math.cos(a),0,radius*Math.sin(a));
+        const side=new Vec(-Math.sin(a),0,Math.cos(a));
+        this.line(cam,p,p.add(UP.mul(1.3)),'#e5dfc8',2);
+        this.poly(cam,[p.add(UP.mul(1.3)),p.add(UP.mul(1.3)).add(side.mul(.65)),p.add(UP.mul(1.02)).add(side.mul(.65)),p.add(UP.mul(1.02))],colors[i]);
+      }
+    }
+    shadow(cam,state,spec,scale){
+      const p=state.position;const spread=clamp(p.y*.022,0,.8);const r=spec.span*scale*.46+spread;
+      const shadow=Array.from({length:24},(_,i)=>new Vec(p.x+r*Math.cos(i*CFG.tau/24),.04,p.z+r*.48*Math.sin(i*CFG.tau/24)));
+      this.poly(cam,shadow,'#28351b49');
+    }
+    pilot(cam,state,index){
+      if(index===0)return;
+      const p=new Vec(),toward=new Vec(state.position.x,0,state.position.z).unit(),side=toward.cross(UP).unit();
+      this.line(cam,p.add(side.mul(-.16)),new Vec(0,.8,0),'#27333a',5);
+      this.line(cam,p.add(side.mul(.16)),new Vec(0,.8,0),'#27333a',5);
+      this.line(cam,new Vec(0,.72,0),new Vec(0,1.36,0),'#e9b04d',9);
+      this.line(cam,new Vec(0,1.35,0),HANDLE.add(toward.mul(.3)),'#deb38b',4);
+      const head=cam.local(new Vec(0,1.59,0));if(head.z>=CFG.near){const q=cam.screen(head),c=this.#ctx;c.fillStyle='#d6af8c';c.beginPath();c.arc(q.x,q.y,Math.max(2,cam.focal*.11/head.z),0,CFG.tau);c.fill();}
+    }
+    lineCable(cam,state,spec,scale){
+      const p=state.position,inboard=HANDLE.sub(p).dot(state.right)>0?1:-1;
+      const attach=p.add(state.right.mul(inboard*spec.span*.31*scale));
+      for(const offset of [-.025,.025]){
+        const start=HANDLE.add(state.forward.mul(offset)),end=attach.add(state.forward.mul(offset*scale*1.5));
+        const color=state.slack?'#564c38':'#f4f0cf';
+        if(state.slack){const mid=start.add(end).mul(.5).sub(UP.mul(.32));this.line(cam,start,mid,color,1.1);this.line(cam,mid,end,color,1.1);}
+        else this.line(cam,start,end,color,1.1);
+      }
+    }
+    shade(face,world){
+      const n=world[1].sub(world[0]).cross(world[2].sub(world[0])).unit();
+      const light=new Vec(.42,.82,.39).unit(),brightness=.70+.30*Math.abs(n.dot(light));
+      const code=parseInt(face.color.slice(1),16),rgb=[code>>16,(code>>8)&255,code&255].map(v=>Math.round(v*brightness));
+      return 'rgb('+rgb.join(',')+')';
+    }
+    drawPlane(cam,state,spec,scale){
+      if(!this.#meshes.has(spec))this.#meshes.set(spec,new MeshBuilder().aircraft(spec));
+      // Local X points toward the nose, local Y toward the top, local Z across the wing.
+      const transform=v=>state.position.add(state.forward.mul(v.x*scale)).add(state.up.mul(v.y*scale)).add(state.right.mul(v.z*scale));
+      const faces=this.#meshes.get(spec).map(face=>{const world=face.points.map(transform);return {face,world,depth:world.reduce((a,p)=>a+cam.local(p).z,0)/world.length};}).sort((a,b)=>b.depth-a.depth);
+      for(const {face,world} of faces)this.poly(cam,world,this.shade(face,world),'#17232b45',.6);
+      const nose=state.position.add(state.forward.mul(spec.length*.55*scale));
+      const radius=spec.span*.16*scale;
+      if(state.rpm>300){
+        const disc=Array.from({length:24},(_,i)=>nose.add(state.up.mul(radius*Math.cos(i*CFG.tau/24))).add(state.right.mul(radius*Math.sin(i*CFG.tau/24))));
+        this.poly(cam,disc,'#c4d6d347','#e4eee76e',.8);
+      }else this.line(cam,nose.add(state.up.mul(radius)),nose.sub(state.up.mul(radius)),'#353b3c',2);
+    }
+    render(state,spec,index,scale){
+      this.resize();const visual=state.grounded?{...state,position:state.position.add(UP.mul(CFG.groundHeight*(scale-1)))}:state;
+      const cam=this.#rig.create(this.#canvas.width,this.#canvas.height,visual,index,spec);
+      this.drawGround(cam,spec);this.landmarks(cam,spec);this.shadow(cam,state,spec,scale);this.pilot(cam,state,index);this.lineCable(cam,visual,spec,scale);this.drawPlane(cam,visual,spec,scale);
+    }
+  }
+  class InputController {
+    #keys=new Set();#previous=[];#command;
+    constructor(onCommand){
+      this.#command=onCommand;
+      window.addEventListener('keydown',event=>{
+        if(!CFG.keys.includes(event.code))return;
+        if(event.target instanceof HTMLInputElement||event.target instanceof HTMLSelectElement){if(event.code.startsWith('Arrow'))return;if(event.code==='Space')return;}
+        event.preventDefault();this.#keys.add(event.code);
+        if(!event.repeat)this.#dispatchKey(event.code);
+      });
+      window.addEventListener('keyup',event=>this.#keys.delete(event.code));
+      window.addEventListener('blur',()=>this.#keys.clear());
+    }
+    #dispatchKey(key){
+      const map={KeyE:'engine',KeyP:'pause',KeyR:'restart',KeyM:'sound',KeyD:'demo',KeyF:'full',Digit1:'camera0',Digit2:'camera1',Digit3:'camera2',Digit4:'camera3'};
+      if(map[key])this.#command(map[key]);
+    }
+    #deadzone(v){const value=Number.isFinite(v)?clamp(v,-1,1):0;return Math.abs(value)<CFG.padDeadzone?0:Math.sign(value)*(Math.abs(value)-CFG.padDeadzone)/(1-CFG.padDeadzone);}
+    poll(){
+      let elevator=Number(this.#keys.has('ArrowUp'))-Number(this.#keys.has('ArrowDown')),throttle=Number(this.#keys.has('KeyW'))-Number(this.#keys.has('KeyS'));
+      let pad=null;try{pad=Array.from(navigator.getGamepads?.()||[]).find(p=>p?.connected&&p.mapping==='standard')||null;}catch(error){console.warn('Gamepad access failed',error);}
+      if(pad){
+        const axis=-this.#deadzone(pad.axes[1]);if(Math.abs(axis)>Math.abs(elevator))elevator=axis;
+        const read=i=>pad.buttons[i]?.value||0;
+        throttle=clamp(throttle+read(7)-read(6),-1,1);
+        const actions=['pause','restart','engine','nextCamera'];
+        actions.forEach((cmd,i)=>{const pressed=read(i)>CFG.padButtonThreshold;if(pressed&&!this.#previous[i])this.#command(cmd);this.#previous[i]=pressed;});
+      }else this.#previous=[];
+      return {elevator,throttle,padName:pad?.id||''};
+    }
+  }
+  class EngineAudio {
+    #context=null;#osc=null;#gain=null;#filter=null;#enabled=false;
+    get enabled(){return this.#enabled;}
+    async toggle(){
+      if(this.#enabled){this.#enabled=false;this.update(0,false);return false;}
+      const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+      if(!AudioContextClass)throw new Error('Web Audio unavailable');
+      if(!this.#context){
+        this.#context=new AudioContextClass();this.#osc=this.#context.createOscillator();this.#gain=this.#context.createGain();this.#filter=this.#context.createBiquadFilter();
+        this.#osc.type='sawtooth';this.#filter.type='lowpass';this.#filter.frequency.value=CFG.engineLowpass;this.#gain.gain.value=0;
+        this.#osc.connect(this.#filter).connect(this.#gain).connect(this.#context.destination);this.#osc.start();
+      }
+      await this.#context.resume();this.#enabled=true;return true;
+    }
+    update(rpm,running){
+      if(!this.#context)return;const t=this.#context.currentTime,active=this.#enabled&&running&&rpm>250;
+      this.#osc.frequency.setTargetAtTime(Math.max(CFG.engineMinHz,rpm/60),t,.075);
+      this.#filter.frequency.setTargetAtTime(300+CFG.engineLowpass*clamp(rpm/CFG.maxRPM,0,1),t,.12);
+      this.#gain.gain.setTargetAtTime(active?Math.min(CFG.maxAudioGain,CFG.engineGain*(.35+rpm/CFG.maxRPM)):0,t,.08);
+    }
+    close(){if(this.#context){this.#context.close().catch(error=>console.warn('Audio close failed',error));}}
+  }
+  class View {
+    #els;#cameraButtons;
+    constructor(){
+      const ids=['scene','stage','aircraft','airStart','groundStart','introAir','introGround','pause','engine','sound','demo','full','throttle','throttleValue','modelScale','elevatorBar','elevatorValue','padStatus','speed','alt','tension','rpm','laps','state','cameraTag','overlay'];
+      this.#els=Object.fromEntries(ids.map(id=>{const node=document.getElementById(id);if(!node)throw new Error('Missing UI: '+id);return [id,node];}));this.#cameraButtons=Array.from(document.querySelectorAll('[data-camera]'));
+    }
+    get canvas(){return this.#els.scene;}
+    bind(onCommand,onAircraft,onThrottle,onScale){
+      const buttons={airStart:'air',groundStart:'ground',introAir:'air',introGround:'ground',pause:'pause',engine:'engine',sound:'sound',demo:'demo',full:'full'};
+      Object.entries(buttons).forEach(([id,cmd])=>this.#els[id].addEventListener('click',()=>onCommand(cmd)));
+      this.#cameraButtons.forEach(b=>b.addEventListener('click',()=>onCommand('camera'+b.dataset.camera)));
+      this.#els.aircraft.addEventListener('change',e=>onAircraft(e.target.value));
+      this.#els.throttle.addEventListener('input',e=>onThrottle(Number(e.target.value)/100));
+      this.#els.modelScale.addEventListener('change',e=>onScale(Number(e.target.value)));
+    }
+    update({state,mode,camera,demo,sound,padName}){
+      const e=this.#els;e.speed.textContent=Math.round(state.speed*CFG.speedToKmh);e.alt.textContent=state.position.y.toFixed(1);
+      e.tension.textContent=state.tension.toFixed(1);e.rpm.textContent=Math.round(state.rpm);e.laps.textContent=state.laps;
+      e.throttle.value=Math.round(state.throttle*100);e.throttleValue.textContent=e.throttle.value+'%';
+      const elevator=state.elevator*50;e.elevatorBar.style.left=Math.min(50,50+elevator)+'%';e.elevatorBar.style.width=Math.abs(elevator)+'%';e.elevatorValue.textContent=Math.round(state.elevator*100)+'%';
+      const label=mode===Mode.READY?'スタート待機':mode===Mode.PAUSED?'一時停止':state.crashed?'墜落 — スタートボタンで再試行':state.grounded?(state.speed<1?'地上待機':'地上走行 — ↑で離陸'):state.slack?'ラインの緩み — 操縦力低下':state.stalled?'失速':'飛行中';
+      e.state.textContent=label;e.state.classList.toggle('warn',state.crashed||state.slack||state.stalled);
+      e.cameraTag.textContent=CFG.viewNames[camera]+(demo?' · AUTO':'');
+      this.#cameraButtons.forEach((b,i)=>{b.classList.toggle('active',camera===i);b.setAttribute('aria-pressed',String(camera===i));});
+      e.pause.textContent=mode===Mode.PAUSED?'再開 [P]':'一時停止 [P]';e.pause.disabled=mode===Mode.READY||mode===Mode.CRASHED;
+      e.engine.textContent=state.engine&&mode!==Mode.READY?'エンジン ON [E]':'エンジン OFF [E]';e.engine.disabled=mode===Mode.READY||mode===Mode.CRASHED;
+      e.sound.textContent='音声 '+(sound?'ON':'OFF')+' [M]';e.sound.classList.toggle('active',sound);
+      e.demo.textContent='デモ '+(demo?'ON':'OFF')+' [D]';e.demo.classList.toggle('active',demo);
+      e.padStatus.textContent=padName?'ゲームパッド：接続済み / '+padName.slice(0,68):'ゲームパッド：未接続（標準マッピング対応）';
+      e.overlay.hidden=mode!==Mode.READY;
+    }
+    async fullscreen(){
+      try{if(document.fullscreenElement)await document.exitFullscreen();else if(this.#els.stage.requestFullscreen)await this.#els.stage.requestFullscreen();else throw new Error('Fullscreen unavailable');}
+      catch(error){console.warn('Fullscreen failed',error);this.notify('全画面表示が利用できません。');}
+    }
+    notify(message){window.alert(message);}
+  }
+  class Simulator {
+    #view;#renderer;#input;#audio=new EngineAudio();#model;#mode=Mode.READY;#camera=0;#demo=false;#demoTime=0;#scale=CFG.defaultScale;#last=0;#airStart=true;
+    constructor(view){
+      this.#view=view;this.#renderer=new SceneRenderer(view.canvas);this.#model=new FlightModel(AIRCRAFT.trainer);this.#model.setEngine(false);
+      this.#input=new InputController(cmd=>this.command(cmd));
+      view.bind(cmd=>this.command(cmd),name=>this.selectAircraft(name),value=>this.#model.setThrottle(value),value=>{if([1,1.5,2,3].includes(value))this.#scale=value;});
+      window.addEventListener('pagehide',()=>this.#audio.close(),{once:true});
+      document.addEventListener('visibilitychange',()=>{if(document.hidden&&this.#mode===Mode.RUNNING){this.#mode=Mode.PAUSED;this.#audio.update(0,false);}});
+      requestAnimationFrame(time=>this.#frame(time));
+    }
+    selectAircraft(name){
+      if(!Object.hasOwn(AIRCRAFT,name))return;this.#model=new FlightModel(AIRCRAFT[name]);this.#model.setEngine(false);this.#mode=Mode.READY;this.#demoTime=0;
+    }
+    start(airborne){
+      this.#airStart=airborne;this.#model.reset(airborne);this.#mode=Mode.RUNNING;this.#demoTime=0;
+    }
+    async command(cmd){
+      if(cmd==='air'||cmd==='ground'){this.start(cmd==='air');return;}
+      if(cmd==='restart'){if(this.#mode!==Mode.READY)this.start(this.#airStart);return;}
+      if(cmd==='pause'){if(this.#mode===Mode.RUNNING)this.#mode=Mode.PAUSED;else if(this.#mode===Mode.PAUSED)this.#mode=Mode.RUNNING;return;}
+      if(cmd==='engine'){if(this.#mode===Mode.RUNNING||this.#mode===Mode.PAUSED)this.#model.toggleEngine();return;}
+      if(cmd==='sound'){try{await this.#audio.toggle();}catch(error){console.warn('Audio unavailable',error);this.#view.notify('音声を開始できません。');}return;}
+      if(cmd==='demo'){this.#demo=!this.#demo;this.#demoTime=0;return;}
+      if(cmd==='full'){await this.#view.fullscreen();return;}
+      if(cmd==='nextCamera'){this.#camera=(this.#camera+1)%CFG.viewNames.length;this.#demoTime=0;return;}
+      if(/^camera[0-3]$/.test(cmd)){this.#camera=Number(cmd.at(-1));this.#demoTime=0;}
+    }
+    #advance(dt,input){
+      const state=this.#model.snapshot();this.#model.setThrottle(state.throttle+input.throttle*CFG.throttleRate*dt);
+      const count=Math.max(1,Math.ceil(dt/CFG.maxStep)),step=dt/count;
+      for(let i=0;i<count;i++)this.#model.step(step,input.elevator);
+      if(this.#model.snapshot().crashed)this.#mode=Mode.CRASHED;
+      if(this.#demo){this.#demoTime+=dt;if(this.#demoTime>=CFG.demoInterval){this.#camera=(this.#camera+1)%CFG.viewNames.length;this.#demoTime-=CFG.demoInterval;}}
+    }
+    #frame(time){
+      const dt=this.#last?clamp((time-this.#last)/1000,0,CFG.maxFrame):0;this.#last=time;
+      const input=this.#input.poll();if(this.#mode===Mode.RUNNING&&dt>0)this.#advance(dt,input);
+      const state=this.#model.snapshot();
+      this.#renderer.render(state,this.#model.spec,this.#camera,this.#scale);
+      this.#audio.update(state.rpm,this.#mode===Mode.RUNNING);
+      this.#view.update({state,mode:this.#mode,camera:this.#camera,demo:this.#demo,sound:this.#audio.enabled,padName:input.padName});
+      requestAnimationFrame(next=>this.#frame(next));
+    }
+  }
+  new Simulator(new View());
+})();
+</script>
+</body>
+</html>
