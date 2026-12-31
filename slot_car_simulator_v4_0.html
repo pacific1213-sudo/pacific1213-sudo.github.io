@@ -1,0 +1,1354 @@
+<!DOCTYPE html>
+<!--
+  Slot Car Simulator V4.0
+  Copyright (c) 2026 Yasuhiro Kaizu. All rights reserved.
+  Release date: 2026-12-30
+  Standalone HTML5 / Canvas 2D implementation.
+  V4.0: Grand Valley multi-level circuit, expanded diorama and continuous demo.
+  Retains model-specific guide retention and severity-weighted sustained overload.
+  Retains immediate throttle release, dynamic braking and proportional motor-voltage response.
+  Retains fullscreen, three circuits, three original car types and synthesized motor sound.
+  Retains gamepad controls, three camera views, optional CPU opponent and difficulty.
+  Audio is generated locally and only enabled by the user.
+  An original, simplified 1/32 slot-car racing model.
+  No external dependencies, network access, wagering, or persistent storage.
+  The physics are illustrative and not calibrated to a specific commercial product.
+-->
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>Slot Car Simulator V4.0</title>
+<style>
+:root{color-scheme:dark;--base:#111b1a;--panel:#1d2927;--line:#344640;--cream:#f1e5c8;--muted:#aebdb2;--orange:#ff8b4e;--blue:#72cce7;--green:#b3d89a;--shadow:#0b1512}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--base);color:var(--cream);font-family:system-ui,-apple-system,"Noto Sans",sans-serif}
+body{display:flex;justify-content:center}button{font:inherit;color:inherit;cursor:pointer;touch-action:none}button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.app{width:100%;height:100dvh;max-width:1920px;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:12px;padding:14px 18px 12px}
+.header{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"brand controls" "settings settings";align-items:center;gap:7px 12px;min-width:0}
+.header .brand{grid-area:brand}.header .controls{grid-area:controls;justify-content:flex-end;flex-wrap:wrap}.header .settings{grid-area:settings}
+:fullscreen .app{max-width:none}
+.utility-status{font-size:11px;color:#ffb898;line-height:1.3;text-align:right}
+@media(min-width:1550px){.header{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"brand settings controls"}}
+@media(max-width:760px){.header{grid-template-columns:1fr;grid-template-areas:"brand" "settings" "controls"}.header .controls{justify-content:flex-start}.utility-status{font-size:9px}.settings{min-width:0}}
+.settings{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.setting{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted);white-space:nowrap}.setting select{font:inherit;color:var(--cream);background:#263a32;border:1px solid #53685b;border-radius:5px;padding:7px 8px;max-width:145px}.setting select:disabled{opacity:.6}.copyright{font-size:10px;text-align:center;color:var(--muted);line-height:1.25}.gamepad-status{font-size:11px;color:var(--muted);white-space:normal}.gamepad-status.connected{color:var(--green)}.footer-info{display:flex;flex-direction:column;gap:3px;align-items:flex-end}.footer-info .hint{white-space:normal}
+@media(max-width:760px){.settings{gap:6px}.setting select{padding:4px 5px;max-width:120px}.footer-info{max-width:38%;align-items:flex-end}.gamepad-status{text-align:right;font-size:9px}.copyright{font-size:9px}.header .controls{flex-wrap:wrap}.app{gap:5px!important}}
+
+.brand{display:flex;align-items:center;gap:13px;min-width:0}.mark{width:42px;height:42px;background:repeating-conic-gradient(#e6dcc3 0% 25%,#263833 0% 50%) 50%/16px 16px;border:3px solid #e6dcc3;transform:skewX(-8deg);flex-shrink:0}
+h1{font-size:clamp(18px,2.3vw,32px);line-height:1.05;margin:0;font-weight:900;letter-spacing:.04em;text-transform:uppercase}.sub{font-size:12px;color:var(--muted);margin-top:5px}.version{color:var(--orange);font-size:.58em;white-space:nowrap}.controls{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.btn{border:1px solid #53685b;border-radius:5px;background:#263a32;padding:10px 15px;font-weight:700;font-size:13px;white-space:nowrap}.btn:hover:not(:disabled){filter:brightness(1.2)}.btn:disabled{opacity:.45;cursor:default}.btn.primary{background:var(--orange);border-color:var(--orange);color:#29170d}.btn.active{background:#465e4f;border-color:#a8c49c}.btn.small{padding:8px 12px}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 258px;gap:12px;min-height:0}
+.scene{position:relative;min-width:0;min-height:0;overflow:hidden;border:1px solid var(--line);border-radius:8px;background:#243b31}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+.scene-top{position:absolute;top:13px;left:14px;right:14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;pointer-events:none}.demo-tag{color:#16241d;background:#b3d89a;border-color:#b3d89a}
+.tag{background:#14231ee8;border:1px solid #54715d;padding:6px 10px;border-radius:4px;font-size:11px;font-weight:700;letter-spacing:.08em}
+.scene-bottom{position:absolute;bottom:13px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:end;pointer-events:none;gap:8px}.legend{display:flex;gap:12px;flex-wrap:wrap;background:#14231ee8;border:1px solid #54715d;padding:7px 10px;border-radius:4px;font-size:11px;color:#d8e3d8}.dot{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px}.dot.player{background:var(--orange)}.dot.cpu{background:var(--blue)}
+.notice{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#14231ef4;border:1px solid #6d896f;border-left:5px solid var(--orange);border-radius:6px;padding:15px 20px;text-align:center;min-width:min(320px,90%);pointer-events:none;box-shadow:0 10px 40px #0814118a}
+.notice[hidden]{display:none}.notice strong{display:block;font-size:20px}.notice span{display:block;font-size:13px;color:var(--muted);margin-top:6px}
+.sidebar{min-height:0;display:flex;flex-direction:column;gap:9px;overflow:auto;scrollbar-width:thin}.card{background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:12px}.section{font-size:11px;font-weight:800;letter-spacing:.1em;color:var(--muted);margin:0 0 9px}.speedline{display:flex;align-items:baseline;justify-content:space-between;gap:6px}.speed{font-size:42px;font-weight:850;font-variant-numeric:tabular-nums;line-height:1;color:var(--orange)}.unit{font-size:12px;color:var(--muted)}.bar{height:9px;border-radius:3px;background:#394a42;overflow:hidden;margin:10px 0}.fill{height:100%;width:0%;background:var(--orange);transition:width .08s linear}.fill.danger{background:#ff5454}.fill.cpu{background:var(--blue)}.kv{display:flex;justify-content:space-between;gap:6px;align-items:center;margin-top:6px;font-size:12px;color:var(--muted)}.kv b{color:var(--cream);font-variant-numeric:tabular-nums}.safe b{color:var(--green)}.safe.warn b{color:#ff8170}.carhead{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:13px;font-weight:800}.player-text{color:var(--orange)}.cpu-text{color:var(--blue)}.lap{font-size:17px;font-variant-numeric:tabular-nums}.timing{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.timing span{font-size:10px;color:var(--muted);display:block}.timing b{font-size:16px;display:block;font-variant-numeric:tabular-nums;margin-top:2px}.status{font-size:11px;color:var(--muted);margin-top:8px;min-height:15px}.status.warn{color:#ff8170}
+.footer{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:9px 12px;min-height:0}.drive{display:flex;align-items:center;gap:8px}.drive .btn{min-width:106px;user-select:none}.pedal{background:#40523b}.pedal.pressed{background:#c0d797;color:#152412}.brake{background:#57362e}.brake.pressed{background:#ff8370;color:#36130a}kbd{font-family:inherit;font-size:11px;padding:2px 5px;border:1px solid #829287;border-radius:3px;margin-right:4px}.hint{font-size:11px;color:var(--muted);line-height:1.5;text-align:right}.footer .label{display:none}
+@media(max-height:750px) and (min-width:761px){.app{gap:8px;padding:9px 12px}.main{gap:8px}.sidebar{gap:6px}.card{padding:9px}.speed{font-size:34px}.timing{margin-top:7px}.bar{margin:7px 0}.section{margin-bottom:6px}.footer{padding:7px 10px}}
+@media(max-width:760px){.app{padding:8px;gap:7px}.header{gap:6px;flex-wrap:wrap}.mark{width:29px;height:29px}.brand{gap:8px}.sub{display:none}.controls{gap:5px}.btn{padding:8px 9px;font-size:12px}.main{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto;gap:6px}.sidebar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;overflow:visible}.card{padding:7px}.section{font-size:9px;margin-bottom:5px}.speed{font-size:26px}.unit{font-size:10px}.bar{margin:5px 0;height:6px}.kv{font-size:10px;margin-top:3px}.carhead{font-size:10px}.lap{font-size:12px}.timing{gap:3px;margin-top:6px}.timing span{font-size:9px}.timing b{font-size:11px}.status{font-size:10px;margin-top:4px}.footer{padding:6px;gap:5px}.drive{flex:1;gap:6px}.drive .btn{min-width:0;flex:1}.hint{display:none}.scene-top{top:7px;left:7px}.scene-bottom{bottom:7px;left:7px;right:7px}.tag,.legend{font-size:9px;padding:4px 6px}.notice strong{font-size:16px}.notice span{font-size:11px}.notice{padding:10px 12px}}
+@media(max-width:360px){.timing{grid-template-columns:1fr}.controls .btn{padding:6px}.version{display:none}}
+@media(max-height:520px) and (max-width:760px){.sidebar{max-height:105px;overflow:auto}.scene-top{flex-wrap:wrap}.copyright{font-size:8px}}
+[hidden]{display:none!important}
+@media(max-width:760px){.sidebar.solo{grid-template-columns:repeat(2,minmax(0,1fr))}.settings .btn.small{padding:5px 8px}}
+</style>
+</head>
+<body>
+<main class="app">
+<header class="header">
+<div class="brand"><div class="mark" aria-hidden="true"></div><div><h1>Slot Car Simulator <span class="version">V4.0</span></h1><div class="sub">1/32 SCALE MODEL RACING</div></div></div>
+<div class="settings">
+<label class="setting">コース <select id="course"><option value="grand" selected>Grand Valley</option><option value="hill">Hill Loop</option><option value="oval">Speedway</option><option value="technical">Technical</option></select></label>
+<label class="setting">車種 <select id="vehicle"><option value="gt">GT スポーツ</option><option value="prototype">プロトタイプ</option><option value="formula">フォーミュラ</option></select></label>
+<label class="setting">視点 <select id="camera"><option value="overview">斜め俯瞰</option><option value="top">真上</option><option value="low">ローアングル</option></select></label>
+<button type="button" class="btn small active" id="cpuToggle" aria-pressed="true" title="対戦相手の有無を設定">CPU: ON</button>
+<label class="setting">難易度 <select id="difficulty"><option value="easy">初級</option><option value="normal" selected>標準</option><option value="hard">上級</option></select></label>
+</div>
+<div class="controls"><button class="btn primary" id="start">スタート</button><button class="btn" id="pause" disabled>一時停止</button><button class="btn" id="reset">リセット</button><button class="btn small" id="demoToggle" aria-pressed="false" title="自動走行と視点切替（B / D）">デモ</button><button class="btn small" id="soundToggle" aria-pressed="false">音: OFF</button><button class="btn small" id="fullscreen" aria-pressed="false" title="全画面切替（Fキー）">全画面</button></div>
+</header>
+<section class="main">
+<div class="scene" id="scene">
+<canvas id="circuit" aria-label="立体スロットカーサーキット"></canvas>
+<div class="scene-top"><div class="tag" id="courseTag">GRAND VALLEY ・ 2 LANES</div><div class="tag" id="raceState">READY</div><div class="tag demo-tag" id="demoTag" hidden>DEMO</div><div class="tag" id="elapsed">0.00 s</div></div>
+<div class="notice" id="notice"><strong id="noticeTitle">READY TO RACE</strong><span id="noticeMessage">スタートまたは A / START で開始</span></div>
+<div class="scene-bottom"><div class="legend"><span><i class="dot player"></i>PLAYER</span><span id="cpuLegend"><i class="dot cpu"></i>COMPUTER</span></div><div class="tag" id="trackLength">1/32</div></div>
+</div>
+<aside class="sidebar" id="sidebar" aria-label="レース情報">
+<section class="card">
+<h2 class="section">SPEED / 実測模型速度</h2>
+<div class="speedline"><span class="speed" id="speed">0.0</span><span class="unit">km/h</span></div>
+<div class="bar" role="presentation"><div class="fill" id="speedBar"></div></div>
+<div class="kv"><span>スケール換算</span><b id="scaleSpeed">0 km/h</b></div>
+<div class="kv safe" id="safeLine"><span>推奨進入速度</span><b id="safeSpeed">—</b></div>
+<div class="kv"><span>アクセル</span><b id="throttle">0%</b></div><div class="kv"><span>ブレーキ</span><b id="brakeLevel">0%</b></div><div class="kv" id="positionRow"><span>順位</span><b id="position">—</b></div>
+</section>
+<section class="card">
+<div class="carhead"><span class="player-text">01 PLAYER</span><span class="lap" id="playerLap">0 / 5</span></div>
+<div class="bar"><div class="fill" id="playerProgress"></div></div>
+<div class="timing"><div><span>LAST LAP</span><b id="playerLast">—</b></div><div><span>BEST LAP</span><b id="playerBest">—</b></div></div>
+<div class="kv"><span>コースアウト</span><b id="playerCrashes">0</b></div><div class="status" id="playerStatus">準備完了</div>
+</section>
+<section class="card" id="cpuCard">
+<div class="carhead"><span class="cpu-text">02 COMPUTER</span><span class="lap" id="cpuLap">0 / 5</span></div>
+<div class="bar"><div class="fill cpu" id="cpuProgress"></div></div>
+<div class="timing"><div><span>LAST LAP</span><b id="cpuLast">—</b></div><div><span>BEST LAP</span><b id="cpuBest">—</b></div></div>
+<div class="kv"><span>コースアウト</span><b id="cpuCrashes">0</b></div><div class="status" id="cpuStatus">準備完了</div>
+</section>
+</aside>
+</section>
+<footer class="footer">
+<div class="drive"><button class="btn pedal" id="accelerate" aria-label="アクセルを長押し"><kbd>↑ / W</kbd>アクセル</button><button class="btn brake" id="brake" aria-label="ブレーキを長押し"><kbd>↓ / S</kbd>ブレーキ</button></div>
+<div class="footer-info"><div id="utilityStatus" class="utility-status" role="status" hidden></div><div id="gamepadStatus" class="gamepad-status" role="status">ゲームパッド：接続し、ボタンを押してください</div><div class="hint">離すと自動急減速・コーナー手前で戻す ｜ P 一時停止 / 再開 ｜ F 全画面 ｜ D デモ</div></div>
+</footer>
+<div class="copyright">Copyright (c) 2026 Yasuhiro Kaizu. All rights reserved.</div>
+</main>
+<script>
+'use strict';
+(() => {
+  const Config = Object.freeze({
+    title: 'Slot Car Simulator V4.0',
+    scale: 32, worldMetres: 0.15, raceLaps: 5,
+    track: Object.freeze({halfWidth: 1.48, laneOffset: 0.66, samplesPerSpan: 24, deckThickness: 0.19, poseSpan:0.42,
+      anchors: Object.freeze([
+        [-13,-6,0],[-7,-8.6,0],[2,-8.9,0.25],[11,-7.5,1.35],[14.8,-3.6,2.5],
+        [13.2,1.0,2.25],[8.2,2.0,1.15],[3,0.5,0.35],[0.88,1.38,0.10],
+        [0,3.5,0],[0.88,5.62,0],[3,6.5,0],[9,6.5,0],[11.12,7.38,0],
+        [12,9.5,0],[11.12,11.62,0],[9,12.5,0],[3.5,13.0,0],
+        [-5.4,9.8,0],[-10.8,8.7,0],[-15.1,5.1,0],[-15.7,-0.1,0]
+      ].map(a=>Object.freeze(a))) }),
+    physics:Object.freeze({maxSpeed:22, acceleration:15, braking:32, rollingDrag:0.75,
+      releaseBrakeRate:3.2, releaseBrakeLimit:0.85,
+      guideRetention:105, overloadTime:0.32, overloadSeverityScale:0.5, overloadMaxRate:3,
+      recoveryTime:1.65, crashSlideTime:0.62, crashTravel:2.2,
+      adviceRetentionFraction:0.82, lookAhead:17, lookStep:0.75,
+      planningBrakingFraction:0.62, minimumCurvature:0.0001, overloadRecoveryRate:3,
+      aiThrottleBand:2.2, aiBrakeBand:2.0, crashForwardFactor:0.22, crashYaw:1.15,
+      fixedStep:1/120, maxFrame:0.10, throttleResponse:3.4}),
+    view:Object.freeze({maxDpr:2, tableX:19, tableZBack:-12.5, tableZFront:15.2, tableThickness:0.65,
+      margin:0.075, roadColor:'#3b403f', edge:'#d8d3c5', slot:'#111917', laneLine:'#a4a69f',
+      orange:'#ff8b4e', blue:'#72cce7', carHalfLength:0.76, carHalfWidth:0.40}),
+    camera:Object.freeze({
+      overview:Object.freeze({screenX:0.91,screenZ:0.46,screenYx:-0.30,screenYz:0.68,elevationProjection:0.94,extraTopMargin:2}),
+      top:Object.freeze({screenX:1,screenZ:0,screenYx:0,screenYz:1,elevationProjection:0,extraTopMargin:0}),
+      low:Object.freeze({screenX:0.96,screenZ:0.34,screenYx:-0.11,screenYz:0.38,elevationProjection:1.02,extraTopMargin:3.2})
+    }),
+    difficulty:Object.freeze({
+      easy:Object.freeze({retentionFraction:0.40,speedFraction:0.65}),
+      normal:Object.freeze({retentionFraction:0.58,speedFraction:0.84}),
+      hard:Object.freeze({retentionFraction:0.75,speedFraction:0.96})
+    }),
+    gamepad:Object.freeze({
+      standardMapping:'standard',acceleratorButton:7,brakeButton:6,
+      deadZone:0.04,neutralThreshold:0.04,commandThreshold:0.5,
+      raceButtons:Object.freeze([0,9]),cameraButton:3,cpuButton:2,demoButton:1
+    }),
+    cameraOrder:Object.freeze(['overview','top','low']),
+    demo:Object.freeze({cameraInterval:10,retentionFraction:0.63,speedFraction:0.87}),
+    scenery:Object.freeze({roadSectionLength:0.35,deckSeamWidth:0.45,bridgeSupportClearance:2.1,
+      bridgeGroundHeight:0.5,groundEllipseSegments:32}),
+    audio:Object.freeze({floorHz:110,rangeHz:1050,harmonicRatio:2.15,harmonicGain:0.22,
+      playerGain:0.10,cpuGain:0.035,smoothing:0.075,minAudibleSpeed:0.015,loadGain:0.20}),
+    ui:Object.freeze({interval:0.08,fullscreenKey:'KeyF'}),
+    keys:Object.freeze({accel:['ArrowUp','KeyW'],brake:['ArrowDown','KeyS'],pause:'KeyP',demo:'KeyD'}),
+  });
+  // Catalog entries keep physical settings and scenery coordinates independent.
+  const ModelStyle=Object.freeze({GT:'gt',PROTOTYPE:'prototype',FORMULA:'formula'});
+  const StandardBounds=Object.freeze({tableX:Config.view.tableX,tableZBack:Config.view.tableZBack,
+    tableZFront:Config.view.tableZFront,tableThickness:Config.view.tableThickness,extraElevation:0});
+  const GrandBounds=Object.freeze({tableX:35,tableZBack:-24,tableZFront:24,tableThickness:0.90,extraElevation:4.8});
+  const makeCourse=(name,anchors,pit,trees,options={})=>Object.freeze({
+    name,anchors:Object.freeze(anchors.map(a=>Object.freeze([...a]))),
+    pit:Object.freeze([...pit]),trees:Object.freeze(trees.map(t=>Object.freeze([...t]))),
+    bounds:options.bounds||StandardBounds,bridgeHeight:options.bridgeHeight||0,diorama:Boolean(options.diorama)
+  });
+  const CourseCatalog=Object.freeze({
+    grand:makeCourse('GRAND VALLEY',[
+      [-20,-21,0],[-10,-18,0],[-6,-9,1.8],[-4,-5,3.9],[0,0,4.8],[6,6,4.8],
+      [14,14,4.1],[25,18,2.2],[31,12,0.6],[30,3,0],[24,1,0],[16,0,0],
+      [12,-4,0],[15,-9,0],[24,-12,0],[26,-17,0],[20,-21,0],[10,-19,0],
+      [6,-9,0],[0,0,0],[-7,8,0],[-12,15,0],[-21,19,0],[-30,16,0],
+      [-32,7,0],[-26,2,0],[-18,1,0],[-12,-3,0],[-15,-9,0],[-25,-12,0],[-28,-18,0]
+    ],[-25,-6],[
+      [-29,-6,1.7],[-31,-5,1.5],[-29,-2.5,1.25],[-32,-1,1.5],[-30,-10,1.65],
+      [-26,8,1.45],[-25,11,1.35],[-17,6,1.45],[-15,8,1.4],[-18,13,1.35],
+      [-8,-1,1.25],[-8,-4,1.55],[-11,0,1.2],[-4,13,1.7],[-6,16,1.55],
+      [6,16,1.65],[7,19,1.4],[4,20,1.5],[-5,20,1.5],[-2,20,1.2],
+      [14,-15,1.1],[12,-13,1.45],[10,-8,1.1],[28,-6,1.55],[29,-4,1.35],
+      [21,5,1.25],[27,7,1.3],[24,12,1.4],[18,10,1.2],[16,7,1.25],
+      [-16,-15,1.15],[-12,-13,1.4],[-1,-10,1.5],[1,-11,1.35],[3,-13,1.3],
+      [-32,21,1.45],[31,21,1.55],[32,-20,1.45],[-32,-20,1.5]
+    ],{bounds:GrandBounds,bridgeHeight:2.25,diorama:true}),
+    hill:makeCourse('HILL LOOP',Config.track.anchors,[-7,-3.7],[
+      [-11.4,-1.8,1.1],[-10.4,1,0.9],[-6.1,4.3,1.2],[-8.9,4.1,0.8],
+      [9.1,-3.6,1.05],[6.7,-4.1,0.9],[14.9,8.6,1.15],[16,11.5,0.85],[-17.6,11,1],[1.8,9,0.75]
+    ]),
+    oval:makeCourse('SPEEDWAY',[
+      [-10,-8,0],[-3,-8,0],[5,-8,0],[12,-8,0],[16,-4,0],[16,3,0],
+      [12,8.5,0],[4,8.5,0],[-4,8.5,0],[-12,8.5,0],[-16,4,0],[-16,-3,0]
+    ],[0,-3],[[-9,-1,1.15],[-11,2,0.9],[-7,4.4,1.2],[7,-2,1.05],[9,2,0.85],[3,4,1.1],[-17.5,10.5,0.85],[16.6,10.9,0.9]]),
+    technical:makeCourse('TECHNICAL',[
+      [-14,-7,0],[-8,-9,0],[3,-9,0],[12,-9,0],[16,-5,0],[16,2,0],
+      [13,6,0],[8,7,0],[7,3,0],[7,-1,0],[3,-2,0],[0,1,0],
+      [0,7,0],[-3,11,0],[-10,11,0],[-15,8,0],[-16,2,0]
+    ],[-7,-3],[[-10,1,1.1],[-9,4,1.2],[-6,6.7,0.9],[-4,-5.5,0.95],[11,-3.7,1.1],
+      [12,0,0.9],[10,12,1.1],[15,10.8,0.85],[-17.4,11.8,0.9],[3.5,9.2,0.85]])
+  });
+  const makeVehicle=(style,label,physics,geometry,pitch)=>Object.freeze({
+    style,label,physics:Object.freeze({...Config.physics,...physics}),
+    geometry:Object.freeze(geometry),pitch
+  });
+  const VehicleCatalog=Object.freeze({
+    gt:makeVehicle(ModelStyle.GT,'GT スポーツ',{}, {halfLength:Config.view.carHalfLength,halfWidth:Config.view.carHalfWidth},1),
+    prototype:makeVehicle(ModelStyle.PROTOTYPE,'プロトタイプ',{maxSpeed:26,acceleration:16.5,braking:34,guideRetention:140},
+      {halfLength:0.86,halfWidth:0.41},1.10),
+    formula:makeVehicle(ModelStyle.FORMULA,'フォーミュラ',{maxSpeed:24,acceleration:19,braking:37,guideRetention:140},
+      {halfLength:0.83,halfWidth:0.45},1.18)
+  });
+  const RaceState = Object.freeze({READY:'READY', RUNNING:'RACING', PAUSED:'PAUSED', FINISHED:'FINISHED'});
+  const CarState = Object.freeze({SLOTTED:'slotted', CRASHED:'crashed', FINISHED:'finished'});
+  const GamepadCommand = Object.freeze({CPU:'cpu',RACE:'race',CAMERA:'camera',DEMO:'demo'});
+
+  class MathUtil {
+    static clamp(value,min,max){return Math.min(max,Math.max(min,value));}
+    static wrap(value,length){return ((value%length)+length)%length;}
+    static lerp(a,b,t){return a+(b-a)*t;}
+    static spline(a,b,c,d,t){return ((1-t)**3*a+(3*t**3-6*t*t+4)*b+(-3*t**3+3*t*t+3*t+1)*c+t**3*d)/6;}
+    static distance(a,b){return Math.hypot(b.x-a.x,b.z-a.z,b.h-a.h);}
+    static kmh(speed){return speed*Config.worldMetres*3.6;}
+  }
+
+  // Circular arc-length lookup keeps speed independent of spline sampling.
+  class ClosedPath {
+    #points; #distances; #length;
+    constructor(points){
+      if(points.length<4)throw new Error('A closed path requires at least four samples.');
+      this.#points=points.map(p=>Object.freeze({...p}));
+      this.#distances=[0];
+      for(let i=0;i<points.length;i++){
+        const step=MathUtil.distance(points[i],points[(i+1)%points.length]);
+        if(!Number.isFinite(step)||step<=0)throw new Error('Invalid path segment.');
+        this.#distances.push(this.#distances[i]+step);
+      }
+      this.#length=this.#distances.at(-1);
+    }
+    get length(){return this.#length;}
+    get points(){return this.#points.slice();}
+    pointAt(distance){
+      const s=MathUtil.wrap(distance,this.#length);
+      let low=0, high=this.#points.length;
+      while(low+1<high){const mid=(low+high)>>1;if(this.#distances[mid]<=s)low=mid;else high=mid;}
+      const a=this.#points[low], b=this.#points[(low+1)%this.#points.length];
+      const t=(s-this.#distances[low])/(this.#distances[low+1]-this.#distances[low]);
+      return {x:MathUtil.lerp(a.x,b.x,t),z:MathUtil.lerp(a.z,b.z,t),h:MathUtil.lerp(a.h,b.h,t)};
+    }
+    pose(distance){
+      const span=Config.track.poseSpan;
+      const p=this.pointAt(distance), before=this.pointAt(distance-span), after=this.pointAt(distance+span);
+      const dx=after.x-before.x,dz=after.z-before.z, norm=Math.hypot(dx,dz)||1;
+      const ax=p.x-before.x,az=p.z-before.z,bx=after.x-p.x,bz=after.z-p.z;
+      const angle=Math.atan2(ax*bz-az*bx,ax*bx+az*bz);
+      const curvature=angle/Math.max((Math.hypot(ax,az)+Math.hypot(bx,bz))/2,0.01);
+      return {...p,dx:dx/norm,dz:dz/norm,curvature};
+    }
+  }
+
+  class Track {
+    #centre; #lanes; #course;
+    constructor(settings,course=CourseCatalog.hill){
+      this.#course=course;
+      const anchors=course.anchors, points=[];
+      for(let i=0;i<anchors.length;i++){
+        const a=anchors[(i+anchors.length-1)%anchors.length], b=anchors[i],
+          c=anchors[(i+1)%anchors.length],d=anchors[(i+2)%anchors.length];
+        for(let j=0;j<settings.samplesPerSpan;j++){
+          const t=j/settings.samplesPerSpan;
+          const coord=k=>MathUtil.spline(a[k],b[k],c[k],d[k],t);
+          points.push({x:coord(0),z:coord(1),h:Math.max(0,coord(2))});
+        }
+      }
+      this.#centre=new ClosedPath(points);
+      this.#lanes=[-settings.laneOffset,settings.laneOffset].map(offset=>{
+        const shifted=points.map((p,i)=>{
+          const previous=points[(i+points.length-1)%points.length],next=points[(i+1)%points.length];
+          const dx=next.x-previous.x,dz=next.z-previous.z,norm=Math.hypot(dx,dz)||1;
+          return {x:p.x-dz/norm*offset,z:p.z+dx/norm*offset,h:p.h};
+        });
+        return new ClosedPath(shifted);
+      });
+    }
+    get centre(){return this.#centre;}
+    get course(){return this.#course;}
+    lane(index){if(!this.#lanes[index])throw new RangeError('Invalid lane');return this.#lanes[index];}
+    edge(distance,offset,height=0){
+      const p=this.#centre.pose(distance);
+      return {x:p.x-p.dz*offset,z:p.z+p.dx*offset,h:p.h+height};
+    }
+  }
+
+  // A released DC motor is dynamically braked; partial voltage also permits
+  // deceleration through back EMF. Values are tuned for this illustrative model.
+  class MotorDrive {
+    static releaseDeceleration(speed,physics){
+      if(speed<=0)return 0;
+      return Math.min(physics.braking*physics.releaseBrakeLimit,
+        physics.rollingDrag+physics.releaseBrakeRate*speed);
+    }
+    static acceleration(speed,throttle,manualBrake,physics){
+      const release=this.releaseDeceleration(speed,physics);
+      if(manualBrake>0)return -MathUtil.lerp(release,physics.braking,manualBrake);
+      if(throttle<=0)return -release;
+      return physics.acceleration*(throttle-speed/physics.maxSpeed)-physics.rollingDrag;
+    }
+    static maintainThrottle(speed,physics){
+      return MathUtil.clamp(speed/physics.maxSpeed+physics.rollingDrag/physics.acceleration,0,1);
+    }
+  }
+
+  // The guide is mechanically constrained by the slot. Effective retention
+  // models the guide, tires and vehicle stability together (not measured forces).
+  // Short, modest overloads recover; only sufficiently sustained or severe loads
+  // can pull the car out of the slot.
+  class GuideRetention {
+    static advanceExposure(exposure,speed,curvature,dt,physics){
+      const lateralLoad=speed*speed*Math.abs(curvature);
+      const excess=lateralLoad/physics.guideRetention-1;
+      const rate=excess>0?
+        Math.min(physics.overloadMaxRate,excess/physics.overloadSeverityScale):
+        -physics.overloadRecoveryRate;
+      return Math.max(0,exposure+rate*dt);
+    }
+    static speedLimit(curvature,retentionFraction,physics){
+      const effectiveCurvature=Math.max(Math.abs(curvature),physics.minimumCurvature);
+      return Math.min(physics.maxSpeed,Math.sqrt(physics.guideRetention*retentionFraction/effectiveCurvature));
+    }
+  }
+
+  class SlotCar {
+    #path; #config; #state; #progress; #speed; #laps; #lastLap; #bestLap; #lapStart; #crashes;
+    #overload; #crashTime; #crashDirection; #crashSpeed; #finishTime;
+    constructor(path,config){this.#path=path;this.#config=config;this.reset();}
+    reset(){
+      this.#state=CarState.SLOTTED;this.#progress=0;this.#speed=0;this.#laps=0;
+      this.#lastLap=null;this.#bestLap=null;this.#lapStart=0;this.#crashes=0;
+      this.#overload=0;this.#crashTime=0;this.#crashDirection=1;this.#crashSpeed=0;this.#finishTime=null;
+    }
+    get path(){return this.#path;}
+    get state(){return this.#state;}
+    get speed(){return this.#speed;}
+    get distance(){return MathUtil.wrap(this.#progress,this.#path.length);}
+    get finished(){return this.#state===CarState.FINISHED;}
+    snapshot(){
+      return Object.freeze({state:this.#state,speed:this.#speed,laps:this.#laps,lastLap:this.#lastLap,bestLap:this.#bestLap,
+        crashes:this.#crashes,progress:this.finished?1:this.distance/this.#path.length,
+        recovery:Math.max(0,this.#config.recoveryTime-this.#crashTime),finishTime:this.#finishTime});
+    }
+    renderPose(){
+      const pose=this.#path.pose(this.distance);
+      if(this.#state!==CarState.CRASHED)return pose;
+      const t=MathUtil.clamp(this.#crashTime/this.#config.crashSlideTime,0,1);
+      const ease=1-(1-t)*(1-t);
+      const side=this.#crashDirection*this.#config.crashTravel*ease;
+      const forward=this.#crashSpeed*this.#config.crashSlideTime*this.#config.crashForwardFactor*ease;
+      const yaw=this.#crashDirection*this.#config.crashYaw*ease;
+      return {...pose,x:pose.x+pose.dx*forward-pose.dz*side,z:pose.z+pose.dz*forward+pose.dx*side,
+        h:Math.max(0,pose.h*(1-ease)),dx:pose.dx*Math.cos(yaw)-pose.dz*Math.sin(yaw),
+        dz:pose.dx*Math.sin(yaw)+pose.dz*Math.cos(yaw)};
+    }
+    update(dt,throttle,brake,elapsed,lapsTarget){
+      if(this.finished)return;
+      if(this.#state===CarState.CRASHED){
+        this.#crashTime+=dt;
+        if(this.#crashTime>=this.#config.recoveryTime){this.#state=CarState.SLOTTED;this.#crashTime=0;}
+        return;
+      }
+      const c=this.#config;
+      throttle=MathUtil.clamp(throttle,0,1);brake=MathUtil.clamp(brake,0,1);
+      const acceleration=MotorDrive.acceleration(this.#speed,throttle,brake,c);
+      const oldSpeed=this.#speed;
+      this.#speed=MathUtil.clamp(this.#speed+acceleration*dt,0,c.maxSpeed);
+      const oldProgress=this.#progress;
+      const nextProgress=oldProgress+(oldSpeed+this.#speed)*0.5*dt;
+      const pose=this.#path.pose(nextProgress);
+      this.#overload=GuideRetention.advanceExposure(this.#overload,this.#speed,pose.curvature,dt,c);
+      this.#progress=nextProgress;
+      const boundary=(this.#laps+1)*this.#path.length;
+      if(this.#progress>=boundary){
+        const fraction=MathUtil.clamp((boundary-oldProgress)/Math.max(nextProgress-oldProgress,Number.EPSILON),0,1);
+        const crossing=elapsed-dt+fraction*dt;
+        this.#lastLap=crossing-this.#lapStart;
+        this.#bestLap=this.#bestLap===null?this.#lastLap:Math.min(this.#bestLap,this.#lastLap);
+        this.#lapStart=crossing;this.#laps++;
+        if(this.#laps>=lapsTarget){this.#progress=boundary;this.#state=CarState.FINISHED;this.#finishTime=crossing;this.#speed=0;return;}
+      }
+      if(this.#overload>=c.overloadTime)this.#deslot(pose.curvature);
+    }
+    #deslot(curvature){
+      this.#state=CarState.CRASHED;this.#crashes++;this.#crashTime=0;this.#overload=0;
+      this.#crashDirection=curvature>=0?-1:1;this.#crashSpeed=this.#speed;this.#speed=0;
+    }
+  }
+
+  class SpeedPlanner {
+    #config;
+    constructor(config){this.#config=config;}
+    safeSpeed(car,retentionFraction){
+      const c=this.#config;let allowed=c.maxSpeed;
+      for(let ahead=0;ahead<=c.lookAhead;ahead+=c.lookStep){
+        const curvature=car.path.pose(car.distance+ahead).curvature;
+        const local=GuideRetention.speedLimit(curvature,retentionFraction,c);
+        allowed=Math.min(allowed,Math.sqrt(local*local+2*c.braking*c.planningBrakingFraction*ahead));
+      }
+      return allowed;
+    }
+    controls(car,difficulty){
+      const target=Math.min(this.safeSpeed(car,difficulty.retentionFraction),this.#config.maxSpeed*difficulty.speedFraction);
+      const delta=target-car.speed;
+      const steadyThrottle=MotorDrive.maintainThrottle(target,this.#config);
+      return {throttle:MathUtil.clamp(steadyThrottle+delta/this.#config.aiThrottleBand,0,1),
+        brake:MathUtil.clamp(-delta/this.#config.aiBrakeBand,0,1)};
+    }
+  }
+
+  class Race {
+    #cars; #planner; #state; #elapsed; #throttle; #brake; #difficultyKey='normal'; #cpuEnabled=true; #demoMode=false; #physics; #vehicle;
+    constructor(track,planner,vehicle=VehicleCatalog.gt){
+      this.#planner=planner;this.#vehicle=vehicle;this.#physics=vehicle.physics;
+      this.#cars=[new SlotCar(track.lane(0),this.#physics),new SlotCar(track.lane(1),this.#physics)];this.reset();
+    }
+    get vehicle(){return this.#vehicle;}
+    get maxSpeed(){return this.#physics.maxSpeed;}
+    get difficultyKey(){return this.#difficultyKey;}
+    get cars(){return this.#cars.slice();}
+    get activeCars(){return this.#cpuEnabled?this.#cars.slice():[this.#cars[0]];}
+    get cpuEnabled(){return this.#cpuEnabled;}
+    get demoMode(){return this.#demoMode;}
+    get lapTarget(){return this.#demoMode?Infinity:Config.raceLaps;}
+    setDemoMode(enabled){
+      if(this.#state!==RaceState.READY||typeof enabled!=='boolean')return false;
+      this.#demoMode=enabled;return true;
+    }
+    setCpuEnabled(enabled){
+      if(this.#state!==RaceState.READY||typeof enabled!=='boolean')return false;
+      this.#cpuEnabled=enabled;return true;
+    }
+    get state(){return this.#state;}
+    get throttle(){return this.#throttle;}
+    get brake(){return this.#brake;}
+    get automaticBrake(){
+      const player=this.#cars[0];
+      if(this.#state!==RaceState.RUNNING||player.state!==CarState.SLOTTED||this.#throttle>0||this.#brake>0)return 0;
+      return MotorDrive.releaseDeceleration(player.speed,this.#physics)/this.#physics.braking;
+    }
+    get elapsed(){return this.#elapsed;}
+    get playerPosition(){
+      const [player,cpu]=this.#cars.map(car=>car.snapshot());
+      if(!this.#cpuEnabled||this.#state===RaceState.READY)return null;
+      if(player.finishTime!==null&&cpu.finishTime!==null)return player.finishTime===cpu.finishTime?0:player.finishTime<cpu.finishTime?1:2;
+      if(player.finishTime!==null)return 1;
+      if(cpu.finishTime!==null)return 2;
+      const gap=player.laps+player.progress-cpu.laps-cpu.progress;
+      return gap===0?0:gap>0?1:2;
+    }
+    setDifficulty(key){
+      if(this.#state!==RaceState.READY||!Object.hasOwn(Config.difficulty,key))return false;
+      this.#difficultyKey=key;return true;
+    }
+    get safeSpeed(){return this.#planner.safeSpeed(this.#cars[0],this.#physics.adviceRetentionFraction);}
+    reset(){this.#cars.forEach(car=>car.reset());this.#state=RaceState.READY;this.#elapsed=0;this.#throttle=0;this.#brake=0;}
+    start(){if(this.#state===RaceState.READY)this.#state=RaceState.RUNNING;}
+    togglePause(){
+      if(this.#state===RaceState.RUNNING){this.#state=RaceState.PAUSED;this.#throttle=0;this.#brake=0;}
+      else if(this.#state===RaceState.PAUSED)this.#state=RaceState.RUNNING;
+    }
+    update(dt,accelerate,brake){
+      if(this.#state!==RaceState.RUNNING)return;
+      this.#elapsed+=dt;
+      if(this.#demoMode){
+        const ai=this.#planner.controls(this.#cars[0],Config.demo);
+        accelerate=ai.throttle;brake=ai.brake;
+      }
+      this.#brake=MathUtil.clamp(brake,0,1);
+      const target=this.#brake>0?0:MathUtil.clamp(accelerate,0,1), change=this.#physics.throttleResponse*dt;
+      // A physical controller cuts motor voltage immediately on release.
+      // Retain the original ramp only when applying more throttle.
+      this.#throttle=target<=this.#throttle?target:Math.min(target,this.#throttle+change);
+      this.#cars[0].update(dt,this.#brake>0?0:this.#throttle,this.#brake,this.#elapsed,this.lapTarget);
+      if(this.#cpuEnabled){
+        const ai=this.#planner.controls(this.#cars[1],Config.difficulty[this.#difficultyKey]);
+        this.#cars[1].update(dt,ai.throttle,ai.brake,this.#elapsed,this.lapTarget);
+      }
+      if(this.#cars[0].finished&&(!this.#cpuEnabled||this.#cars[1].finished)){this.#state=RaceState.FINISHED;this.#throttle=0;this.#brake=0;}
+    }
+    winner(){
+      if(!this.#cpuEnabled||this.#state!==RaceState.FINISHED)return null;
+      const [a,b]=this.#cars.map(car=>car.snapshot().finishTime);
+      return a===b?'DRAW':a<b?'PLAYER':'COMPUTER';
+    }
+  }
+
+  class Projection {
+    #scale=1;#x=0;#y=0;#camera=Config.camera.overview;
+    setCamera(key){if(!Object.hasOwn(Config.camera,key))return false;this.#camera=Config.camera[key];return true;}
+    #raw(p){const v=this.#camera;return {x:p.x*v.screenX+p.z*v.screenZ,y:p.x*v.screenYx+p.z*v.screenYz-p.h*v.elevationProjection};}
+    fit(width,height,bounds=StandardBounds){
+      const v=bounds, corners=[];
+      for(const x of [-v.tableX,v.tableX])for(const z of [v.tableZBack,v.tableZFront])for(const h of [-v.tableThickness,0])corners.push(this.#raw({x,z,h}));
+      const minX=Math.min(...corners.map(p=>p.x)),maxX=Math.max(...corners.map(p=>p.x)),
+        minY=Math.min(...corners.map(p=>p.y))-this.#camera.extraTopMargin-v.extraElevation*this.#camera.elevationProjection,maxY=Math.max(...corners.map(p=>p.y));
+      this.#scale=Math.max(0.1,Math.min(width*(1-2*Config.view.margin)/(maxX-minX),height*(1-2*Config.view.margin)/(maxY-minY)));
+      this.#x=width/2-(minX+maxX)*this.#scale/2;this.#y=height/2-(minY+maxY)*this.#scale/2;
+    }
+    get scale(){return this.#scale;}
+    point(p){const a=this.#raw(p);return {x:this.#x+a.x*this.#scale,y:this.#y+a.y*this.#scale};}
+    depth(p){return this.#raw(p).y+p.h*this.#camera.elevationProjection;}
+  }
+
+  class CanvasPainter {
+    #ctx;#projection;
+    constructor(context,projection){this.#ctx=context;this.#projection=projection;}
+    polygon(points,fill,stroke=null,lineWidth=1){
+      if(!points.length)return;
+      const ctx=this.#ctx,p=points.map(point=>this.#projection.point(point));
+      ctx.beginPath();ctx.moveTo(p[0].x,p[0].y);
+      for(let i=1;i<p.length;i++)ctx.lineTo(p[i].x,p[i].y);
+      ctx.closePath();ctx.fillStyle=fill;ctx.fill();
+      if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lineWidth;ctx.stroke();}
+    }
+    line(points,color,width){
+      if(!points.length)return;
+      const ctx=this.#ctx,p=points.map(point=>this.#projection.point(point));
+      ctx.beginPath();ctx.moveTo(p[0].x,p[0].y);
+      for(let i=1;i<p.length;i++)ctx.lineTo(p[i].x,p[i].y);
+      ctx.strokeStyle=color;ctx.lineWidth=Math.max(0.65,width*this.#projection.scale);ctx.lineJoin='round';ctx.lineCap='round';ctx.stroke();
+    }
+    ellipse(point,rx,ry,color){
+      const p=this.#projection.point(point),s=this.#projection.scale,ctx=this.#ctx;
+      ctx.beginPath();ctx.ellipse(p.x,p.y,Math.max(0.3,rx*s),Math.max(0.3,ry*s),0,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();
+    }
+    groundEllipse(x,z,rx,rz,fill,height=0.02){
+      const n=Config.scenery.groundEllipseSegments;
+      const points=Array.from({length:n},(_,i)=>{
+        const a=i*2*Math.PI/n;
+        return {x:x+Math.cos(a)*rx,z:z+Math.sin(a)*rz,h:height};
+      });
+      this.polygon(points,fill);
+    }
+    text(point,value,color,size){
+      const p=this.#projection.point(point),ctx=this.#ctx;
+      ctx.font='800 '+Math.max(7,size*this.#projection.scale)+'px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=color;ctx.fillText(value,p.x,p.y);
+    }
+    block(x,z,halfX,halfZ,base,height,top,side,front){
+      const p=(dx,dz,h)=>({x:x+dx,z:z+dz,h});
+      const corners=[p(-halfX,-halfZ,base),p(halfX,-halfZ,base),p(halfX,halfZ,base),p(-halfX,halfZ,base)];
+      const raised=corners.map(a=>({...a,h:a.h+height}));
+      this.polygon([corners[0],corners[3],raised[3],raised[0]],side);
+      this.polygon([corners[3],corners[2],raised[2],raised[3]],front);
+      this.polygon(raised,top);
+    }
+  }
+
+  // Each short deck section is drawn with its own rails and surface.
+  // At grade-separated crossings the elevated layer is drawn last and cached
+  // separately, so cars on the lower route can be hidden under the bridge.
+  class LayeredRoad {
+    #p;#track;#projection;
+    constructor(painter,track,projection){this.#p=painter;this.#track=track;this.#projection=projection;}
+    draw(bridgeOnly=false){
+      const track=this.#track,path=track.centre,threshold=track.course.bridgeHeight;
+      const n=Math.ceil(path.length/Config.scenery.roadSectionLength),step=path.length/n;
+      const sections=Array.from({length:n},(_,i)=>{
+        const s=i*step,t=(i+1)*step,pose=path.pose((s+t)/2);
+        return {s,t,pose,depth:this.#projection.depth(pose),upper:pose.h>=threshold,index:i};
+      }).filter(section=>!bridgeOnly||section.upper);
+      sections.sort((a,b)=>Number(a.upper)-Number(b.upper)||a.depth-b.depth);
+      for(const section of sections)this.#section(section);
+    }
+    #section(section){
+      const {s,t,pose,index}=section,p=this.#p,tr=this.#track,c=Config.track,v=Config.view;
+      const edge=(at,offset,h=0)=>tr.edge(at,offset,h);
+      const strip=(a,b,h=0)=>[edge(s,a,h),edge(t,a,h),edge(t,b,h),edge(s,b,h)];
+      if(pose.h>Config.scenery.bridgeGroundHeight){
+        for(const side of [-1,1]){
+          const a=edge(s,side*c.halfWidth),b=edge(t,side*c.halfWidth);
+          p.polygon([a,b,{...b,h:b.h-c.deckThickness},{...a,h:a.h-c.deckThickness}],'#3b403b');
+        }
+      }
+      p.polygon(strip(-c.halfWidth,c.halfWidth),v.roadColor,v.roadColor,Config.scenery.deckSeamWidth);
+      const rail=(offset,color,width)=>p.line([edge(s,offset,0.025),edge(t,offset,0.025)],color,width);
+      for(const side of [-1,1])rail(side*(c.halfWidth-0.055),v.edge,0.07);
+      rail(0,v.laneLine,0.035);
+      for(const lane of [-c.laneOffset,c.laneOffset]){
+        rail(lane-0.066,'#adb2a9',0.035);rail(lane+0.066,'#adb2a9',0.035);rail(lane,v.slot,0.052);
+      }
+      if(Math.abs(pose.curvature)>=0.16){
+        const outside=pose.curvature>0?-1:1;
+        p.polygon(strip(outside*(c.halfWidth-0.20),outside*(c.halfWidth-0.045),0.03),index%2?'#efead8':'#ae4938');
+      }
+      if(section.upper){
+        for(const side of [-1,1]){
+          const e=side*(c.halfWidth-0.025);
+          p.line([edge(s,e,0.21),edge(t,e,0.21)],'#d5d4b5',0.075);
+        }
+      }
+    }
+  }
+
+  // Original small-scale diorama: ground details and freestanding objects
+  // share the same orthographic projection as the race track.
+  class GrandDiorama {
+    #p;
+    constructor(painter){this.#p=painter;}
+    drawGround(){
+      const p=this.#p;
+      p.groundEllipse(0,15,4.6,3.3,'#526e51');
+      p.groundEllipse(0,15,4.1,2.84,'#477b89');
+      p.groundEllipse(0,15,3.66,2.48,'#6097a1');
+      for(const [x,z,length] of [[-1.4,14.1,1.4],[1.7,15.7,1.6],[-0.5,16.3,0.95]]){
+        p.line([{x:x-length/2,z,h:0.04},{x:x+length/2,z,h:0.04}],'#9ac9c8',0.06);
+      }
+      p.block(22,8,3.6,2.35,0,0.045,'#83867b','#657368','#657368');
+      for(let i=-2;i<=2;i++){
+        const x=22+i*1.25;
+        p.line([{x:x-0.52,z:6.25,h:0.06},{x:x-0.52,z:7.75,h:0.06}],'#f3ecdb',0.07);
+        p.line([{x:x-0.52,z:8.55,h:0.06},{x:x-0.52,z:9.95,h:0.06}],'#f3ecdb',0.07);
+      }
+      p.line([{x:18.7,z:8.1,h:0.06},{x:25.3,z:8.1,h:0.06}],'#d0d4be',0.05);
+      const parked=[[-2,-0.95,'#c56c51'],[-0.7,-0.95,'#dcdabf'],[1.9,-0.95,'#567b89'],[-1.4,1.35,'#5b6d76'],[1.1,1.35,'#b9bcbc']];
+      for(const [dx,dz,color] of parked){
+        const x=22+dx,z=8+dz;
+        p.block(x,z,0.38,0.63,0.07,0.24,color,'#333b39','#414c48');
+        p.block(x,z-0.06,0.27,0.30,0.31,0.16,'#789398','#344e54','#425e62');
+      }
+      // Village paths are laid out entirely on the grass inside the loop.
+      p.block(0,-17.0,4.8,0.42,0,0.04,'#b4a88e','#958a70','#958a70');
+      p.block(0,-17.6,0.38,2.4,0,0.04,'#b4a88e','#958a70','#958a70');
+    }
+    objects(){
+      return [
+        {x:-21,z:9,draw:()=>this.#grandstand(-21,9)},
+        {x:-20,z:-5.2,draw:()=>this.#tower(-20,-5.2)},
+        {x:24,z:-6.5,draw:()=>this.#shed(24,-6.5)},
+        {x:-2.4,z:-19.2,draw:()=>this.#house(-2.4,-19.2,'#d9d4ba','#9c533e')},
+        {x:2.4,z:-19.2,draw:()=>this.#house(2.4,-19.2,'#dbcbb1','#526e6c')},
+        {x:-2.5,z:-14.7,draw:()=>this.#house(-2.5,-14.7,'#e7d7bd','#a96d42')},
+        {x:2.5,z:-14.7,draw:()=>this.#house(2.5,-14.7,'#ccd0b8','#69786a')}
+      ];
+    }
+    #grandstand(x,z){
+      const p=this.#p;
+      p.block(x,z,4.3,2,0,0.10,'#b9b8aa','#8c8a7d','#99968b');
+      for(let row=0;row<5;row++){
+        const rz=z+1.4-row*0.65,h=0.22+row*0.28;
+        p.block(x,rz,3.9,0.31,0.10,h,'#969d96','#676f67','#b8b9ab');
+        for(let seat=0;seat<13;seat++){
+          p.block(x-3.6+seat*0.6,rz,0.20,0.15,h+0.11,0.12,row%2?'#c2a96f':'#b85d48','#756c59','#989079');
+        }
+      }
+      for(const side of [-1,1])p.block(x+side*3.65,z-1.58,0.10,0.10,0,2.35,'#d1d3c2','#808884','#9fa79f');
+      p.block(x,z-1.05,4.15,1.03,2.35,0.15,'#d1d4c9','#858c84','#9da59b');
+      p.text({x,z:z-1.05,h:2.52},'GRANDSTAND','#33423a',0.52);
+    }
+    #tower(x,z){
+      const p=this.#p;
+      p.block(x,z,0.87,0.82,0,2.5,'#e1dec7','#8e8e7d','#c4b9a1');
+      for(let h=0.55;h<=1.75;h+=0.6)p.block(x,z+0.83,0.43,0.045,h,0.28,'#7f9da0','#3d595c','#58797b');
+      p.block(x,z,1.12,0.98,2.5,0.48,'#70918f','#3f5756','#567876');
+      p.block(x,z,1.2,1.02,2.98,0.12,'#d9d2bd','#9c9b8e','#b5b1a1');
+      p.block(x,z,0.05,0.05,3.1,0.95,'#d4d1b9','#686e63','#a1a899');
+      p.text({x,z:z+0.2,h:3.25},'RACE CONTROL','#fff5da',0.51);
+    }
+    #shed(x,z){
+      const p=this.#p;
+      p.block(x,z,1.85,1.05,0,0.85,'#d3d0bd','#929383','#b3b1a0');
+      p.block(x,z,2,1.14,0.85,0.12,'#657a71','#46554c','#566b61');
+      p.block(x,z+1.05,1.15,0.035,0.08,0.61,'#596765','#39433e','#4b5853');
+    }
+    #house(x,z,wall,roof){
+      const p=this.#p,w=0.92,d=0.8,h=0.88,ridge=1.34;
+      p.block(x,z,w,d,0,h,wall,'#a19d84','#b9b39d');
+      const at=(dx,dz,elevation)=>({x:x+dx,z:z+dz,h:elevation});
+      p.polygon([at(-w,-d,h),at(w,-d,h),at(w,0,ridge),at(-w,0,ridge)],roof);
+      p.polygon([at(-w,0,ridge),at(w,0,ridge),at(w,d,h),at(-w,d,h)],roof,'#75604c',0.6);
+      p.polygon([at(-w,-d,h),at(-w,d,h),at(-w,0,ridge)],wall);
+      p.block(x-0.42,z+d+0.02,0.20,0.025,0.27,0.26,'#7f9190','#455d5f','#567276');
+      p.block(x+0.28,z+d+0.02,0.16,0.025,0,0.64,'#876e52','#5e4d37','#6f5b44');
+    }
+  }
+
+  class CircuitScenery {
+    #p;#track;#projection;
+    constructor(painter,track,projection){this.#p=painter;this.#track=track;this.#projection=projection;}
+    draw(){
+      this.#table();this.#grass();
+      if(this.#track.course.diorama)new GrandDiorama(this.#p).drawGround();
+      this.#supports();
+      if(this.#track.course.bridgeHeight>0)new LayeredRoad(this.#p,this.#track,this.#projection).draw();
+      else this.#road();
+      this.#finishLine();this.#decorations();
+    }
+    #table(){
+      const v=this.#track.course.bounds;
+      this.#p.block(0,(v.tableZBack+v.tableZFront)/2,v.tableX,(v.tableZFront-v.tableZBack)/2,-v.tableThickness,v.tableThickness,'#6f8954','#644b32','#8c6e43');
+    }
+    #grass(){
+      const p=this.#p;
+      // Reproducible model-grass flecks, not random per frame.
+      const bounds=this.#track.course.bounds,ratio=bounds.tableX/StandardBounds.tableX;
+      const count=Math.round(290*ratio*ratio);
+      for(let i=0;i<count;i++){
+        const x=Math.sin(i*127.1)*Math.cos(i*17.7)*(bounds.tableX-1.3),
+          z=Math.sin(i*313.7)*(bounds.tableZFront-bounds.tableZBack)/2*0.895+(bounds.tableZFront+bounds.tableZBack)/2-0.35;
+        p.ellipse({x,z,h:0.01},0.13+(i%4)*0.04,0.05,i%2?'#78985c':'#627d4c');
+      }
+    }
+    #supports(){
+      const p=this.#p,path=this.#track.centre,bridge=this.#track.course.bridgeHeight>0;
+      const below=bridge?path.points.filter(point=>point.h<Config.scenery.bridgeGroundHeight):[];
+      for(let s=0;s<path.length;s+=2.7){
+        const pose=path.pose(s);
+        const clear=!bridge||below.every(point=>Math.hypot(pose.x-point.x,pose.z-point.z)>Config.scenery.bridgeSupportClearance);
+        if(pose.h>0.45&&clear)p.block(pose.x,pose.z,0.25,0.25,0,pose.h-0.1,'#d0c6aa','#786c59','#ab9b80');
+      }
+    }
+    #road(){
+      const v=Config.view,track=this.#track,path=track.centre,n=path.points.length,step=path.length/n;
+      const sections=[];
+      for(let i=0;i<n;i++){
+        const s=i*step,t=(i+1)*step,centre=path.pose(s);
+        sections.push({s,t,depth:this.#projection.depth(centre)});
+      }
+      sections.sort((a,b)=>a.depth-b.depth);
+      const strip=(s,t,a,b,h=0)=>[track.edge(s,a,h),track.edge(t,a,h),track.edge(t,b,h),track.edge(s,b,h)];
+      for(const {s,t} of sections){
+        const a=track.edge(s,Config.track.halfWidth),b=track.edge(t,Config.track.halfWidth);
+        this.#p.polygon([a,b,{...b,h:b.h-Config.track.deckThickness},{...a,h:a.h-Config.track.deckThickness}],'#222c28');
+        const c=track.edge(s,-Config.track.halfWidth),d=track.edge(t,-Config.track.halfWidth);
+        this.#p.polygon([c,d,{...d,h:d.h-Config.track.deckThickness},{...c,h:c.h-Config.track.deckThickness}],'#272c29');
+
+      }
+      const points=(offset,height=0.018)=>Array.from({length:n+1},(_,i)=>track.edge(i*step,offset,height));
+      this.#p.polygon([...points(-Config.track.halfWidth,0),...points(Config.track.halfWidth,0).reverse()],v.roadColor);
+      for(let s=0;s<path.length;s+=2.4)this.#p.line([track.edge(s,-Config.track.halfWidth,0.008),track.edge(s,Config.track.halfWidth,0.008)],'#515754',0.025);
+      this.#p.line(points(-Config.track.halfWidth+0.055),v.edge,0.07);
+      this.#p.line(points(Config.track.halfWidth-0.055),v.edge,0.07);
+      this.#p.line(points(0),v.laneLine,0.035);
+      for(const laneOffset of [-Config.track.laneOffset,Config.track.laneOffset]){
+        for(const railOffset of [-0.066,0.066])this.#p.line(points(laneOffset+railOffset),'#adb2a9',0.035);
+        this.#p.line(points(laneOffset),v.slot,0.052);
+      }
+      for(let s=0;s<path.length;s+=0.42){
+        const c=path.pose(s);
+        if(Math.abs(c.curvature)<0.16)continue;
+        const outer=c.curvature>0?-1:1,edge=outer*(Config.track.halfWidth-0.19),inside=outer*(Config.track.halfWidth-0.04);
+        const color=Math.floor(s/0.42)%2?'#efead8':'#ae4938';
+        this.#p.polygon(strip(s,s+0.43,edge,inside,0.025),color);
+      }
+    }
+    #finishLine(){
+      const tr=this.#track,half=Config.track.halfWidth-0.1,columns=12,rows=2;
+      for(let r=0;r<rows;r++)for(let c=0;c<columns;c++){
+        const a=-half+c*2*half/columns,b=-half+(c+1)*2*half/columns;
+        const s=-0.24+r*0.24,t=s+0.24;
+        this.#p.polygon([tr.edge(s,a,0.038),tr.edge(t,a,0.038),tr.edge(t,b,0.038),tr.edge(s,b,0.038)],(r+c)%2?'#f5efd9':'#202822');
+      }
+    }
+    #decorations(){
+      const p=this.#p,course=this.#track.course;
+      const [pitX,pitZ]=course.pit;
+      const objects=[{x:pitX,z:pitZ,draw:()=>this.#pit(pitX,pitZ)},
+        ...course.trees.map(([x,z,size])=>({x,z,draw:()=>this.#tree(x,z,size)})),
+        ...(course.diorama?new GrandDiorama(p).objects():[])];
+      objects.sort((a,b)=>this.#projection.depth({...a,h:0})-this.#projection.depth({...b,h:0}));
+      for(const obj of objects)obj.draw();
+      p.text({x:0,z:course.bounds.tableZFront-0.8,h:0.06},course.name+' CIRCUIT','#e4e2bb',course.diorama?1.12:0.72);
+    }
+    #pit(x,z){
+      const p=this.#p;
+      p.block(x,z,2.5,0.86,0,0.08,'#bbb7a4','#777b6d','#888e78');
+      p.block(x,z,2.2,0.64,0.08,0.72,'#e4dfc9','#a69c80','#c4b19a');
+      for(let i=-1;i<=1;i++){
+        p.block(x+i*1.36,z+0.64,0.52,0.035,0.14,0.52,'#5b726e','#273d38','#354b46');
+      }
+      p.block(x,z,2.35,0.74,0.80,0.12,'#c16b43','#844f31','#a35838');
+      p.text({x,z:z+0.13,h:0.95},'PIT HOUSE','#fff3d0',0.43);
+    }
+    #tree(x,z,size){
+      const p=this.#p;
+      p.ellipse({x:x+0.28,z:z+0.2,h:0.02},size*0.70,size*0.28,'#526b41');
+      p.block(x,z,0.11*size,0.11*size,0,0.72*size,'#876746','#5c492d','#76583a');
+      p.ellipse({x,z,h:size*0.98},size*0.53,size*0.59,'#355c39');
+      p.ellipse({x:x-0.13*size,z:z-0.06*size,h:size*1.18},size*0.40,size*0.42,'#477b46');
+      p.ellipse({x:x-0.21*size,z:z-0.13*size,h:size*1.38},size*0.23,size*0.20,'#639251');
+    }
+  }
+
+  class CarRenderer {
+    #p; #vehicle=VehicleCatalog.gt;
+    constructor(painter){this.#p=painter;}
+    setVehicle(vehicle){this.#vehicle=vehicle;}
+    draw(pose,color,number,crashed){
+      const p=this.#p,v=this.#vehicle.geometry,L=v.halfLength,W=v.halfWidth;
+      const point=(forward,side,height)=>({x:pose.x+pose.dx*forward-pose.dz*side,z:pose.z+pose.dz*forward+pose.dx*side,h:pose.h+height});
+      const poly=(vertices,fill,edge=null)=>p.polygon(vertices.map(a=>point(...a)),fill,edge,0.6);
+      p.ellipse(point(0,0,0.02),0.62,0.26,'#17241fc0');
+      if(this.#vehicle.style===ModelStyle.FORMULA)this.#formula(poly,color,L,W);
+      else if(this.#vehicle.style===ModelStyle.PROTOTYPE)this.#prototype(poly,color,L,W);
+      else this.#gt(poly,color,L,W);
+      p.text(point(-0.48,0,this.#vehicle.style===ModelStyle.GT?0.34:0.31),number,'#14221e',0.30);
+      if(crashed)p.text(point(0,0,1.12),'OUT','#ff6054',0.54);
+    }
+    #gt(poly,color,L,W){
+      for(const f of [-L*0.62,L*0.62])for(const side of [-W,W]){
+        poly([[f-0.20,side-0.10,0.05],[f+0.20,side-0.10,0.05],[f+0.20,side+0.10,0.17],[f-0.20,side+0.10,0.17]],'#161d1d');
+      }
+      const base=[[-L,-W,0.11],[L,-W*0.82,0.11],[L,W*0.82,0.11],[-L,W,0.11]];
+      const top=base.map(a=>[a[0],a[1],0.29]);
+      poly([base[0],base[1],top[1],top[0]],'#202c2b');
+      poly([base[3],base[2],top[2],top[3]],color,'#202c2b');
+      poly([base[0],base[3],top[3],top[0]],'#293331');
+      poly(top,color,'#202c2b');
+      poly([[-0.62,-0.065,0.30],[0.68,-0.065,0.30],[0.68,0.065,0.30],[-0.62,0.065,0.30]],'#fff1c8');
+      poly([[-0.34,-0.26,0.30],[-0.34,0.26,0.30],[-0.15,0.22,0.49],[-0.15,-0.22,0.49]],'#47646a');
+      poly([[-0.15,-0.22,0.49],[-0.15,0.22,0.49],[0.19,0.20,0.49],[0.19,-0.20,0.49]],color);
+      poly([[0.19,-0.20,0.49],[0.19,0.20,0.49],[0.38,0.25,0.30],[0.38,-0.25,0.30]],'#304d55');
+      for(const side of [-1,1])poly([[0.58,side*0.16,0.30],[0.73,side*0.16,0.30],[0.73,side*0.27,0.30],[0.58,side*0.27,0.30]],'#f9ecc0');
+    }
+    #prototype(poly,color,L,W){
+      const body=[[-L,-W],[-L*0.35,-W],[L*0.72,-W],[L,-W*0.62],[L,W*0.62],[L*0.72,W],[-L*0.35,W],[-L,W]];
+      this.#body(poly,body,0.09,0.25,color);
+      const cockpit=[[-0.38,-0.21,0.25],[-0.15,-0.17,0.43],[0.23,-0.16,0.39],[0.40,-0.21,0.25],
+        [0.40,0.21,0.25],[0.23,0.16,0.39],[-0.15,0.17,0.43],[-0.38,0.21,0.25]];
+      poly(cockpit,'#34515b','#1c3033');
+      for(const side of [-1,1]){
+        const inner=side*0.26,outer=side*W;
+        poly([[L*0.54,inner,0.26],[L*0.82,inner,0.26],[L*0.82,outer*0.84,0.26],[L*0.54,outer,0.26]],'#f9ecc0');
+      }
+      poly([[-L,-W,0.43],[-L*0.68,-W,0.43],[-L*0.68,W,0.43],[-L,W,0.43]],color,'#202c2b');
+    }
+    #formula(poly,color,L,W){
+      const tireLength=0.22,tireWidth=0.13;
+      for(const f of [-L*0.60,L*0.60])for(const side of [-W,W]){
+        poly([[f-tireLength,side-tireWidth,0.10],[f+tireLength,side-tireWidth,0.10],
+          [f+tireLength,side+tireWidth,0.25],[f-tireLength,side+tireWidth,0.25]],'#151b1b','#202c2b');
+      }
+      const body=[[-L,-0.22],[-L*0.28,-0.30],[L*0.18,-0.26],[L,-0.08],[L,0.08],[L*0.18,0.26],[-L*0.28,0.30],[-L,0.22]];
+      this.#body(poly,body,0.08,0.28,color);
+      poly([[-0.34,-0.16,0.30],[0.18,-0.15,0.30],[0.18,0.15,0.30],[-0.34,0.16,0.30]],'#22363a');
+      poly([[-0.27,-0.085,0.32],[-0.08,-0.085,0.43],[0.03,0.0,0.46],[-0.08,0.085,0.43],[-0.27,0.085,0.32]],'#f4ead1');
+      for(const [f,h] of [[-L,0.43],[L*0.73,0.20]]){
+        poly([[f,-W, h],[f+0.28,-W,h],[f+0.28,W,h],[f,W,h]],color,'#202c2b');
+      }
+    }
+    #body(poly,outline,baseHeight,topHeight,color){
+      const base=outline.map(([x,z])=>[x,z,baseHeight]),top=outline.map(([x,z])=>[x,z,topHeight]);
+      for(let i=0;i<base.length;i++){
+        const j=(i+1)%base.length;
+        poly([base[i],base[j],top[j],top[i]],'#293633');
+      }
+      poly(top,color,'#202c2b');
+    }
+  }
+
+  class CircuitRenderer {
+    #canvas;#context;#background;#bridge;#projection;#track;#width=0;#height=0;#dpr=1;#carRenderer;
+    constructor(canvas,track){
+      this.#canvas=canvas;this.#track=track;this.#context=canvas.getContext('2d');
+      this.#background=document.createElement('canvas');this.#bridge=document.createElement('canvas');this.#projection=new Projection();
+      if(!this.#context||!this.#background.getContext('2d')||!this.#bridge.getContext('2d'))throw new Error('Canvas 2D is unavailable.');
+      this.#carRenderer=new CarRenderer(new CanvasPainter(this.#context,this.#projection));
+    }
+    setLayout(track,vehicle){
+      this.#track=track;this.#carRenderer.setVehicle(vehicle);this.#width=0;this.resize();
+    }
+    setCamera(key){
+      if(!this.#projection.setCamera(key))return false;
+      this.#width=0;this.resize();return true;
+    }
+    resize(){
+      const rect=this.#canvas.getBoundingClientRect();
+      const w=Math.max(1,rect.width),h=Math.max(1,rect.height),dpr=Math.min(Config.view.maxDpr,window.devicePixelRatio||1);
+      if(this.#width===w&&this.#height===h&&this.#dpr===dpr)return;
+      this.#width=w;this.#height=h;this.#dpr=dpr;
+      this.#canvas.width=this.#background.width=Math.round(w*dpr);
+      this.#canvas.height=this.#background.height=Math.round(h*dpr);
+      this.#context.setTransform(dpr,0,0,dpr,0,0);
+      this.#projection.fit(w,h,this.#track.course.bounds);
+      const ctx=this.#background.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
+      const gradient=ctx.createLinearGradient(0,0,0,h);
+      gradient.addColorStop(0,'#293c32');gradient.addColorStop(1,'#182b24');
+      ctx.fillStyle=gradient;ctx.fillRect(0,0,w,h);
+      new CircuitScenery(new CanvasPainter(ctx,this.#projection),this.#track,this.#projection).draw();
+      if(this.#track.course.bridgeHeight>0){
+        this.#bridge.width=Math.round(w*dpr);this.#bridge.height=Math.round(h*dpr);
+        const bridgeContext=this.#bridge.getContext('2d');bridgeContext.setTransform(dpr,0,0,dpr,0,0);
+        new LayeredRoad(new CanvasPainter(bridgeContext,this.#projection),this.#track,this.#projection).draw(true);
+      }else{this.#bridge.width=1;this.#bridge.height=1;}
+    }
+    render(cars){
+      const ctx=this.#context;
+      ctx.clearRect(0,0,this.#width,this.#height);
+      ctx.drawImage(this.#background,0,0,this.#width,this.#height);
+      const drawables=cars.map((car,i)=>({pose:car.renderPose(),color:i===0?Config.view.orange:Config.view.blue,number:String(i+1),crashed:car.state===CarState.CRASHED}));
+      drawables.sort((a,b)=>this.#projection.depth(a.pose)-this.#projection.depth(b.pose));
+      const draw=d=>this.#carRenderer.draw(d.pose,d.color,d.number,d.crashed);
+      const bridgeHeight=this.#track.course.bridgeHeight;
+      if(bridgeHeight<=0){drawables.forEach(draw);return;}
+      drawables.filter(d=>d.pose.h<bridgeHeight).forEach(draw);
+      ctx.drawImage(this.#bridge,0,0,this.#width,this.#height);
+      drawables.filter(d=>d.pose.h>=bridgeHeight).forEach(draw);
+    }
+  }
+
+  // Edge detection is independent of the analog neutral gate so pausing works
+  // even while a trigger is held. On activation, existing holds are ignored.
+  class GamepadCommandTracker {
+    #previous=null;
+    clear(){this.#previous=null;}
+    read(states){
+      const commands=this.#previous===null?[]:Object.keys(states).filter(key=>states[key]&&!this.#previous[key]);
+      this.#previous={...states};
+      return commands;
+    }
+  }
+
+  class GamepadInput {
+    #settings;#index=null;#armed=false;#accelerate=0;#brake=0;#status='disconnected';#accessError=false;#commands=new GamepadCommandTracker();
+    constructor(settings){this.#settings=settings;}
+    get accelerate(){return this.#accelerate;}
+    get brake(){return this.#brake;}
+    get status(){return this.#status;}
+    clearDrive(){this.#armed=false;this.#accelerate=0;this.#brake=0;}
+    clear(){this.clearDrive();this.#commands.clear();}
+    #button(pad,index){
+      const value=pad.buttons[index]?.value;
+      return Number.isFinite(value)?MathUtil.clamp(value,0,1):0;
+    }
+    #pressed(pad,index){
+      return Boolean(pad.buttons[index]?.pressed)||this.#button(pad,index)>=this.#settings.commandThreshold;
+    }
+    #readCommands(pad){
+      return this.#commands.read({
+        [GamepadCommand.DEMO]:this.#pressed(pad,this.#settings.demoButton),
+        [GamepadCommand.CPU]:this.#pressed(pad,this.#settings.cpuButton),
+        [GamepadCommand.RACE]:this.#settings.raceButtons.some(index=>this.#pressed(pad,index)),
+        [GamepadCommand.CAMERA]:this.#pressed(pad,this.#settings.cameraButton)
+      });
+    }
+    #normalize(value){
+      const zone=this.#settings.deadZone;
+      return MathUtil.clamp((value-zone)/(1-zone),0,1);
+    }
+    poll(active){
+      let pads;
+      try{pads=typeof navigator.getGamepads==='function'?Array.from(navigator.getGamepads()).filter(p=>p&&p.connected):[];this.#accessError=false;}
+      catch(error){
+        if(!this.#accessError)console.warn('Gamepad access unavailable:',error);
+        this.#accessError=true;this.clear();this.#index=null;this.#status='unavailable';return [];
+      }
+      const requiredIndex=Math.max(this.#settings.acceleratorButton,this.#settings.brakeButton,this.#settings.cameraButton,this.#settings.cpuButton,this.#settings.demoButton,...this.#settings.raceButtons);
+      const compatible=pads.filter(p=>p.mapping===this.#settings.standardMapping&&p.buttons.length>requiredIndex);
+      const pad=compatible.find(p=>p.index===this.#index)||compatible[0];
+      if(!pad){this.clear();this.#index=null;this.#status=pads.length?'unsupported':'disconnected';return [];}
+      if(pad.index!==this.#index){this.clear();this.#index=pad.index;}
+      const a=this.#button(pad,this.#settings.acceleratorButton),b=this.#button(pad,this.#settings.brakeButton);
+      if(!active){this.clear();this.#status='neutral';return [];}
+      const commands=this.#readCommands(pad);
+      if(!this.#armed){
+        if(a<=this.#settings.neutralThreshold&&b<=this.#settings.neutralThreshold)this.#armed=true;
+        else{this.#status='neutral';return commands;}
+      }
+      this.#accelerate=this.#normalize(a);this.#brake=this.#normalize(b);this.#status='connected';return commands;
+    }
+  }
+
+  class InputController {
+    #pressed=new Set();#pointerActions=new Map();#onPause;#onDemo;#abort=new AbortController();#gamepad;
+    constructor(accelerate,brake,onPause,gamepad,onDemo=()=>{}){
+      this.#onPause=onPause;this.#gamepad=gamepad;this.#onDemo=onDemo;
+      const options={signal:this.#abort.signal};
+      window.addEventListener('keydown',event=>{
+        if(event.altKey||event.ctrlKey||event.metaKey||event.target instanceof HTMLSelectElement)return;
+        if(event.code===Config.keys.pause){event.preventDefault();if(!event.repeat)this.#onPause();return;}
+        if(event.code===Config.keys.demo){event.preventDefault();if(!event.repeat)this.#onDemo();return;}
+        if(!this.#isDriveKey(event.code))return;
+        event.preventDefault();this.#pressed.add(event.code);
+      },options);
+      window.addEventListener('keyup',event=>{if(this.#isDriveKey(event.code)){event.preventDefault();this.#pressed.delete(event.code);}},options);
+      window.addEventListener('blur',()=>this.clear(),options);
+      document.addEventListener('visibilitychange',()=>{if(document.hidden)this.clear();},options);
+      this.#bindPointer(accelerate,'accelerate',options);
+      this.#bindPointer(brake,'brake',options);
+    }
+    #isDriveKey(code){return Config.keys.accel.includes(code)||Config.keys.brake.includes(code);}
+    #bindPointer(element,action,options){
+      element.addEventListener('pointerdown',event=>{
+        if(event.button!==0)return;
+        event.preventDefault();element.setPointerCapture(event.pointerId);this.#pointerActions.set(event.pointerId,action);
+      },options);
+      const release=event=>this.#pointerActions.delete(event.pointerId);
+      for(const name of ['pointerup','pointercancel','lostpointercapture'])element.addEventListener(name,release,options);
+    }
+    #digital(keys,action){return keys.some(key=>this.#pressed.has(key))||[...this.#pointerActions.values()].includes(action)?1:0;}
+    get accelerate(){return Math.max(this.#digital(Config.keys.accel,'accelerate'),this.#gamepad.accelerate);}
+    get brake(){return Math.max(this.#digital(Config.keys.brake,'brake'),this.#gamepad.brake);}
+    get gamepadStatus(){return this.#gamepad.status;}
+    pollGamepad(active){return this.#gamepad.poll(active);}
+    clearDrive(){this.#pressed.clear();this.#pointerActions.clear();this.#gamepad.clearDrive();}
+    clear(){this.clearDrive();this.#gamepad.clear();}
+    dispose(){this.clear();this.#abort.abort();}
+  }
+
+  class RaceDashboard {
+    #elements;#carElements;
+    constructor(){
+      this.#elements=Object.fromEntries(['start','pause','reset','raceState','notice','noticeTitle','noticeMessage','speed','speedBar','scaleSpeed','safeLine','safeSpeed','throttle','accelerate','brake','trackLength','camera','difficulty','elapsed','brakeLevel','position','gamepadStatus','cpuToggle','cpuCard','cpuLegend','sidebar','positionRow','course','vehicle','courseTag','fullscreen','soundToggle','utilityStatus','demoToggle','demoTag'].map(id=>[id,this.#element(id)]));
+      this.#carElements=['player','cpu'].map(prefix=>Object.fromEntries(['Lap','Progress','Last','Best','Crashes','Status'].map(key=>[key,this.#element(prefix+key)])));
+    }
+    #element(id){const el=document.getElementById(id);if(!el)throw new Error('Missing element: '+id);return el;}
+    bind(actions){
+      this.#elements.start.addEventListener('click',actions.start);
+      this.#elements.pause.addEventListener('click',actions.pause);
+      this.#elements.reset.addEventListener('click',actions.reset);
+      this.#elements.demoToggle.addEventListener('click',actions.demo);
+      this.#elements.cpuToggle.addEventListener('click',actions.toggleCpu);
+      this.#elements.fullscreen.addEventListener('click',actions.fullscreen);
+      this.#elements.soundToggle.addEventListener('click',actions.sound);
+      this.#elements.course.addEventListener('change',event=>{actions.course(event.target.value);event.target.blur();});
+      this.#elements.vehicle.addEventListener('change',event=>{actions.vehicle(event.target.value);event.target.blur();});
+      this.#elements.camera.addEventListener('change',event=>{actions.camera(event.target.value);event.target.blur();});
+      this.#elements.difficulty.addEventListener('change',event=>{actions.difficulty(event.target.value);event.target.blur();});
+    }
+    get pedals(){return [this.#elements.accelerate,this.#elements.brake];}
+    setCamera(key){this.#elements.camera.value=key;}
+    setTrackLength(track){
+      this.#elements.trackLength.textContent=(track.centre.length*Config.worldMetres).toFixed(1)+' m / 1:32';
+      this.#elements.courseTag.textContent=track.course.name+' ・ 2 LANES';
+    }
+    setSetup(course,vehicle){this.#elements.course.value=course;this.#elements.vehicle.value=vehicle;}
+    setFullscreen(active,message=''){
+      const e=this.#elements.fullscreen;e.textContent=active?'全画面解除':'全画面';
+      e.setAttribute('aria-pressed',String(active));e.classList.toggle('active',active);
+      this.showMessage(message);
+    }
+    setSound(enabled,message=''){
+      const e=this.#elements.soundToggle;e.textContent=enabled?'音: ON':'音: OFF';
+      e.setAttribute('aria-pressed',String(enabled));e.classList.toggle('active',enabled);
+      this.showMessage(message);
+    }
+    showMessage(message){
+      const e=this.#elements.utilityStatus;e.textContent=message;e.hidden=!message;
+    }
+    #time(value){return value===null?'—':value.toFixed(2)+' s';}
+    #showGamepad(status){
+      const labels={
+        connected:'接続中：RT/R2 加速 / LT/L2 ブレーキ / A/×・START 開始・一時停止・再開 / Y/△ 視点 / X/□ CPU / B/○ デモ',
+        neutral:'ゲームパッド：両トリガーを離して有効化',
+        unsupported:'非対応のボタン配置：標準マッピング対応の機器・モードを使用してください',
+        unavailable:'ゲームパッド利用不可：キーボードで操作できます',
+        disconnected:'ゲームパッド：接続し、ボタンを押してください'
+      };
+      const element=this.#elements.gamepadStatus;
+      const message=labels[status]||labels.disconnected;
+      if(element.textContent!==message)element.textContent=message;
+      element.classList.toggle('connected',status==='connected');
+    }
+    #showCpu(race){
+      const e=this.#elements,enabled=race.cpuEnabled,ready=race.state===RaceState.READY;
+      e.cpuToggle.textContent=enabled?'CPU: ON':'CPU: OFF';
+      e.cpuToggle.setAttribute('aria-pressed',String(enabled));
+      e.cpuToggle.classList.toggle('active',enabled);
+      e.cpuToggle.disabled=!ready;
+      e.cpuToggle.title=ready?'CPU対戦のON/OFF（ゲームパッド X）':'リセットしてからCPU対戦を変更できます';
+      e.difficulty.disabled=!ready||!enabled;
+      e.cpuCard.hidden=!enabled;e.cpuLegend.hidden=!enabled;e.positionRow.hidden=!enabled;
+      e.sidebar.classList.toggle('solo',!enabled);
+    }
+    #showDemo(race){
+      const e=this.#elements,active=race.demoMode,state=race.state;
+      e.demoToggle.textContent=active?'デモ終了':'デモ';
+      e.demoToggle.setAttribute('aria-pressed',String(active));e.demoToggle.classList.toggle('active',active);
+      e.demoToggle.disabled=!active&&state!==RaceState.READY&&state!==RaceState.FINISHED;
+      e.demoTag.hidden=!active;
+      e.accelerate.disabled=active;e.brake.disabled=active;
+    }
+    update(race,input){
+      const e=this.#elements, state=race.state, cars=race.cars.map(car=>car.snapshot()), player=cars[0];
+      e.raceState.textContent=state;e.start.disabled=state!==RaceState.READY;e.pause.disabled=state===RaceState.READY||state===RaceState.FINISHED;
+      e.pause.textContent=state===RaceState.PAUSED?'再開':'一時停止';
+      this.#showDemo(race);
+      this.#showCpu(race);
+      e.course.disabled=state!==RaceState.READY;e.vehicle.disabled=state!==RaceState.READY;
+      e.elapsed.textContent=this.#time(race.elapsed);
+      const automatic=race.automaticBrake;
+      e.brakeLevel.textContent=automatic>0?'AUTO '+Math.round(automatic*100)+'%':Math.round(race.brake*100)+'%';
+      e.brakeLevel.style.color=automatic>0||race.brake>0?'var(--orange)':'';
+      const position=race.playerPosition;
+      e.position.textContent=position===null?'—':position===0?'同順位':position+' / 2';
+      this.#showGamepad(input.gamepadStatus);
+      const notice=state!==RaceState.RUNNING;
+      e.notice.hidden=!notice;
+      if(notice){
+        const content=state===RaceState.READY?
+          [race.cpuEnabled?'READY TO RACE':'SOLO PRACTICE','スタートまたは A / START で開始']:
+          state===RaceState.PAUSED?[race.demoMode?'DEMO PAUSED':'PAUSED','再開ボタン・P キー・A / START']:
+          [race.cpuEnabled?(race.winner()==='DRAW'?'DRAW':race.winner()+' WINS'):'PRACTICE COMPLETE',
+            'A / START で再スタート、またはリセット'];
+        e.noticeTitle.textContent=content[0];e.noticeMessage.textContent=content[1];
+      }
+      const safe=race.safeSpeed,warning=player.speed>safe;
+      e.speed.textContent=MathUtil.kmh(player.speed).toFixed(1);
+      e.scaleSpeed.textContent=Math.round(MathUtil.kmh(player.speed)*Config.scale)+' km/h';
+      e.safeSpeed.textContent=MathUtil.kmh(safe).toFixed(1)+' km/h';
+      e.throttle.textContent=Math.round(race.throttle*100)+'%';
+      e.speedBar.style.width=(player.speed/race.maxSpeed*100)+'%';
+      e.speedBar.classList.toggle('danger',warning);e.safeLine.classList.toggle('warn',warning);
+      e.accelerate.classList.toggle('pressed',!race.demoMode&&input.accelerate>0&&state===RaceState.RUNNING);
+      e.brake.classList.toggle('pressed',!race.demoMode&&(input.brake>0||automatic>0)&&state===RaceState.RUNNING);
+      cars.forEach((car,i)=>{
+        const c=this.#carElements[i];c.Lap.textContent=car.laps+' / '+(race.demoMode?'∞':Config.raceLaps);
+        c.Progress.style.width=(car.progress*100)+'%';c.Last.textContent=this.#time(car.lastLap);
+        c.Best.textContent=this.#time(car.bestLap);c.Crashes.textContent=String(car.crashes);
+        const crashed=car.state===CarState.CRASHED;
+        c.Status.textContent=crashed?'コースアウト · '+car.recovery.toFixed(1)+'秒で復帰':
+          car.state===CarState.FINISHED?'完走 · '+this.#time(car.finishTime):
+          state===RaceState.READY?'準備完了':state===RaceState.PAUSED?'一時停止':race.demoMode?'自動走行中':i===0&&warning?'減速してください':'走行中';
+        c.Status.classList.toggle('warn',crashed||(!race.demoMode&&i===0&&warning));
+      });
+    }
+  }
+
+  class RaceFactory {
+    static create(courseKey,vehicleKey,previous=null){
+      if(!Object.hasOwn(CourseCatalog,courseKey)||!Object.hasOwn(VehicleCatalog,vehicleKey))return null;
+      const track=new Track(Config.track,CourseCatalog[courseKey]),vehicle=VehicleCatalog[vehicleKey];
+      const race=new Race(track,new SpeedPlanner(vehicle.physics),vehicle);
+      if(previous){race.setCpuEnabled(previous.cpuEnabled);race.setDifficulty(previous.difficultyKey);}
+      return {track,vehicle,race};
+    }
+  }
+
+  class FullscreenController {
+    #document;#onChange;#abort=new AbortController();#pending=false;
+    constructor(doc,onChange){
+      this.#document=doc;this.#onChange=onChange;
+      doc.addEventListener('fullscreenchange',()=>this.#notify(),{signal:this.#abort.signal});
+      doc.addEventListener('keydown',event=>{
+        if(event.code!==Config.ui.fullscreenKey||event.repeat||event.altKey||event.ctrlKey||event.metaKey||event.target instanceof HTMLSelectElement)return;
+        event.preventDefault();void this.toggle();
+      },{signal:this.#abort.signal});
+    }
+    #notify(message=''){this.#onChange(Boolean(this.#document.fullscreenElement),message);}
+    async toggle(){
+      if(this.#pending)return;
+      this.#pending=true;
+      try{
+        const doc=this.#document;
+        if(doc.fullscreenElement)await doc.exitFullscreen();
+        else{
+          const root=doc.documentElement;
+          if(doc.fullscreenEnabled===false||typeof root?.requestFullscreen!=='function'){
+            this.#notify('全画面表示を利用できません。HTMLをブラウザーで直接開いてください。');return;
+          }
+          await root.requestFullscreen();
+        }
+        this.#notify();
+      }catch(error){
+        console.warn('Fullscreen request failed:',error);this.#notify('全画面表示が許可されませんでした。');
+      }finally{this.#pending=false;}
+    }
+    dispose(){this.#abort.abort();}
+  }
+
+  // Self-contained motor whine, driven by wheel speed and throttle rather than recordings.
+  class MotorVoice {
+    #context;#oscillator;#harmonic;#volume;#settings;#amplitude;
+    constructor(context,settings,amplitude){
+      this.#context=context;this.#settings=settings;this.#amplitude=amplitude;
+      this.#oscillator=context.createOscillator();this.#oscillator.type='triangle';
+      this.#harmonic=context.createOscillator();this.#harmonic.type='sine';
+      const harmonicLevel=context.createGain();harmonicLevel.gain.value=settings.harmonicGain;
+      this.#volume=context.createGain();this.#volume.gain.value=0;
+      this.#oscillator.connect(this.#volume);this.#harmonic.connect(harmonicLevel);harmonicLevel.connect(this.#volume);
+      this.#volume.connect(context.destination);
+      this.#oscillator.frequency.value=settings.floorHz;this.#harmonic.frequency.value=settings.floorHz*settings.harmonicRatio;
+      this.#oscillator.start();this.#harmonic.start();
+    }
+    update(normalizedSpeed,load,pitch,audible){
+      const s=this.#settings,t=this.#context.currentTime;
+      const speed=MathUtil.clamp(normalizedSpeed,0,1),power=MathUtil.clamp(load,0,1);
+      const frequency=(s.floorHz+s.rangeHz*speed)*pitch;
+      const volume=audible&&(speed>s.minAudibleSpeed||power>0)?
+        this.#amplitude*MathUtil.clamp(speed+s.loadGain*power,0,1):0;
+      this.#oscillator.frequency.setTargetAtTime(frequency,t,s.smoothing);
+      this.#harmonic.frequency.setTargetAtTime(frequency*s.harmonicRatio,t,s.smoothing);
+      this.#volume.gain.setTargetAtTime(volume,t,s.smoothing);
+    }
+    dispose(){this.#oscillator.stop();this.#harmonic.stop();this.#volume.disconnect();}
+  }
+
+  class MotorAudio {
+    #settings;#provider;#context=null;#voices=[];#busy=false;
+    constructor(settings,provider){this.#settings=settings;this.#provider=provider;}
+    get enabled(){return this.#context!==null&&this.#voices.length>0;}
+    async toggle(){
+      if(this.#busy)return null;
+      this.#busy=true;
+      try{
+        if(this.enabled){await this.#close();return {enabled:false,message:''};}
+        const AudioContext=this.#provider();
+        if(!AudioContext)return {enabled:false,message:'このブラウザーではモーター音を利用できません。'};
+        this.#context=new AudioContext();
+        await this.#context.resume();
+        this.#voices.push(new MotorVoice(this.#context,this.#settings,this.#settings.playerGain));
+        this.#voices.push(new MotorVoice(this.#context,this.#settings,this.#settings.cpuGain));
+        return {enabled:true,message:''};
+      }catch(error){
+        console.warn('Motor audio unavailable:',error);await this.#close();
+        return {enabled:false,message:'モーター音を開始できませんでした。'};
+      }finally{this.#busy=false;}
+    }
+    update(race){
+      if(!this.enabled)return;
+      const cars=race.activeCars,playing=race.state===RaceState.RUNNING,pitch=race.vehicle.pitch;
+      this.#voices.forEach((voice,i)=>{
+        const car=cars[i],audible=playing&&car?.state===CarState.SLOTTED;
+        voice.update(car?car.speed/race.maxSpeed:0,i===0?race.throttle:0,pitch,audible);
+      });
+    }
+    async #close(){
+      const context=this.#context;this.#context=null;
+      for(const voice of this.#voices)voice.dispose();this.#voices=[];
+      if(context&&context.state!=='closed'){
+        try{await context.close();}catch(error){console.warn('Audio close failed:',error);}
+      }
+    }
+    dispose(){void this.#close();}
+  }
+
+  class DemoDirector {
+    #interval;#elapsed=0;
+    constructor(interval){this.#interval=interval;}
+    reset(){this.#elapsed=0;}
+    advance(dt){
+      this.#elapsed+=dt;
+      if(this.#elapsed<this.#interval)return false;
+      this.#elapsed%=this.#interval;return true;
+    }
+  }
+
+  class Simulator {
+    #race;#renderer;#dashboard;#input;#observer;#frame=0;#last=null;#accumulator=0;#uiAccumulator=0;#abort=new AbortController();#cameraKey=Config.cameraOrder[0];#courseKey='grand';#vehicleKey='gt';#fullscreen;#motor;#demoDirector=new DemoDirector(Config.demo.cameraInterval);
+    constructor(){
+      const setup=RaceFactory.create(this.#courseKey,this.#vehicleKey);
+      this.#race=setup.race;this.#dashboard=new RaceDashboard();
+      this.#renderer=new CircuitRenderer(document.getElementById('circuit'),setup.track);
+      this.#dashboard.setTrackLength(setup.track);this.#dashboard.setSetup(this.#courseKey,this.#vehicleKey);
+      this.#fullscreen=new FullscreenController(document,(active,message)=>this.#dashboard.setFullscreen(active,message));
+      this.#motor=new MotorAudio(Config.audio,()=>window.AudioContext||window.webkitAudioContext);
+      this.#input=new InputController(...this.#dashboard.pedals,()=>this.#pause(),new GamepadInput(Config.gamepad),()=>this.#toggleDemo());
+      this.#dashboard.bind({
+        start:()=>this.#start(),
+        pause:()=>this.#pause(),
+        reset:()=>this.#reset(),
+        demo:()=>this.#toggleDemo(),
+        toggleCpu:()=>this.#toggleCpu(),
+        camera:key=>this.#setCamera(key),
+        course:key=>this.#setSetup(key,this.#vehicleKey),
+        vehicle:key=>this.#setSetup(this.#courseKey,key),
+        fullscreen:()=>{void this.#fullscreen.toggle();},
+        sound:()=>{void this.#toggleSound();},
+        difficulty:key=>{this.#race.setDifficulty(key);this.#refresh();}
+      });
+      this.#observer=new ResizeObserver(()=>{this.#renderer.resize();this.#renderer.render(this.#race.activeCars);});
+      this.#observer.observe(document.getElementById('scene'));
+      window.addEventListener('blur',()=>this.#autoPause(),{signal:this.#abort.signal});
+      document.addEventListener('visibilitychange',()=>{if(document.hidden)this.#autoPause();},{signal:this.#abort.signal});
+      window.addEventListener('pagehide',()=>this.#autoPause(),{signal:this.#abort.signal});
+      this.#renderer.resize();this.#refresh();this.#frame=requestAnimationFrame(this.#tick);
+    }
+    #setSetup(courseKey,vehicleKey){
+      if(this.#race.state!==RaceState.READY)return;
+      const setup=RaceFactory.create(courseKey,vehicleKey,this.#race);
+      if(!setup)return;
+      this.#courseKey=courseKey;this.#vehicleKey=vehicleKey;this.#race=setup.race;
+      this.#renderer.setLayout(setup.track,setup.vehicle);
+      this.#dashboard.setSetup(courseKey,vehicleKey);this.#dashboard.setTrackLength(setup.track);
+      this.#refresh();
+    }
+    async #toggleSound(){
+      const status=await this.#motor.toggle();
+      if(status){this.#dashboard.setSound(status.enabled,status.message);this.#motor.update(this.#race);}
+    }
+    #start(){
+      if(this.#race.state!==RaceState.READY)return;
+      this.#input.clearDrive();this.#race.start();this.#refresh();
+    }
+    #reset(){
+      this.#race.reset();this.#race.setDemoMode(false);this.#demoDirector.reset();
+      this.#input.clearDrive();this.#refresh();
+    }
+    #toggleDemo(){
+      if(this.#race.demoMode){this.#reset();return;}
+      if(this.#race.state===RaceState.FINISHED)this.#reset();
+      if(this.#race.state!==RaceState.READY)return;
+      this.#demoDirector.reset();this.#race.setDemoMode(true);this.#start();
+    }
+    #toggleCpu(){if(this.#race.setCpuEnabled(!this.#race.cpuEnabled))this.#refresh();}
+    #setCamera(key){
+      if(!Config.cameraOrder.includes(key)||!this.#renderer.setCamera(key))return;
+      this.#cameraKey=key;this.#demoDirector.reset();this.#dashboard.setCamera(key);this.#renderer.render(this.#race.activeCars);
+    }
+    #cycleCamera(){
+      const index=Config.cameraOrder.indexOf(this.#cameraKey);
+      this.#setCamera(Config.cameraOrder[(index+1)%Config.cameraOrder.length]);
+    }
+    #toggleRaceFromGamepad(){
+      if(this.#race.state===RaceState.FINISHED)this.#reset();
+      if(this.#race.state===RaceState.READY)this.#start();
+      else this.#pause();
+    }
+    #handleCommands(commands){
+      for(const command of commands){
+        if(command===GamepadCommand.DEMO)this.#toggleDemo();
+        else if(command===GamepadCommand.CPU)this.#toggleCpu();
+        else if(command===GamepadCommand.RACE)this.#toggleRaceFromGamepad();
+        else if(command===GamepadCommand.CAMERA)this.#cycleCamera();
+      }
+    }
+    #autoPause(){if(this.#race.state===RaceState.RUNNING)this.#pause();}
+    #pause(){this.#input.clearDrive();this.#race.togglePause();this.#refresh();}
+    #refresh(){this.#dashboard.update(this.#race,this.#input);this.#renderer.render(this.#race.activeCars);this.#motor.update(this.#race);}
+    #tick=(timestamp)=>{
+      const dt=this.#last===null?0:MathUtil.clamp((timestamp-this.#last)/1000,0,Config.physics.maxFrame);
+      this.#last=timestamp;
+      this.#handleCommands(this.#input.pollGamepad(!document.hidden&&document.hasFocus()));
+      if(this.#race.state===RaceState.RUNNING){
+        this.#accumulator+=dt;
+        while(this.#accumulator>=Config.physics.fixedStep){
+          this.#race.update(Config.physics.fixedStep,this.#input.accelerate,this.#input.brake);
+          this.#accumulator-=Config.physics.fixedStep;
+        }
+        if(this.#race.demoMode&&this.#demoDirector.advance(dt))this.#cycleCamera();
+        this.#renderer.render(this.#race.activeCars);
+      }else this.#accumulator=0;
+      this.#motor.update(this.#race);
+      this.#uiAccumulator+=dt;
+      if(this.#uiAccumulator>=Config.ui.interval){this.#dashboard.update(this.#race,this.#input);this.#uiAccumulator=0;}
+      this.#frame=requestAnimationFrame(this.#tick);
+    };
+    dispose(){cancelAnimationFrame(this.#frame);this.#observer.disconnect();this.#input.dispose();this.#fullscreen.dispose();this.#motor.dispose();this.#abort.abort();}
+  }
+
+  try{new Simulator();}
+  catch(error){
+    console.error('Simulator initialization failed:',error);
+    document.getElementById('noticeTitle').textContent='起動エラー';
+    document.getElementById('noticeMessage').textContent='Canvas 2D対応の最新ブラウザーで開いてください。';
+    for(const id of ['start','pause','reset','accelerate','brake','cpuToggle','difficulty','camera','course','vehicle','fullscreen','soundToggle','demoToggle'])document.getElementById(id).disabled=true;
+  }
+})();
+</script>
+</body>
+</html>
