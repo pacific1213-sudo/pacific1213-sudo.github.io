@@ -1,0 +1,2378 @@
+<!doctype html>
+<!--
+  Universe Explorer V6.0
+  Copyright (c) 2027 Yasuhiro Kaizu.  All rights reserved.
+  Standalone, offline WebGL solar, planetary, stellar, galactic and large-scale universe explorer.
+  Architecture: ephemeris, display scale, scene, camera, rendering, UI, input.
+  Data: NASA/JPL SSD, Approximate Positions of the Planets, Table 1 (1800–2050).
+  https://ssd.jpl.nasa.gov/planets/approx_pos.html
+  NASA/NSSDC Planetary Fact Sheet (planetary diameters, periods and axial tilts).
+  https://nssdc.gsfc.nasa.gov/planetary/factsheet/
+  Satellite data: NASA/JPL SSD, Planetary Satellite Mean Elements and Physical Parameters.
+  https://ssd.jpl.nasa.gov/sats/elem/sep.html
+  https://ssd.jpl.nasa.gov/sats/phys_par/sep.html
+  Satellite orbital phases use fixed mean-element approximations; not precision ephemerides.
+  Stellar position facts: J2000 right ascension, declination and approximate distances.
+  Sources: OpenStax Astronomy, Appendix I (selected numerical astronomy facts);
+  https://openstax.org/books/astronomy/pages/i-the-nearest-stars-brown-dwarfs-and-white-dwarfs
+  Selected brighter stars: SIMBAD-referenced astronomical entries in the list of nearest bright stars.
+  https://en.wikipedia.org/wiki/List_of_nearest_bright_stars
+  Stellar distances are linear in light-years; markers are not physical stellar radii.
+  Galactic scale: ESA, Anatomy of the Milky Way and Top-down view of the Milky Way.
+  https://www.esa.int/media/anatomy-of-the-milky-way
+  https://www.esa.int/media/top-down-view-of-the-milky-way-annotated
+  Spiral structure: NASA, The Milky Way Galaxy; ESA, Gaia's Milky Way map.
+  https://science.nasa.gov/resource/the-milky-way-galaxy/
+  https://www.esa.int/media/milky-way-map-by-gaia-labelled
+  The galactic disk, bar and arms are original schematic geometry, not a Gaia star catalog.
+  V4.1: screen-facing WebGL quads replace point sprites; projected pixel fallback.
+  V4.2: reversible multiscale zoom with live overlapping 3D views and logarithmic distance mapping.
+  V5.0: Local Group, 23 selected galaxies and continuous four-scale zoom.
+  Local Group center positions: McConnachie (2012), AJ 144:4, Tables 1–2.
+  DOI: 10.1088/0004-6256/144/1/4 (galactic longitude, latitude, heliocentric distance).
+  Positions are approximate; glyph shapes, orientations and sizes are illustrative, not measured.
+  Local Group uses million light-years (Mly); Sun offset matches the Milky Way model.
+  V6.0: nearby galaxy groups, selected galaxy clusters, and an illustrative cosmic web.
+  Nearby center coordinates and distances: Galaxies3D 75 Mly table (representative galaxies,
+  Fouque et al. 1992 groups; Ohlson et al. 2024, AJ 167:31, 50 Mpc Galaxy Catalog).
+  https://galaxies3d.org/bey-nearby-galaxy-groups-75mly-data.htm
+  Distant cluster center coordinates and approximate distances: Galaxies and the Cosmic Frontier,
+  Table E11 (Abell catalog and distance estimates; some use an older Hubble constant).
+  https://cosmos.phy.tufts.edu/cosmicfrontier/endnotes.html
+  Equatorial-to-Galactic rotation: Hipparcos/ICRS Galactic transformation matrix.
+  Cosmic web concept: NASA Science, Large Scale Structures.
+  https://science.nasa.gov/universe/galaxies/large-scale-structures/
+  The purple/green web is a deterministic geometric illustration, not survey or cosmological simulation data.
+  It is independent of the real named galaxy group/cluster locations. Galaxy glyph sizes are illustrative.
+  The stellar distances in the galactic view use kilolight-years (1 kly = 1000 ly).
+  The artwork, shaders and meshes are original procedural approximations.
+  Not a precision ephemeris or mission navigation tool.
+-->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Universe Explorer V6.0 — 太陽系から宇宙の大規模構造まで</title>
+<style>
+:root {
+  --bg:#070c13;--panel:#101923;--panel2:#15222e;--line:#293b49;
+  --fg:#e9f0f4;--muted:#9eafbc;--accent:#81e5b5;--accent-bg:#163c34;
+  --gap:12px;--radius:10px;--font:system-ui,-apple-system,BlinkMacSystemFont,"Noto Sans",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--fg);font:14px var(--font)}
+button,select,input{font:inherit;color:inherit}
+button,select,input[type=date],input[type=time]{background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:8px 10px;min-height:36px}
+button{cursor:pointer;white-space:nowrap}
+button:hover{border-color:var(--accent);background:#203140}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button[aria-pressed=true],button.primary{background:var(--accent-bg);border-color:#478d73;color:#b9ffda}
+button:disabled{opacity:.45;cursor:default}
+select{min-width:0;max-width:100%}
+input[type=date],input[type=time]{max-width:100%;min-width:0}
+input[type=checkbox]{accent-color:#81e5b5;width:16px;height:16px;vertical-align:middle;cursor:pointer}
+#app{height:100%;height:100dvh;display:flex;flex-direction:column}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel);flex:none}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand-mark{width:34px;height:34px;flex:none;border:1px solid #557f76;border-radius:50%;position:relative;transform:rotate(-23deg)}
+.brand-mark::before{content:"";position:absolute;border:1px solid var(--accent);border-radius:50%;width:40px;height:12px;left:-5px;top:9px}
+.brand-mark::after{content:"";position:absolute;width:8px;height:8px;border-radius:50%;background:var(--accent);left:12px;top:12px}
+h1{font-size:18px;line-height:1.2;margin:0;font-weight:650;letter-spacing:.02em}
+.version{font-size:11px;color:var(--muted);font-weight:500;margin-left:5px}
+.subtitle{font-size:11px;color:var(--muted);margin-top:2px}
+.toolbar{display:flex;align-items:center;gap:6px;flex:none}
+#layout{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 288px;position:relative}
+#layout.panel-hidden{grid-template-columns:minmax(0,1fr)}
+#layout.panel-hidden aside{display:none}
+#viewport{position:relative;min-width:0;min-height:0;overflow:hidden;background:#020509;touch-action:none}
+#space,#overlay,#zoom-transition{display:block;position:absolute;inset:0;width:100%;height:100%;outline:none}
+#overlay,#zoom-transition{pointer-events:none}
+#zoom-transition{opacity:0}
+#journey-range{display:block;width:100%;margin:4px 0 0;accent-color:var(--accent);cursor:pointer}
+.journey-labels{display:flex;justify-content:space-between;gap:2px;font-size:9px;color:var(--muted);margin:0 0 4px}
+.journey-control{margin:9px 0 0;padding:7px 8px;border:1px solid var(--line);border-radius:7px;background:#0c141d}
+.journey-control label{font-size:12px;display:flex;align-items:center;gap:5px}
+#space{touch-action:none;cursor:grab}
+#space.dragging{cursor:grabbing}
+.hud{position:absolute;pointer-events:none;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:15px}
+.hud-top,.hud-bottom{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.hud-tag{color:#c4d7dd;background:#08131bd9;border:1px solid #293e4b;padding:7px 10px;border-radius:7px;font-size:12px;font-variant-numeric:tabular-nums}
+#status{color:var(--accent)}
+#scale-note{line-height:1.5;max-width:32em}
+#controls-note{font-size:11px;line-height:1.6;text-align:right;color:#c0ced5}
+#render-error{display:none;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:min(90%,460px);padding:20px;background:var(--panel);border:1px solid #ad706d;border-radius:10px;z-index:4}
+#render-error.show{display:block}
+aside{background:var(--panel);border-left:1px solid var(--line);padding:14px;overflow:auto;min-height:0}
+section{margin:0 0 15px;padding:0 0 15px;border-bottom:1px solid var(--line)}
+section:last-child{margin:0;border:0;padding:0}
+h2{font-size:13px;color:#c9d7df;margin:0 0 9px;font-weight:650;letter-spacing:.02em}
+.control-row{display:flex;align-items:center;gap:6px;margin-top:7px}
+.control-row>*{flex:1;min-width:0}
+.control-row>label{flex:none;color:var(--muted);font-size:12px}
+.wide{width:100%}
+#planet-details{background:#0c141d;border:1px solid var(--line);border-radius:8px;padding:10px;margin-top:9px}
+.planet-heading{display:flex;align-items:center;gap:9px;margin-bottom:9px}
+#planet-swatch{width:25px;height:25px;border-radius:50%;background:#f7c17b;box-shadow:inset -4px -3px 7px #0006;flex:none}
+#planet-name{font-size:17px;font-weight:650}
+#planet-en{font-size:11px;color:var(--muted)}
+dl{display:grid;grid-template-columns:1fr auto;gap:6px 9px;margin:0;font-size:12px;font-variant-numeric:tabular-nums}
+dt{color:var(--muted)}
+dd{margin:0;text-align:right;overflow-wrap:anywhere;min-width:0}
+#galaxy-description{color:var(--muted);font-size:11px;line-height:1.5;margin:9px 0 0}
+[hidden]{display:none!important}
+select:disabled,input:disabled{opacity:.45;cursor:default}
+.checks{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.checks label{font-size:12px;white-space:nowrap;cursor:pointer;display:flex;align-items:center;gap:5px}
+.web-note{font-size:11px;color:#c9b8f4;line-height:1.5;margin:7px 0 0}
+#data-note{font-size:11px;color:var(--muted);line-height:1.55;margin:0}
+footer{background:var(--panel);border-top:1px solid var(--line);display:flex;justify-content:space-between;padding:6px 12px;color:var(--muted);font-size:10px;gap:6px;flex:none}
+#help{border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--fg);max-width:min(530px,92vw);max-height:86vh;padding:20px}
+#help::backdrop{background:#000a}
+#help h2{font-size:19px;margin-bottom:10px}
+#help p,#help li{line-height:1.65;font-size:13px}
+#help ul{padding-left:20px}
+#help .close{float:right}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+@media(max-width:850px){#layout{grid-template-columns:minmax(0,1fr) 245px}aside{padding:10px}header{padding:8px 10px}h1{font-size:16px}.version{font-size:10px}footer{font-size:9px}.hud{padding:9px}}
+@media(max-width:620px){#layout{grid-template-columns:minmax(0,1fr)}aside{position:absolute;right:0;top:0;bottom:0;width:min(280px,80vw);z-index:2;background:#101923f5;box-shadow:-5px 0 18px #0006}.hud-tag{font-size:10px;padding:5px 7px}#controls-note{display:none}#scale-note{max-width:90%;font-size:10px}.brand-mark{display:none}.subtitle{display:none}.toolbar button{font-size:12px;padding:6px}footer{justify-content:center;text-align:center}footer span:last-child{display:none}}
+@media(max-height:540px){header{padding:5px 10px}footer{padding:3px 8px}.brand-mark{display:none}.subtitle{display:none}.hud{padding:7px}.hud-tag{font-size:10px;padding:5px}.toolbar button{min-height:32px}}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+  <div class="brand"><div class="brand-mark" aria-hidden="true"></div><div><h1>Universe Explorer <span class="version">V6.0</span></h1><div class="subtitle">太陽系から宇宙の大規模構造までシミュレーター</div></div></div>
+  <div class="toolbar">
+    <button id="panel-toggle" aria-pressed="true">設定</button>
+    <button id="fullscreen">全画面</button>
+    <button id="help-open">操作説明</button>
+  </div>
+</header>
+<main id="layout">
+  <div id="viewport" aria-label="宇宙空間の3D表示">
+    <canvas id="space" tabindex="0" aria-label="3D宇宙空間。ドラッグで視点を回転"></canvas>
+    <canvas id="overlay" aria-hidden="true"></canvas>
+    <canvas id="zoom-transition" aria-hidden="true" hidden></canvas>
+    <div class="hud" aria-hidden="true">
+      <div class="hud-top">
+        <div class="hud-tag"><span id="status">太陽系全体</span>　<span id="hud-date"></span></div>
+        <div class="hud-tag" id="camera-distance"></div>
+      </div>
+      <div class="hud-bottom">
+        <div class="hud-tag" id="scale-note"></div>
+        <div class="hud-tag" id="controls-note">ドラッグ：回転　ホイール：ズーム<br>右ドラッグ：平行移動　WASD：移動</div>
+      </div>
+    </div>
+    <div id="render-error" role="alert"></div>
+  </div>
+  <aside aria-label="探査設定">
+    <section>
+      <h2>探索範囲・視点</h2>
+      <div class="control-row"><button id="web-overview" aria-pressed="false">宇宙の大規模構造（模式）</button></div>
+      <div class="control-row"><button id="cluster-overview" aria-pressed="false">銀河群・銀河団全体</button></div>
+      <div class="control-row" id="nearby-clusters-row" hidden><button id="nearby-clusters">近傍銀河群（75 Mly）</button></div>
+      <div class="control-row"><button id="group-overview" aria-pressed="false">局部銀河群全体</button></div>
+      <div class="control-row"><button id="galaxy-overview" aria-pressed="false">天の川銀河全体</button></div>
+      <div class="control-row"><button id="stellar-overview" aria-pressed="false">近隣恒星空間</button></div>
+      <div class="control-row"><button id="overview" class="primary">太陽系全体</button><button id="inner">内惑星</button></div>
+      <div class="journey-control">
+        <label><input id="continuous-zoom" type="checkbox" checked> 連続ズーム</label>
+        <input id="journey-range" type="range" min="0" max="1000" step="1" value="0" aria-label="宇宙探索範囲">
+        <div class="journey-labels" aria-hidden="true"><span>太陽系</span><span>恒星</span><span>天の川</span><span>局部群</span><span>銀河団</span><span>網状構造</span></div>
+      </div>
+      <div class="control-row"><button id="top">真上</button><button id="side">真横</button><button id="reset">初期視点</button></div>
+      <div class="control-row"><button id="zoom-in">＋ 拡大</button><button id="zoom-out">− 縮小</button></div>
+      <div class="control-row"><button id="auto-rotate" aria-pressed="false">自動巡航 OFF</button></div>
+    </section>
+    <section>
+      <h2>天体選択</h2>
+      <select id="body-select" class="wide" aria-label="天体を選択"></select>
+      <div class="control-row"><button id="focus" class="primary">接近・追尾</button><button id="unfocus">追尾解除</button></div>
+      <div class="control-row"><button id="system-view" class="primary" disabled>惑星系全体</button></div>
+      <div class="control-row" id="solar-neighborhood-row" hidden><button id="solar-neighborhood" class="primary">太陽近傍へ移動</button></div>
+      <div class="control-row" id="milky-way-row" hidden><button id="milky-way" class="primary">天の川銀河へ移動</button></div>
+      <div class="control-row" id="local-group-row" hidden><button id="local-group" class="primary">局部銀河群へ移動</button></div>
+      <div id="planet-details">
+        <div class="planet-heading"><div id="planet-swatch"></div><div><div id="planet-name"></div><div id="planet-en"></div></div></div>
+        <dl><dt>種類</dt><dd id="body-type"></dd><dt id="diameter-label">直径</dt><dd id="body-diameter"></dd><dt id="parent-label">中心天体</dt><dd id="body-parent"></dd><dt id="orbit-label">太陽からの距離</dt><dd id="body-orbit"></dd><dt id="period-label">公転周期</dt><dd id="body-period"></dd><dt id="dec-label" hidden>赤緯（J2000）</dt><dd id="body-dec" hidden></dd></dl>
+        <p id="galaxy-description" hidden></p>
+      </div>
+    </section>
+    <section>
+      <h2>時間</h2>
+      <div class="control-row"><input type="date" id="date-input" aria-label="観察日付" min="1800-01-01" max="2050-12-31"><button id="today">現在時刻</button></div>
+      <div class="control-row"><label for="time-input">時刻（UTC）</label><input type="time" id="time-input" step="60" aria-label="観察時刻 UTC"></div>
+      <div class="control-row"><button id="play" class="primary" aria-pressed="false">▶ 再生</button><button id="step-back">−1日</button><button id="step-forward">＋1日</button></div>
+      <div class="control-row"><button id="hour-back">−1時間</button><button id="hour-forward">＋1時間</button></div>
+      <div class="control-row"><label for="speed">公転速度</label><select id="speed"><option value="realtime">実時間</option><option value="minute">1分/秒</option><option value="hour">1時間/秒</option><option value="six-hours">6時間/秒</option><option value="1">1日/秒</option><option value="10" selected>10日/秒</option><option value="30">30日/秒</option><option value="100">100日/秒</option><option value="365">1年/秒</option><option value="reverse-hour">逆再生 1時間/秒</option><option value="-10">逆再生 10日/秒</option><option value="-100">逆再生 100日/秒</option></select></div>
+    </section>
+    <section>
+      <h2>描画設定</h2>
+      <div class="control-row"><label for="scale">縮尺</label><select id="scale"><option value="view">鑑賞用（距離圧縮）</option><option value="real">実寸比率</option></select></div>
+      <div class="control-row"><label for="style">描画</label><select id="style"><option value="solid">ソリッド3D</option><option value="wire">緑色ワイヤーフレーム</option></select></div>
+      <div class="checks" style="margin-top:9px">
+        <label><input id="show-orbits" type="checkbox" checked> <span id="orbits-label">公転軌道</span></label>
+        <label><input id="show-labels" type="checkbox" checked> 天体名</label>
+        <label><input id="show-stars" type="checkbox" checked> 背景星</label>
+        <label><input id="show-belt" type="checkbox" checked> 小惑星帯</label>
+        <label><input id="show-markers" type="checkbox" checked> 位置マーカー</label>
+        <label><input id="show-grid" type="checkbox"> <span id="grid-label">基準格子</span></label>
+      </div>
+      <div class="control-row" id="galaxy-backend-row" hidden><label for="galaxy-backend">銀河描画</label><select id="galaxy-backend"><option value="auto">自動（WebGL優先）</option><option value="compatibility">互換描画</option></select></div>
+      <div class="checks" id="galaxy-checks" style="margin-top:6px" hidden>
+        <label><input id="show-galactic-orbit" type="checkbox"> 太陽の参考軌道</label>
+        <label><input id="show-galaxy-cloud" type="checkbox" checked> 銀河点群</label>
+      </div>
+    <div id="group-checks" class="checks" style="margin-top:6px" hidden><label><input id="show-group-cloud" type="checkbox" checked> 銀河の発光点</label></div>
+      <div id="cluster-checks" style="margin-top:8px" hidden>
+        <label><input id="show-cluster-cloud" type="checkbox" checked> 銀河群・銀河団の発光点</label>
+      </div>
+      <div id="web-checks" style="margin-top:8px" hidden>
+        <div class="checks"><label><input id="show-web-cloud" type="checkbox" checked> 模式点群</label><label><input id="show-web-slice" type="checkbox"> 薄い断面</label></div>
+        <div style="margin-top:5px"><label><input id="show-web-catalog" type="checkbox" checked> 実在天体の位置</label></div>
+        <p class="web-note">紫色の網目は架空の幾何モデル。名称付きの銀河群・銀河団のみ観測資料の概略位置です。緑色描画では網目も緑色になります。</p>
+      </div>
+    </section>
+    <p id="data-note">NASA/JPL近似データ（1800–2050年）。衛星は固定平均軌道による模式的な位置です。地球位置は地球・月重心近似。表面、小惑星帯、背景星は模式表現です。恒星空間は選択した近隣天体の概略位置です。銀河は円盤と渦巻腕の模式モデルで、点群は実測恒星ではありません。局部銀河群はMcConnachie (2012) の観測資料に基づく代表23銀河。形状・姿勢・大きさは模式的です。銀河群・銀河団は代表銀河・概略中心の資料に基づきます。大規模構造は観測地図ではなく、独立した幾何学的な模式モデルです。</p>
+  </aside>
+</main>
+<footer><span>Copyright (c) 2027 Yasuhiro Kaizu.  All rights reserved.</span><span>WebGL · オフライン動作 · 観察用近似モデル</span></footer>
+</div>
+<dialog id="help">
+  <button class="close" id="help-close">閉じる</button>
+  <h2>操作説明</h2>
+  <ul>
+    <li>左ドラッグ／1本指：上下左右の視点回転。</li>
+    <li>右ドラッグ・Shift＋ドラッグ／2本指移動：平行移動。追尾中は解除されます。</li>
+    <li>ホイール／ピンチ：ズーム。矢印キーで回転、W・A・S・Dで平行移動、＋・−でズーム、Q・Eでロール、Rで初期視点。</li>
+    <li>連続ズームをONにして全体視点でホイール・ピンチ・＋−を操作すると、太陽を基準に太陽系から近隣恒星空間、天の川銀河、局部銀河群、銀河群・銀河団、大規模構造（模式）まで往復します。拡大すると元の太陽系の方向へ戻ります。</li>
+    <li>宇宙探索範囲のスライダーを動かすと全体視点の連続移動ができます。天体追尾中・平行移動後は通常のズームに戻ります。スライダーまたは全体視点ボタンで太陽基準に戻れます。連続ズームはOFFにもできます。</li>
+    <li>連続移動では対数的な鑑賞用距離と重ね合わせによって縮尺の差を圧縮します。視点の回転方向を維持しますが、異なる座標系の厳密な航法や実時間移動ではありません。</li>
+    <li>天体をクリックして選択、ダブルクリックで接近・追尾。衛星のある惑星は接近時に惑星系へ移動し、他の惑星は非表示になります。「惑星系全体」で惑星と衛星の軌道を俯瞰し、「太陽系全体」で戻ります。</li>
+    <li>「近隣恒星空間」で太陽を原点とする約26光年以内の登録天体を三次元表示します。天体名を選択して接近・追尾できます。連星などは代表位置にまとめ、恒星の大きさ・色は模式的に表示します。「太陽系全体」または太陽系の天体を選択して戻ります。</li>
+    <li>恒星の距離は光年（ly）で表示し、赤道座標（J2000）に基づく位置を固定して描画します。真上では赤道面を俯瞰し、基準格子は5光年間隔、距離線は太陽との直線です。太陽系の時間操作は恒星空間では停止します。</li>
+    <li>「天の川銀河全体」で直径約10万光年の銀河円盤を俯瞰します。銀河中心、棒状構造、4つの渦巻腕、太陽系の位置とオリオン腕を選択できます。「太陽近傍へ移動」で近隣恒星空間へ戻れます。</li>
+    <li>「局部銀河群全体」で天の川、アンドロメダ、さんかく座銀河と大小マゼラン雲など代表23銀河を俯瞰できます。距離は百万光年（Mly）で線形、格子は100万光年間隔です。距離線は天の川中心からの直線で、公転軌道ではありません。選択・接近に対応します。銀河の形・向き・大きさは模式表現で、小銀河は視認性のため拡大表示します。天の川銀河へ移動するボタンで内部の詳細モデルへ戻ります。</li>
+    <li>「銀河群・銀河団全体」は近傍群からかみのけ座銀河団までの概略位置を表示します。「近傍銀河群（75 Mly）」は近距離の群を観察する視点です。100万光年（Mly）単位で線形、格子は2500万光年間隔。群の位置は代表銀河、団の位置は概略中心です。内部の発光点は模式表現で、群の構成銀河数・サイズを再現してはいません。</li>
+    <li>「宇宙の大規模構造（模式）」は直径約20億光年の範囲を想定した幾何学的な網目モデルです。細長いフィラメント、壁状の分布、密集点とその間の空洞を観察できます。「薄い断面」は模式点群を銀河面に平行な厚さ約4億光年に限定します。名称付き天体は実在位置の別レイヤーで、模式点群との対応関係はありません。観測データや物理シミュレーションではありません。格子は2億光年間隔です。</li>
+    <li>銀河の発光点が見えない場合は「銀河描画」を「互換描画」に切り替えてください。自動描画時も発光点の描画結果を検査し、異常時は互換描画に切り替えます。銀河の距離は千光年（kly）単位で線形表示し、基準格子は1万光年間隔です。太陽の円形軌道は距離の参考線で、実際の軌道計算ではありません。緑色ワイヤーフレームでは渦巻腕のガイドと点群を表示します。</li>
+    <li>時間を再生すると惑星・衛星が公転します。日付とUTC時刻を指定できます。衛星の動きは「1時間/秒」などの低速で観察してください。スペースキーで再生・停止。</li>
+    <li>自動巡航では選択中の視点をゆっくり回転させます。</li>
+  </ul>
+  <p><b>鑑賞用：</b>外惑星や衛星の距離を圧縮し、天体サイズを誇張します。<b>実寸比率：</b>天体直径・軌道距離を同じ換算率で表示します。遠い惑星は位置マーカーで確認できます。</p>
+  <p>銀河の参考：ESA Gaiaの銀河構造資料およびNASAの渦巻腕資料。円盤半径約5万光年、太陽から銀河中心まで約2万6600光年。渦巻腕・棒状構造・星間物質の分布は模式的な幾何モデルであり、実測の恒星座標・密度ではありません。銀河ハローや暗黒物質、銀河の回転は表示しません。</p>
+  <p>近隣恒星の位置・距離の参考：OpenStax Astronomy 付録 I、明るい近隣恒星についてはSIMBAD参照の恒星データ。全恒星の網羅や固有運動、連星の軌道、系外惑星の再現は行いません。</p>
+  <p>惑星軌道はNASA/JPL SSDの近似モデル（1800–2050年）、衛星はJPLの平均軌道要素・物理諸元から計算します。衛星の近日点・昇交点の歳差や摂動を省略し、基準面と位相を簡略化しているため、実際の位置・食の再現や航法計算には使えません。恒星背景、表面模様、小惑星帯、土星の環は模式的な描画です。</p>
+</dialog>
+<script>
+'use strict';
+(() => {
+  const Config = Object.freeze({
+    AU_KM:149597870.7, DAY_MS:86400000, J2000_MS:Date.UTC(2000,0,1,12),
+    CENTURY_DAYS:36525, MIN_TIME:Date.UTC(1800,0,1), MAX_TIME:Date.UTC(2050,11,31,23,59,59),
+    DEG:Math.PI/180, TAU:Math.PI*2, ORBIT_SEGMENTS:240, SPHERE_LAT:32, SPHERE_LON:48,
+    STARS:3000, BELT_PARTICLES:950, BELT_MIN:2.1, BELT_MAX:3.3, BELT_THICKNESS:0.15,
+    VIEW_DISTANCE_FACTOR:2.4, DISPLAY_SUN_RADIUS:0.46, PITCH_MAX:Math.PI/2-0.001,
+    FOV:42*Math.PI/180, MIN_DISTANCE:0.000000001, MAX_DISTANCE:280,
+    INIT_YAW:0.22, INIT_PITCH:0.96, ZOOM_BASE:1.28, WHEEL_SENSITIVITY:0.0017,
+    ORBIT_SENSITIVITY:0.006, KEY_ORBIT:0.07, KEY_PAN:0.055, KEY_ROLL:0.12,
+    PAN_SENSITIVITY:1, AUTO_YAW_PER_SEC:0.085, MAX_FRAME_SECONDS:0.10, MAX_DPR:2,
+    HIT_RADIUS:14, LABEL_OFFSET:9, MARKER_MIN:3, MARKER_SIZE:6, LABEL_FONT:12,
+    DEFAULT_SPEED:10, MIN_LAYOUT_SIZE:1, CLICK_TOLERANCE:5, MIN_NEAR:0.000000000001,
+    GRID_SEGMENTS:10, RING_SEGMENTS:128, RING_INNER:1.30, RING_OUTER:2.28,
+    CAMERA_FAR:900, FOCUS_FACTOR:9, FIT_FACTOR:1.12,
+    ORBIT_REFRESH_DAYS:15, UI_REFRESH_MS:150, FOCUS_CLEARANCE:1.25,
+    HOURS_PER_DAY:24, MINUTES_PER_DAY:1440, SECONDS_PER_DAY:86400,
+    MOON_DISTANCE_FACTOR:1.7, MOON_RADIUS_FACTOR:0.50, MOON_MIN_VIEW_RATIO:0.035,
+    OBLIQUITY_J2000:23.43928, GRID_EXTENT_FACTOR:1.08, LOCAL_GRID_MAX:31,
+    FOCUS_NEAR_DIVISOR:2000, PINCH_PAN_THRESHOLD:0.5,
+    STELLAR_MARKER_RADIUS:0.085, STELLAR_SUN_RADIUS:0.13, STELLAR_STYLE:10,
+    STELLAR_GRID_STEP:5, STELLAR_GRID_RADIUS:30, DEGREES_PER_RA_HOUR:15,
+    MINUTES_PER_ANGLE_UNIT:60, RA_HOURS:24, MAX_DECLINATION:90
+  });
+  const Mode = Object.freeze({VIEW:'view',REAL:'real'});
+  const Scope=Object.freeze({SOLAR:'solar',STELLAR:'stellar',GALAXY:'galaxy',GROUP:'group',CLUSTERS:'clusters',WEB:'web'});
+  // The journey scale is a reversible logarithmic presentation coordinate, not
+  // a single metric coordinate. Adjacent models have overlapping viewing ranges.
+  const JourneyConfig=Object.freeze({
+    SOLAR_BLEND_START:.72,SOLAR_BLEND_END:2.02,STELLAR_ENTRY_DISTANCE:3.8,
+    GALAXY_BLEND_START:4.30,GALAXY_BLEND_WIDTH:1.30,GALAXY_AFTER_OVERVIEW_MARGIN:.45,GALAXY_ENTRY_DISTANCE:4,
+    GALAXY_RECENTER_START:18,GALAXY_RECENTER_END_RATIO:.94,
+    GROUP_AFTER_OVERVIEW_MARGIN:.40,GROUP_BLEND_WIDTH:1.18,
+    CLUSTER_AFTER_OVERVIEW_MARGIN:.40,CLUSTER_BLEND_WIDTH:.90,
+    WEB_AFTER_OVERVIEW_MARGIN:.18,WEB_BLEND_WIDTH:.56,WEB_OUTER_MULTIPLIER:1.8,ZOOM_GAIN:1.22,MAX_SPEED:5.8,RESPONSE:13,
+    POSITION_EPSILON:.0004,SLIDER_MAX:1000,MAX_PROJECTION_FAR_FACTOR:4,PINCH_PAN_LOG_THRESHOLD:.015,
+    GALAXY_CENTER:Object.freeze([0,0,0]),LOCAL_CENTER:Object.freeze([0,0,0]),
+    VIEW_KIND:'journey',LABELS:Object.freeze({solar:'太陽系全体',stellar:'近隣恒星全体',galaxy:'天の川銀河全体',group:'局部銀河群全体',clusters:'銀河群・銀河団全体',web:'宇宙の大規模構造（模式）'})
+  });
+  // Model distances are kilolight-years. Density and lighting are artistic parameters.
+  const GalacticConfig=Object.freeze({
+    LY_PER_KLY:1000,DISK_RADIUS:50,SUN_RADIUS:26.6,DISK_SCALE:14,DISK_HEIGHT:.42,
+    BAR_ANGLE:40*Math.PI/180,BAR_LENGTH:7.5,BAR_WIDTH:2.0,BAR_HEIGHT:1.0,
+    PITCH:14*Math.PI/180,ORION_START:-.46,ORION_END:.44,
+    ARM_WIDTH:1.35,ARM_HEIGHT:.34,ARM_START:7.5,ARM_END:49,ARM_SEGMENTS:200,
+    ARM_LABEL_FRACTION:.65,ORION_LABEL_ANGLE:-.30,BAR_LABEL_FRACTION:.65,
+    BULGE_RADII:Object.freeze([4.1,1.9,2.7]),BULGE_PARTICLES:6400,BAR_PARTICLES:3600,
+    DISK_PARTICLES:18000,MAJOR_PARTICLES:8800,MINOR_PARTICLES:4800,ORION_PARTICLES:2100,
+    SEED:42783,GAUSS_LIMIT:3,THICK_DISK_CHANCE:.13,THICK_DISK_FACTOR:2.5,
+    STAR_COLOR_WARM:Object.freeze([1,.78,.48]),STAR_COLOR_COOL:Object.freeze([.48,.69,1]),
+    STAR_COLOR_PINK:Object.freeze([1,.45,.64]),STAR_COLOR_WHITE:Object.freeze([.92,.92,1]),
+    MIN_POINT_SIZE:.1,MAX_POINT_SIZE:1.15,DIFFUSE_CHANCE:.17,DIFFUSE_SCALE:4.1,
+    POINT_ALPHA:.28,DIFFUSE_ALPHA:.11,DISK_ALPHA_FACTOR:.65,CORE_ALPHA_FACTOR:.40,
+    ORION_ALPHA_FACTOR:.34,ARM_WIDTH_WAVE:.22,ARM_WIDTH_FREQUENCY:17,ARM_DENSITY_FREQUENCY:30,
+    ARM_DENSITY_WAVE:.22,MINOR_ARM_WIDTH:.8,ORION_WIDTH_FACTOR:.55,ARM_EDGE_FACTOR:10,ARM_EDGE_MIN:.18,
+    STAR_FORMATION_CHANCE:.09,ARM_COLOR_MIX:.64,DISK_COLOR_MIX:.23,CORE_COLOR_MIX:.13,
+    MARKER_RADIUS:.045,FOCUS_RADIUS:1.25,GRID_STEP:10,GRID_RADIUS:50,
+    CAMERA_MAX:850,CAMERA_FAR:2000,FOCUS_FLOOR:.035,INITIAL_PITCH:1.26,
+    ORBIT_SEGMENTS:180,PARTICLE_STRIDE:8,POINT_SCALE:1.8,MIN_PIXELS:2.2,MAX_PIXELS:28,
+    QUAD_STRIDE:10,QUAD_VERTICES:6,WIRE_PIXELS:2.6,BRIGHTNESS_BOOST:1.35,
+    PROBE_SIZE:40,PROBE_MIN_CHANGE:12,PROBE_MIN_PIXELS:8,
+    COMPAT_MAX_WIDTH:1280,COMPAT_MAX_HEIGHT:960,COMPAT_MIN_RADIUS:.85,COMPAT_MAX_RADIUS:9,
+    COMPAT_BRIGHTNESS:1.7,COMPAT_WIRE_BRIGHTNESS:1.3,COMPAT_WIRE_COLOR:Object.freeze([.22,.92,.51])
+  });
+  const GalaxyBackend=Object.freeze({AUTO:'auto',WEBGL:'webgl',COMPATIBILITY:'compatibility',NONE:'none'});
+  const GalaxyId=Object.freeze({CENTER:'gal-center',SUN:'gal-sun',BAR:'gal-bar',PERSEUS:'gal-perseus',
+    SAGITTARIUS:'gal-sagittarius',SCUTUM:'gal-scutum',NORMA:'gal-norma',ORION:'gal-orion'});
+  const GroupId=Object.freeze({MW:'group-mw',M31:'group-m31',M33:'group-m33'});
+  const GroupType=Object.freeze({SPIRAL:'渦巻銀河',BARRED:'棒渦巻銀河',IRREGULAR:'不規則銀河',ELLIPTICAL:'楕円銀河',SPHEROIDAL:'矮小楕円体銀河',TRANSITION:'矮小遷移型銀河'});
+  const GroupConfig=Object.freeze({
+    LY_PER_MLY:1000000,MLY_PER_KPC:.00326156,KLY_PER_MLY:1000,
+    CAMERA_MAX:60,CAMERA_FAR:120,FOCUS_FLOOR:.001,GRID_RADIUS:4,GRID_STEP:1,
+    SEED:73019,SPIRAL_POINTS:1800,DWARF_POINTS:180,IRREGULAR_POINTS:400,
+    SPIRAL_MIN_PX:12,DWARF_MIN_PX:4,POINT_PX:1.45,MIN_POINT_ALPHA:.075,MAX_POINT_ALPHA:.52,
+    SPIRAL_DENSITY_DIVISOR:2.2,DWARF_DENSITY_DIVISOR:1.5,
+    CORE_FRACTION:.22,DISK_FRACTION:.16,ARM_TWIST:5.4,ARM_SPREAD:.27,
+    DISK_THICKNESS:.055,BULGE_THICKNESS:.34,ELLIPTICAL_FLATTENING:.65,
+    IRREGULAR_FLATTENING:.45,IRREGULAR_LOBES:3,IRREGULAR_VARIATION:.24,
+    CORE_RADIUS:.33,MIN_GLOW_RADIUS:3,GLOW_FACTOR:.7,GLOW_ALPHA:.35,
+    BAR_AXIS_RATIO:.58,BAR_ARM_COUNT:4,SPIRAL_ARM_COUNT:2,
+    ARM_INNER_RATIO:.36,ARM_RADIAL_EXPONENT:.78,DWARF_RADIAL_EXPONENT:1.3,
+    TINT_SPIRAL:Object.freeze([.63,.79,1]),TINT_IRREGULAR:Object.freeze([.62,.88,1]),
+    TINT_DWARF:Object.freeze([1,.80,.53]),TINT_CORE:Object.freeze([1,.84,.53]),
+    TINT_WIRE:Object.freeze([.35,1,.59])
+  });
+  const LargeId=Object.freeze({LOCAL:'large-local'});
+  const LargeType=Object.freeze({GROUP:'銀河群',CLUSTER:'銀河団'});
+  const LargeSource=Object.freeze({LOCAL:'V5.0の局部銀河群',NEAR:'近傍銀河群資料（代表銀河・50 Mpc銀河カタログ）',DISTANT:'Galaxies and the Cosmic Frontier 表E11（概略中心・距離推定）'});
+  const LargeConfig=Object.freeze({
+    MLY_PER_MPC:3.26156,MLY_PER_GLY:1000,NEAR_RADIUS:75,CLUSTER_GRID_RADIUS:350,CLUSTER_GRID_STEP:25,
+    WEB_GRID_RADIUS:1000,WEB_GRID_STEP:200,WEB_RADIUS:1000,
+    CAMERA_MAX:40000,CAMERA_FAR:60000,FOCUS_FLOOR:.015,
+    GROUP_POINTS:55,CLUSTER_POINTS:220,SEED:32807,GROUP_MIN_PX:7,CLUSTER_MIN_PX:12,
+    MIN_CLOUD_ALPHA:.22,MAX_CLOUD_ALPHA:.78,CLOUD_POINT_PX:2.1,CLOUD_CORE_PROBABILITY:.66,
+    CLOUD_CORE_EXPONENT:1.8,CLOUD_FLATTENING:.72,CLOUD_GLOW_ALPHA:.40,MIN_VISIBLE_RADIUS:.001,
+    GROUP_TINT:Object.freeze([.55,.90,1]),CLUSTER_TINT:Object.freeze([1,.79,.42]),
+    LOCAL_TINT:Object.freeze([.42,1,.72]),WIRE_TINT:Object.freeze([.38,1,.55])
+  });
+  const WebConfig=Object.freeze({
+    SEED:428819,SITE_CELL:260,SITE_JITTER:.82,SEARCH_RADIUS:2,
+    CANDIDATES:400000,MAX_POINTS:42000,FILAMENT_WIDTH:23,SHEET_WIDTH:9,KNOT_WIDTH:32,
+    SHEET_PROBABILITY:.28,SLICE_HALF_THICKNESS:200,
+    SHEET_STYLE:Object.freeze({color:'rgba(110,100,195,.22)',wire:'rgba(45,165,86,.20)',size:1.1}),
+    FILAMENT_STYLE:Object.freeze({color:'rgba(182,159,255,.48)',wire:'rgba(109,236,151,.46)',size:1.65}),
+    KNOT_STYLE:Object.freeze({color:'rgba(226,213,255,.76)',wire:'rgba(178,255,191,.73)',size:2.15})
+  });
+  const ScopeRules=Object.freeze({
+    large:scope=>scope===Scope.CLUSTERS||scope===Scope.WEB,
+    min:scope=>scope===Scope.CLUSTERS||scope===Scope.WEB?LargeConfig.FOCUS_FLOOR:scope===Scope.GROUP?GroupConfig.FOCUS_FLOOR:scope===Scope.GALAXY?GalacticConfig.FOCUS_FLOOR:Config.MIN_DISTANCE,
+    max:scope=>scope===Scope.CLUSTERS||scope===Scope.WEB?LargeConfig.CAMERA_MAX:scope===Scope.GROUP?GroupConfig.CAMERA_MAX:scope===Scope.GALAXY?GalacticConfig.CAMERA_MAX:Config.MAX_DISTANCE,
+    far:scope=>scope===Scope.CLUSTERS||scope===Scope.WEB?LargeConfig.CAMERA_FAR:scope===Scope.GROUP?GroupConfig.CAMERA_FAR:scope===Scope.GALAXY?GalacticConfig.CAMERA_FAR:Config.CAMERA_FAR
+  });
+  const StellarId=Object.freeze({SUN:'star-sun'});
+  const Style = Object.freeze({SOLID:'solid',WIRE:'wire'});
+  const BodyId = Object.freeze({SUN:'sun',MERCURY:'mercury',VENUS:'venus',EARTH:'earth',MARS:'mars',JUPITER:'jupiter',SATURN:'saturn',URANUS:'uranus',NEPTUNE:'neptune'});
+  const clamp = (value,min,max) => Math.max(min,Math.min(max,value));
+  const byId = id => document.getElementById(id);
+  const deg = value => value*Config.DEG;
+  const color = (r,g,b) => [r,g,b];
+  // JPL Table 1, position and rate vectors: a, e, inclination, mean longitude, perihelion, node.
+  const makeBody = (id,ja,en,kind,diameter,period,tilt,viewRadius,tint,style,elements,rates) =>
+    Object.freeze({id,ja,en,kind,diameter,period,tilt,viewRadius,tint:Object.freeze(tint),style,elements:elements?Object.freeze(elements):null,rates:rates?Object.freeze(rates):null});
+  const Planets = Object.freeze([
+    makeBody(BodyId.SUN,'太陽','Sun','恒星',1391400,0,7.25,Config.DISPLAY_SUN_RADIUS,color(1,0.64,0.18),0),
+    makeBody(BodyId.MERCURY,'水星','Mercury','地球型惑星',4879,88,0.034,0.078,color(.58,.54,.50),1,[.38709927,.20563593,7.00497902,252.25032350,77.45779628,48.33076593],[.00000037,.00001906,-.00594749,149472.67411175,.16047689,-.12534081]),
+    makeBody(BodyId.VENUS,'金星','Venus','地球型惑星',12104,224.7,177.4,0.105,color(.88,.68,.36),2,[.72333566,.00677672,3.39467605,181.97909950,131.60246718,76.67984255],[.00000390,-.00004107,-.00078890,58517.81538729,.00268329,-.27769418]),
+    makeBody(BodyId.EARTH,'地球','Earth','地球型惑星',12756,365.2,23.4,0.112,color(.21,.49,.90),3,[1.00000261,.01671123,-.00001531,100.46457166,102.93768193,0],[.00000562,-.00004392,-.01294668,35999.37244981,.32327364,0]),
+    makeBody(BodyId.MARS,'火星','Mars','地球型惑星',6792,687,25.2,0.088,color(.85,.35,.19),4,[1.52371034,.09339410,1.84969142,-4.55343205,-23.94362959,49.55953891],[.00001847,.00007882,-.00813131,19140.30268499,.44441088,-.29257343]),
+    makeBody(BodyId.JUPITER,'木星','Jupiter','巨大ガス惑星',142984,4331,3.1,0.36,color(.85,.63,.42),5,[5.20288700,.04838624,1.30439695,34.39644051,14.72847983,100.47390909],[-.00011607,-.00013253,-.00183714,3034.74612775,.21252668,.20469106]),
+    makeBody(BodyId.SATURN,'土星','Saturn','巨大ガス惑星',120536,10747,26.7,0.30,color(.88,.77,.51),6,[9.53667594,.05386179,2.48599187,49.95424423,92.59887831,113.66242448],[-.00125060,-.00050991,.00193609,1222.49362201,-.41897216,-.28867794]),
+    makeBody(BodyId.URANUS,'天王星','Uranus','巨大氷惑星',51118,30589,97.8,0.19,color(.46,.82,.84),7,[19.18916464,.04725744,.77263783,313.23810451,170.95427630,74.01692503],[-.00196176,-.00004397,-.00242939,428.48202785,.40805281,.04240589]),
+    makeBody(BodyId.NEPTUNE,'海王星','Neptune','巨大氷惑星',49528,59800,28.3,0.185,color(.24,.45,.91),8,[30.06992276,.00859048,1.77004347,-55.12002969,44.96476227,131.78422574],[.00026291,.00005105,.00035372,218.46515325,-.32241464,-.00508664])
+  ]);
+
+  // Satellite mean elements (JPL Table, 2000-01-01.5 TDB unless specified).
+  // a is in km, radius is in km. Angles are in degrees; P is in days.
+  const MoonFrame=Object.freeze({ECLIPTIC:'ecliptic',LAPLACE:'laplace',EQUATOR:'equator'});
+  const makeMoon=(id,ja,en,parent,radius,period,tint,a,e,omega,mean,i,node,frame,pole=null,epoch=Config.J2000_MS)=>
+    Object.freeze({id,ja,en,parent,kind:'衛星',diameter:radius*2,period,tilt:0,tint:Object.freeze(tint),style:9,
+      moon:Object.freeze({a:a/Config.AU_KM,e,omega:deg(omega),mean:deg(mean),i:deg(i),node:deg(node),frame,pole:pole?Object.freeze(pole):null,epoch})});
+  const Moons=Object.freeze([
+    makeMoon('moon','月','Moon',BodyId.EARTH,1737.4,27.322,color(.73,.72,.68),384400,.0554,318.15,135.27,5.16,125.08,MoonFrame.ECLIPTIC),
+    makeMoon('phobos','フォボス','Phobos',BodyId.MARS,11.08,.3187,color(.63,.56,.49),9375,.015,216.3,189.7,1.1,169.2,MoonFrame.LAPLACE,[317.7,52.9]),
+    makeMoon('deimos','ダイモス','Deimos',BodyId.MARS,6.2,1.2625,color(.72,.66,.56),23457,0,0,205,1.8,54.3,MoonFrame.LAPLACE,[316.6,53.5]),
+    makeMoon('io','イオ','Io',BodyId.JUPITER,1821.49,1.762732,color(.95,.77,.31),421800,.004,49.1,330.9,0,0,MoonFrame.LAPLACE,[268.1,64.5]),
+    makeMoon('europa','エウロパ','Europa',BodyId.JUPITER,1560.80,3.525463,color(.88,.81,.64),671100,.009,45,345.4,.5,184,MoonFrame.LAPLACE,[268.1,64.5]),
+    makeMoon('ganymede','ガニメデ','Ganymede',BodyId.JUPITER,2631.20,7.155588,color(.70,.63,.52),1070400,.001,198.3,324.8,.2,58.5,MoonFrame.LAPLACE,[268.2,64.6]),
+    makeMoon('callisto','カリスト','Callisto',BodyId.JUPITER,2410.30,16.690440,color(.48,.43,.39),1882700,.007,43.8,87.4,.3,309.1,MoonFrame.LAPLACE,[268.7,64.8]),
+    makeMoon('mimas','ミマス','Mimas',BodyId.SATURN,198.20,.942422,color(.72,.75,.73),186000,.020,160.4,275.3,1.6,66.2,MoonFrame.LAPLACE,[40.6,83.5]),
+    makeMoon('enceladus','エンケラドゥス','Enceladus',BodyId.SATURN,252.10,1.370218,color(.89,.94,.97),238400,.005,119.5,57,0,0,MoonFrame.LAPLACE,[40.6,83.5]),
+    makeMoon('tethys','テティス','Tethys',BodyId.SATURN,531.10,1.887802,color(.78,.80,.79),295000,.001,335.3,0,1.1,273,MoonFrame.LAPLACE,[40.6,83.5]),
+    makeMoon('dione','ディオネ','Dione',BodyId.SATURN,561.40,2.736916,color(.76,.77,.73),377700,.002,116,212,0,0,MoonFrame.LAPLACE,[40.6,83.5]),
+    makeMoon('rhea','レア','Rhea',BodyId.SATURN,763.50,4.517503,color(.70,.70,.65),527200,.001,44.3,31.5,.3,133.7,MoonFrame.LAPLACE,[40.6,83.5]),
+    makeMoon('titan','タイタン','Titan',BodyId.SATURN,2574.76,15.945448,color(.93,.62,.26),1221900,.029,78.3,11.7,.3,78.6,MoonFrame.LAPLACE,[36.4,84]),
+    makeMoon('hyperion','ヒペリオン','Hyperion',BodyId.SATURN,135,21.276658,color(.72,.59,.45),1481500,.105,214,122.9,.6,87.1,MoonFrame.LAPLACE,[40.2,83.6]),
+    makeMoon('iapetus','イアペトゥス','Iapetus',BodyId.SATURN,734.30,79.331002,color(.67,.60,.50),3561700,.028,254.5,74.8,7.6,86.5,MoonFrame.LAPLACE,[288.7,78.9]),
+    makeMoon('miranda','ミランダ','Miranda',BodyId.URANUS,235.8,1.413479,color(.73,.72,.70),129846,.001,154.8,73,4.4,100.9,MoonFrame.EQUATOR),
+    makeMoon('ariel','アリエル','Ariel',BodyId.URANUS,578.9,2.520379,color(.84,.83,.79),190929,.001,9.6,193.5,0,0,MoonFrame.EQUATOR),
+    makeMoon('umbriel','ウンブリエル','Umbriel',BodyId.URANUS,584.7,4.144177,color(.53,.51,.49),265986,.004,183.4,253,.1,174.8,MoonFrame.EQUATOR),
+    makeMoon('titania','チタニア','Titania',BodyId.URANUS,788.9,8.705869,color(.70,.68,.62),436298,.002,184,68.1,.1,29.5,MoonFrame.EQUATOR),
+    makeMoon('oberon','オベロン','Oberon',BodyId.URANUS,761.4,13.463237,color(.66,.60,.53),583511,.002,132.2,143.6,.1,76.8,MoonFrame.EQUATOR),
+    makeMoon('proteus','プロテウス','Proteus',BodyId.NEPTUNE,208,1.1229,color(.49,.48,.47),117700,.001,357.2,297.4,.6,355.5,MoonFrame.EQUATOR),
+    makeMoon('triton','トリトン','Triton',BodyId.NEPTUNE,1352.60,5.8792,color(.82,.81,.77),354800,0,0,63,157.3,177.7,MoonFrame.EQUATOR),
+    makeMoon('nereid','ネレイド','Nereid',BodyId.NEPTUNE,170,360.133039,color(.64,.63,.62),5513900,.751,296.8,318.5,5.1,319.5,MoonFrame.ECLIPTIC,null,Date.UTC(2020,0,1))
+  ]);
+  const Bodies=Object.freeze([...Planets,...Moons]);
+  class BodyCatalog {
+    #byId;#children;#planets;#moons;
+    constructor(planets,moons){
+      this.#planets=Object.freeze([...planets]);this.#moons=Object.freeze([...moons]);
+      this.#byId=new Map([...planets,...moons].map(body=>[body.id,body]));
+      this.#children=new Map(planets.map(planet=>[planet.id,Object.freeze(moons.filter(moon=>moon.parent===planet.id))]));
+    }
+    get(id){return this.#byId.get(id);}
+    moonsOf(id){return this.#children.get(id)||[];}
+    systemOf(id){const body=this.get(id);if(!body)return null;return body.parent||(this.moonsOf(id).length?id:null);}
+    get planets(){return this.#planets;}
+    get moons(){return this.#moons;}
+  }
+  const Catalog=new BodyCatalog(Planets,Moons);
+  // Star colors communicate broad spectral classes, not measured apparent brightness.
+  const StellarColor=Object.freeze({
+    A:Object.freeze(color(.77,.87,1)),F:Object.freeze(color(1,.96,.83)),
+    G:Object.freeze(color(1,.83,.45)),K:Object.freeze(color(1,.62,.31)),
+    M:Object.freeze(color(1,.36,.25)),L:Object.freeze(color(.68,.39,.31)),
+    T:Object.freeze(color(.64,.40,.35)),Y:Object.freeze(color(.51,.36,.34))
+  });
+  const StellarType=Object.freeze({SINGLE:'恒星',MULTIPLE:'連星・多重星系',BROWN:'褐色矮星',BROWN_PAIR:'褐色矮星系'});
+  // Selected objects. Coordinates are rounded J2000 angles (RA in hours/minutes,
+  // declination in signed decimal degrees), distances in light-years.
+  // Multiple stars occupy one representative position, except Proxima.
+  const stellarEntry=(id,ja,en,distance,raHour,raMinute,dec,spectrum,kind=StellarType.SINGLE)=>{
+    if(!Number.isFinite(distance)||distance<0||raHour<0||raHour>=Config.RA_HOURS||
+       raMinute<0||raMinute>=Config.MINUTES_PER_ANGLE_UNIT||Math.abs(dec)>Config.MAX_DECLINATION)
+      throw new RangeError('Invalid stellar coordinates: '+id);
+    const ra=raHour+raMinute/Config.MINUTES_PER_ANGLE_UNIT;
+    const tint=StellarColor[spectrum.charAt(0)];
+    if(!tint)throw new Error('Unknown spectral class: '+spectrum);
+    return Object.freeze({id,ja,en,distance,ra,dec,spectrum,kind,tint,style:Config.STELLAR_STYLE});
+  };
+  const StellarEntries=Object.freeze([
+    stellarEntry(StellarId.SUN,'太陽','Sun',0,0,0,0,'G2 V'),
+    stellarEntry('star-proxima','プロキシマ・ケンタウリ','Proxima Centauri',4.24,14,29,-62.67,'M5.5 V'),
+    stellarEntry('star-alpha-cen','ケンタウルス座α星AB','Alpha Centauri AB',4.34,14,39,-60.83,'G2 V / K1 V',StellarType.MULTIPLE),
+    stellarEntry('star-barnard','バーナード星',"Barnard’s Star",6.0,17,57,4.70,'M4 V'),
+    stellarEntry('star-luhman','ルーマン16','Luhman 16 AB',6.5,10,49,-53.32,'L8 / T1',StellarType.BROWN_PAIR),
+    stellarEntry('star-wise0855','WISE 0855−0714','WISE 0855−0714',7.3,8,55,-7.25,'Y2',StellarType.BROWN),
+    stellarEntry('star-wolf359','ウォルフ359','Wolf 359',7.8,10,56,7.0,'M6 V'),
+    stellarEntry('star-lalande','ラランド21185','Lalande 21185',8.3,11,3,35.97,'M2 V'),
+    stellarEntry('star-sirius','シリウスAB','Sirius AB',8.6,6,45,-16.70,'A1 V / DA2',StellarType.MULTIPLE),
+    stellarEntry('star-luyten726','ルイテン726−8','Luyten 726−8 AB',8.7,1,39,-17.95,'M5.5 V / M6 V',StellarType.MULTIPLE),
+    stellarEntry('star-ross154','ロス154','Ross 154',9.7,18,49,-23.83,'M3.5 V'),
+    stellarEntry('star-ross248','ロス248','Ross 248',10.3,23,41,44.17,'M5.5 V'),
+    stellarEntry('star-eps-eri','エリダヌス座ε星','Epsilon Eridani',10.5,3,32.9,-9.46,'K2 V'),
+    stellarEntry('star-lac9352','ラカイユ9352','Lacaille 9352',10.7,23,5,-35.85,'M0.5 V'),
+    stellarEntry('star-ross128','ロス128','Ross 128',10.9,11,47,.80,'M4 V'),
+    stellarEntry('star-ez-aqr','みずがめ座EZ星','EZ Aquarii ABC',11.3,22,38,-15.28,'M5–M6.5 V',StellarType.MULTIPLE),
+    stellarEntry('star-61cyg','はくちょう座61番星','61 Cygni AB',11.4,21,6.9,38.75,'K5 V / K7 V',StellarType.MULTIPLE),
+    stellarEntry('star-procyon','プロキオンAB','Procyon AB',11.5,7,39.3,5.23,'F5 IV–V / 白色矮星',StellarType.MULTIPLE),
+    stellarEntry('star-sigma2398','ストルーベ2398','Struve 2398 AB',11.5,18,42,59.62,'M3 V / M3.5 V',StellarType.MULTIPLE),
+    stellarEntry('star-groom34','グルームブリッジ34','Groombridge 34 AB',11.6,0,18,44.02,'M1.5 V / M3.5 V',StellarType.MULTIPLE),
+    stellarEntry('star-eps-indi','インディアン座ε星','Epsilon Indi',11.9,22,3.4,-56.79,'K5 V / T1 / T6',StellarType.MULTIPLE),
+    stellarEntry('star-tauceti','くじら座τ星','Tau Ceti',11.9,1,44.1,-15.94,'G8 V'),
+    stellarEntry('star-yzceti','くじら座YZ星','YZ Ceti',12.1,1,12,-16.98,'M4.5 V'),
+    stellarEntry('star-luyten','ルイテン星',"Luyten’s Star",12.4,7,27,5.22,'M3.5 V'),
+    stellarEntry('star-teegarden','ティーガーデン星',"Teegarden’s Star",12.5,2,53,16.87,'M6 V'),
+    stellarEntry('star-kapteyn','カプタイン星',"Kapteyn’s Star",12.8,5,11,-45.02,'M1 V'),
+    stellarEntry('star-lac8760','ラカイユ8760','Lacaille 8760',12.9,21,17,-38.87,'K7 V'),
+    stellarEntry('star-40eri','エリダヌス座40番星','40 Eridani ABC',16.3,4,15.3,-7.65,'K1 V / 白色矮星 / M',StellarType.MULTIPLE),
+    stellarEntry('star-70oph','へびつかい座70番星','70 Ophiuchi AB',16.7,18,5.5,2.50,'K1 V / K5 V',StellarType.MULTIPLE),
+    stellarEntry('star-altair','アルタイル','Altair',16.7,19,50.8,8.87,'A7 V'),
+    stellarEntry('star-sigmadra','りゅう座σ星','Sigma Draconis',18.8,19,32.4,69.66,'G9 V'),
+    stellarEntry('star-vega','ベガ','Vega',25.0,18,36.9,38.78,'A0 V'),
+    stellarEntry('star-fomalhaut','フォーマルハウト','Fomalhaut system',25.1,22,57.7,-29.62,'A3 V / K / M',StellarType.MULTIPLE)
+  ]);
+  class StellarCatalog {
+    #entries;#byId;
+    constructor(entries){
+      this.#entries=Object.freeze([...entries]);this.#byId=new Map(entries.map(entry=>[entry.id,entry]));
+      if(this.#byId.size!==entries.length||!this.#byId.has(StellarId.SUN))throw new Error('Invalid stellar catalog');
+    }
+    get entries(){return this.#entries;}
+    get(id){return this.#byId.get(id);}
+  }
+  class Vector {
+    static add(a,b){return a.map((v,i)=>v+b[i]);}
+    static sub(a,b){return a.map((v,i)=>v-b[i]);}
+    static mul(a,s){return a.map(v=>v*s);}
+    static dot(a,b){return a.reduce((s,v,i)=>s+v*b[i],0);}
+    static cross(a,b){return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];}
+    static norm(a){return Math.hypot(...a);}
+    static unit(a){const n=this.norm(a);return n?this.mul(a,1/n):[0,0,0];}
+  }
+
+  const PlanetPoles=Object.freeze({mars:Object.freeze([317.7,52.9]),jupiter:Object.freeze([268.1,64.5]),saturn:Object.freeze([40.6,83.5])});
+  class ReferenceFrame {
+    static tilt(angle){const c=Math.cos(angle),s=Math.sin(angle);return [c,s,0,-s,c,0,0,0,1];}
+    static fromPole(ra,dec){
+      const r=deg(ra),d=deg(dec),eps=deg(Config.OBLIQUITY_J2000);
+      const eq=[Math.cos(d)*Math.cos(r),Math.cos(d)*Math.sin(r),Math.sin(d)];
+      // Equatorial J2000 -> ecliptic -> right-handed display axes (X, north, -east).
+      const north=[eq[0],-eq[1]*Math.sin(eps)+eq[2]*Math.cos(eps),-(eq[1]*Math.cos(eps)+eq[2]*Math.sin(eps))];
+      const equatorNorth=[0,Math.cos(eps),-Math.sin(eps)];
+      const x=Vector.unit(Vector.cross(equatorNorth,north)),z=Vector.cross(x,north);
+      return [...x,...north,...z];
+    }
+    static planet(body){
+      return PlanetPoles[body.id]?this.fromPole(...PlanetPoles[body.id]):this.tilt(deg(body.tilt));
+    }
+    static satellite(body,parent){
+      const m=body.moon;
+      if(m.frame===MoonFrame.ECLIPTIC)return this.tilt(0);
+      if(m.frame===MoonFrame.LAPLACE)return this.fromPole(...m.pole);
+      // Equatorial frames of Uranus and Neptune use the V1 axial-tilt approximation.
+      return this.planet(parent);
+    }
+    static transform(matrix,v){
+      return [0,1,2].map(row=>v.reduce((sum,value,col)=>sum+value*matrix[col*3+row],0));
+    }
+  }
+  class Matrix {
+    // Column-major matrices for WebGL.
+    static multiply(a,b){
+      const out=new Float32Array(16);
+      for(let c=0;c<4;c++)for(let r=0;r<4;r++)for(let k=0;k<4;k++)out[c*4+r]+=a[k*4+r]*b[c*4+k];
+      return out;
+    }
+    static perspective(fov,aspect,near,far){
+      const f=1/Math.tan(fov/2),d=near-far;
+      return new Float32Array([f/aspect,0,0,0,0,f,0,0,0,0,(far+near)/d,-1,0,0,2*far*near/d,0]);
+    }
+    static view(eye,target,up){
+      const z=Vector.unit(Vector.sub(eye,target)),x=Vector.unit(Vector.cross(up,z)),y=Vector.cross(z,x);
+      return new Float32Array([x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-Vector.dot(x,eye),-Vector.dot(y,eye),-Vector.dot(z,eye),1]);
+    }
+    static transform(m,v){
+      const t=[...v,1];
+      return [0,1,2,3].map(r=>t.reduce((s,x,c)=>s+x*m[c*4+r],0));
+    }
+  }
+  class Random {
+    #state;
+    constructor(seed){this.#state=seed>>>0;}
+    next(){this.#state=(Math.imul(this.#state,1664525)+1013904223)>>>0;return this.#state/4294967296;}
+  }
+  class Ephemeris {
+    elements(body,time){
+      const centuries=(time-Config.J2000_MS)/(Config.DAY_MS*Config.CENTURY_DAYS);
+      const [a,e,i,l,p,n]=body.elements.map((base,index)=>base+body.rates[index]*centuries);
+      return {a,e,i:deg(i),omega:deg(p-n),node:deg(n),mean:deg(l-p)};
+    }
+    solve(mean,e){
+      const m=((mean+Math.PI)%Config.TAU+Config.TAU)%Config.TAU-Math.PI;
+      let anomaly=e>0.6?(m<0?-Math.PI:Math.PI):m;
+      for(let iter=0;iter<15;iter++){
+        const step=(anomaly-e*Math.sin(anomaly)-m)/(1-e*Math.cos(anomaly));
+        anomaly-=step;if(Math.abs(step)<1e-12)break;
+      }
+      return anomaly;
+    }
+    point(el,anomaly){
+      const x=el.a*(Math.cos(anomaly)-el.e),y=el.a*Math.sqrt(1-el.e*el.e)*Math.sin(anomaly);
+      const cw=Math.cos(el.omega),sw=Math.sin(el.omega),cn=Math.cos(el.node),sn=Math.sin(el.node),ci=Math.cos(el.i),si=Math.sin(el.i);
+      // The ecliptic plane is XZ; positive ecliptic latitude is +Y.
+      return [(cw*cn-sw*sn*ci)*x+(-sw*cn-cw*sn*ci)*y,(sw*si)*x+(cw*si)*y,-((cw*sn+sw*cn*ci)*x+(-sw*sn+cw*cn*ci)*y)];
+    }
+    position(body,time){
+      if(!body.elements)return {position:[0,0,0],elements:null};
+      const el=this.elements(body,time);
+      return {position:this.point(el,this.solve(el.mean,el.e)),elements:el};
+    }
+    orbit(el){return Array.from({length:Config.ORBIT_SEGMENTS},(_,i)=>this.point(el,Config.TAU*i/Config.ORBIT_SEGMENTS));}
+  }
+  class SatelliteEphemeris {
+    #kepler;
+    constructor(kepler){this.#kepler=kepler;}
+    elements(body,time){
+      const m=body.moon,days=(time-m.epoch)/Config.DAY_MS;
+      return {a:m.a,e:m.e,omega:m.omega,node:m.node,i:m.i,mean:m.mean+(days/body.period%1)*Config.TAU};
+    }
+    position(body,parent,time){
+      const elements=this.elements(body,time),frame=ReferenceFrame.satellite(body,parent);
+      const relative=ReferenceFrame.transform(frame,this.#kepler.point(elements,this.#kepler.solve(elements.mean,elements.e)));
+      return {relative,elements,frame};
+    }
+    orbit(elements,frame){return this.#kepler.orbit(elements).map(p=>ReferenceFrame.transform(frame,p));}
+  }
+  class DisplayScale {
+    #mode=Mode.VIEW;
+    get mode(){return this.#mode;}
+    set(mode){if(!Object.values(Mode).includes(mode))throw new Error('Unknown scale');this.#mode=mode;}
+    orbitFactor(a){return this.#mode===Mode.REAL?1:Config.VIEW_DISTANCE_FACTOR/Math.sqrt(a);}
+    position(position,a){return a?Vector.mul(position,this.orbitFactor(a)):position.slice();}
+    radius(body,parent=null){
+      const realRadius=body.diameter/(2*Config.AU_KM);
+      if(this.#mode===Mode.REAL)return realRadius;
+      if(!body.parent)return body.viewRadius;
+      if(!parent)throw new Error('Satellite parent is required');
+      return parent.viewRadius*Math.max(Config.MOON_MIN_VIEW_RATIO,Config.MOON_RADIUS_FACTOR*Math.sqrt(body.diameter/parent.diameter));
+    }
+    moonDistance(a,parent){
+      if(this.#mode===Mode.REAL)return a;
+      const parentRadius=parent.diameter/(2*Config.AU_KM);
+      return parent.viewRadius*Config.MOON_DISTANCE_FACTOR*Math.sqrt(a/parentRadius);
+    }
+    moonPosition(position,a,parent){return Vector.mul(position,this.moonDistance(a,parent)/a);}
+    outerRadius(a){return a*this.orbitFactor(a);}
+  }
+  class SimulationClock {
+    #time;#running=false;#speed=Config.DEFAULT_SPEED;
+    constructor(time){this.setTime(time);}
+    get time(){return this.#time;}
+    get running(){return this.#running;}
+    get speed(){return this.#speed;}
+    setTime(time){if(!Number.isFinite(time))return false;this.#time=clamp(time,Config.MIN_TIME,Config.MAX_TIME);return true;}
+    setSpeed(speed){if(Number.isFinite(speed)&&speed!==0)this.#speed=speed;}
+    toggle(){this.#running=!this.#running;}
+    pause(){this.#running=false;}
+    step(days){this.pause();this.setTime(this.#time+days*Config.DAY_MS);}
+    tick(seconds){
+      if(!this.#running)return;
+      this.setTime(this.#time+seconds*this.#speed*Config.DAY_MS);
+      if(this.#time===Config.MIN_TIME||this.#time===Config.MAX_TIME)this.pause();
+    }
+    dateString(){return new Date(this.#time).toISOString().slice(0,10);}
+    timeString(){return new Date(this.#time).toISOString().slice(11,16);}
+  }
+  // The solar and planetary views have distinct coordinate origins. Local views
+  // retain heliocentric positions separately for sunlight directions and data.
+  class SolarScene {
+    #ephemeris;#satellites;#scale;#catalog;#solar=[];#local=[];#system=null;#orbitTime=null;#orbitKey='';#orbits=[];
+    constructor(ephemeris,scale,catalog=Catalog){this.#ephemeris=ephemeris;this.#satellites=new SatelliteEphemeris(ephemeris);this.#scale=scale;this.#catalog=catalog;}
+    setSystem(id){
+      if(id!==null&&!this.#catalog.moonsOf(id).length)throw new Error('No modeled satellites');
+      this.#system=id;
+    }
+    get system(){return this.#system;}
+    get scope(){return Scope.SOLAR;}
+    #planetState(body,time){
+      const {position,elements}=this.#ephemeris.position(body,time);
+      return {body,actual:position,relativeActual:position,position:this.#scale.position(position,elements?.a),radius:this.#scale.radius(body),elements,orientation:ReferenceFrame.planet(body)};
+    }
+    #satelliteState(body,parent,time){
+      const {relative,elements,frame}=this.#satellites.position(body,parent.body,time);
+      return {body,actual:Vector.add(parent.actual,relative),relativeActual:relative,position:this.#scale.moonPosition(relative,elements.a,parent.body),radius:this.#scale.radius(body,parent.body),elements,frame,orientation:frame};
+    }
+    update(time){
+      this.#solar=this.#catalog.planets.map(body=>this.#planetState(body,time));
+      const parent=this.#solar.find(s=>s.body.id===this.#system);
+      this.#local=parent?[{...parent,position:[0,0,0]},...this.#catalog.moonsOf(parent.body.id).map(body=>this.#satelliteState(body,parent,time))]:[];
+      const key=this.#scale.mode+':'+(this.#system||'solar');
+      const elapsed=this.#orbitTime===null?Infinity:Math.abs(time-this.#orbitTime);
+      if(key!==this.#orbitKey||(!parent&&elapsed>Config.ORBIT_REFRESH_DAYS*Config.DAY_MS)){
+        this.#orbitTime=time;this.#orbitKey=key;
+        this.#orbits=parent?this.#local.filter(s=>s.body.parent).map(s=>({
+          id:s.body.id,points:this.#satellites.orbit(s.elements,s.frame).map(p=>this.#scale.moonPosition(p,s.elements.a,parent.body))
+        })):this.#solar.filter(s=>s.elements).map(s=>({id:s.body.id,points:this.#ephemeris.orbit(s.elements).map(p=>this.#scale.position(p,s.elements.a))}));
+      }
+    }
+    get states(){return this.#system?this.#local:this.#solar;}
+    get orbits(){return this.#orbits;}
+    get orbitRevision(){return this.#orbitKey+':'+this.#orbitTime;}
+    get(id){return this.states.find(s=>s.body.id===id)||this.#solar.find(s=>s.body.id===id);}
+    extent(){
+      if(!this.#system)return this.#scale.outerRadius(Config.LOCAL_GRID_MAX);
+      const parent=this.#local[0],base=parent.radius*(parent.body.id===BodyId.SATURN?Config.RING_OUTER:1);
+      return this.#local.filter(s=>s.body.parent).reduce((max,s)=>Math.max(max,this.#scale.moonDistance(s.elements.a,parent.body)*(1+s.elements.e)+s.radius),base);
+    }
+  }
+  // A static, linear light-year coordinate system, separate from AU-based scenes.
+  class StellarScene {
+    #states;#lines;#extent;
+    constructor(catalog){
+      this.#states=Object.freeze(catalog.entries.map(body=>this.#state(body)));
+      this.#extent=Math.max(...this.#states.map(state=>Vector.norm(state.position)+state.radius));
+      this.#lines=Object.freeze(this.#states.filter(s=>s.body.distance>0).map(s=>Object.freeze({
+        id:s.body.id,points:Object.freeze([Object.freeze([0,0,0]),s.position])
+      })));
+    }
+    #state(body){
+      const ra=deg(body.ra*Config.DEGREES_PER_RA_HOUR),dec=deg(body.dec),d=body.distance;
+      // J2000 equatorial plane is XZ; north is +Y, increasing RA towards -Z.
+      const position=Object.freeze([d*Math.cos(dec)*Math.cos(ra),d*Math.sin(dec),-d*Math.cos(dec)*Math.sin(ra)]);
+      return Object.freeze({body,position,actual:position,relativeActual:position,
+        radius:body.id===StellarId.SUN?Config.STELLAR_SUN_RADIUS:Config.STELLAR_MARKER_RADIUS,
+        elements:null,orientation:Object.freeze(ReferenceFrame.tilt(0))});
+    }
+    get states(){return this.#states;}
+    get orbits(){return this.#lines;}
+    get orbitRevision(){return Scope.STELLAR;}
+    get scope(){return Scope.STELLAR;}
+    get system(){return null;}
+    get(id){return this.#states.find(s=>s.body.id===id);}
+    extent(){return this.#extent;}
+  }
+  // Logarithmic guide curves are schematic, and are not fitted to individual observations.
+  class GalacticGeometry {
+    #arms;
+    constructor(){
+      const a=GalacticConfig.BAR_ANGLE,quarter=Config.TAU/4;
+      this.#arms=Object.freeze([
+        this.#arm(GalaxyId.PERSEUS,'ペルセウス腕','Perseus Arm',a,true,.69),
+        this.#arm(GalaxyId.SAGITTARIUS,'いて座・竜骨座腕','Sagittarius–Carina Arm',a+quarter,false,.43),
+        this.#arm(GalaxyId.SCUTUM,'たて座・ケンタウルス腕','Scutum–Centaurus Arm',a+2*quarter,true,.73),
+        this.#arm(GalaxyId.NORMA,'じょうぎ座腕','Norma Arm',a+3*quarter,false,.48)
+      ]);
+    }
+    #arm(id,ja,en,phase,major,labelFraction){return Object.freeze({id,ja,en,phase,major,labelFraction});}
+    get arms(){return this.#arms;}
+    polar(radius,theta,height=0){return [radius*Math.cos(theta),height,-radius*Math.sin(theta)];}
+    armAngle(arm,radius){return arm.phase+Math.log(radius/GalacticConfig.ARM_START)/Math.tan(GalacticConfig.PITCH);}
+    armPosition(arm,radius,height=0){return this.polar(radius,this.armAngle(arm,radius),height);}
+    orionPosition(theta,height=0,radialOffset=0){return this.polar(GalacticConfig.SUN_RADIUS*Math.exp(theta*Math.tan(GalacticConfig.PITCH))+radialOffset,theta,height);}
+    barPosition(x,y,z){const angle=GalacticConfig.BAR_ANGLE,c=Math.cos(angle),sn=Math.sin(angle);return [x*c+z*sn,y,-x*sn+z*c];}
+    guideCurves(){
+      const c=GalacticConfig,n=c.ARM_SEGMENTS;
+      const curves=this.#arms.map(arm=>({id:arm.id,points:Array.from({length:n+1},(_,i)=>this.armPosition(arm,c.ARM_START+(c.ARM_END-c.ARM_START)*i/n))}));
+      curves.push({id:GalaxyId.ORION,points:Array.from({length:n+1},(_,i)=>this.orionPosition(c.ORION_START+(c.ORION_END-c.ORION_START)*i/n))});
+      curves.push({id:GalaxyId.BAR,points:[this.barPosition(-c.BAR_LENGTH,0,0),this.barPosition(c.BAR_LENGTH,0,0)]});
+      return curves;
+    }
+    solarOrbit(){return Array.from({length:GalacticConfig.ORBIT_SEGMENTS},(_,i)=>this.polar(GalacticConfig.SUN_RADIUS,Config.TAU*i/GalacticConfig.ORBIT_SEGMENTS));}
+  }
+  class GalacticScene {
+    #geometry;#states;#guides;#solarOrbit;
+    constructor(geometry){
+      this.#geometry=geometry;
+      const c=GalacticConfig;
+      const states=[
+        this.#landmark(GalaxyId.CENTER,'銀河中心（いて座A*）','Galactic Center / Sagittarius A*','銀河中心',[0,0,0],color(1,.78,.43),'銀河中心を示す基準点。超大質量ブラックホールそのものの大きさは描画していません。'),
+        this.#landmark(GalaxyId.SUN,'太陽系','Solar System','恒星系',[c.SUN_RADIUS,0,0],color(.38,1,.79),'オリオン腕付近に位置します。太陽近傍へ移動すると、V3.0の局所恒星空間を探索できます。'),
+        this.#landmark(GalaxyId.BAR,'棒状構造','Central Bar','銀河構造',geometry.barPosition(c.BAR_LENGTH*c.BAR_LABEL_FRACTION,0,0),color(1,.7,.4),'銀河中心を横切る細長い恒星分布。長さ・角度は模式的な描画です。')
+      ];
+      for(const arm of geometry.arms){
+        const radius=c.ARM_START+(c.ARM_END-c.ARM_START)*arm.labelFraction;
+        states.push(this.#landmark(arm.id,arm.ja,arm.en,'渦巻腕',geometry.armPosition(arm,radius),arm.major?color(.66,.82,1):color(.84,.68,.87),'渦巻腕の代表位置を示します。曲線は模式的な近似で、観測された厳密な境界ではありません。'));
+      }
+      states.push(this.#landmark(GalaxyId.ORION,'オリオン腕','Orion Spur / Local Arm','局所渦巻腕',geometry.orionPosition(c.ORION_LABEL_ANGLE),color(.54,.89,1),'太陽系を含む局所的な恒星・星間ガスの構造。形状は模式的に描いています。'));
+      this.#states=Object.freeze(states);
+      this.#guides=Object.freeze(geometry.guideCurves().map(g=>Object.freeze({id:g.id,points:Object.freeze(g.points.map(p=>Object.freeze(p)))})));
+      this.#solarOrbit=Object.freeze(geometry.solarOrbit().map(p=>Object.freeze(p)));
+    }
+    #landmark(id,ja,en,kind,position,tint,description){
+      const p=Object.freeze(position),body=Object.freeze({id,ja,en,kind,tint:Object.freeze(tint),description});
+      return Object.freeze({body,position:p,actual:p,radius:GalacticConfig.MARKER_RADIUS,focusRadius:GalacticConfig.FOCUS_RADIUS});
+    }
+    get geometry(){return this.#geometry;}
+    get states(){return this.#states;}
+    get entries(){return this.#states.map(s=>s.body);}
+    get orbits(){return this.#guides;}
+    get orbitRevision(){return Scope.GALAXY;}
+    get solarOrbit(){return this.#solarOrbit;}
+    get scope(){return Scope.GALAXY;}
+    get system(){return null;}
+    get(id){return this.#states.find(s=>s.body.id===id);}
+    extent(){return GalacticConfig.DISK_RADIUS;}
+  }
+  // Generate the cloud once from a fixed seed; never imply individual catalogued stars.
+  class GalacticCloud {
+    #geometry;#rng;#data;#index=0;
+    constructor(geometry){this.#geometry=geometry;this.#rng=new Random(GalacticConfig.SEED);}
+    #next(){return this.#rng.next();}
+    #gauss(){
+      const v=Math.sqrt(-2*Math.log(Math.max(Number.EPSILON,1-this.#next())))*Math.cos(Config.TAU*this.#next());
+      return clamp(v,-GalacticConfig.GAUSS_LIMIT,GalacticConfig.GAUSS_LIMIT);
+    }
+    #mix(a,b,t){return a.map((v,i)=>v+(b[i]-v)*t);}
+    #particle(position,palette,alphaFactor){
+      const c=GalacticConfig,diffuse=this.#next()<c.DIFFUSE_CHANCE;
+      const size=(c.MIN_POINT_SIZE+(c.MAX_POINT_SIZE-c.MIN_POINT_SIZE)*this.#next()**3)*(diffuse?c.DIFFUSE_SCALE:1);
+      const alpha=(diffuse?c.DIFFUSE_ALPHA:c.POINT_ALPHA)*alphaFactor;
+      this.#data.set([...position,...palette,size,alpha],this.#index);
+      this.#index+=c.PARTICLE_STRIDE;
+    }
+    #disk(){
+      const c=GalacticConfig;
+      for(let i=0;i<c.DISK_PARTICLES;i++){
+        let radius;
+        do{radius=-c.DISK_SCALE*Math.log(Math.max(Number.EPSILON,(1-this.#next())*(1-this.#next())));}while(radius>c.DISK_RADIUS);
+        const theta=this.#next()*Config.TAU,thickness=c.DISK_HEIGHT*(this.#next()<c.THICK_DISK_CHANCE?c.THICK_DISK_FACTOR:1);
+        const tint=this.#mix(c.STAR_COLOR_WARM,c.STAR_COLOR_WHITE,this.#next()*c.DISK_COLOR_MIX);
+        this.#particle(this.#geometry.polar(radius,theta,this.#gauss()*thickness),tint,c.DISK_ALPHA_FACTOR);
+      }
+    }
+    #armTint(){
+      const c=GalacticConfig;
+      return this.#next()<c.STAR_FORMATION_CHANCE?c.STAR_COLOR_PINK:this.#mix(c.STAR_COLOR_COOL,c.STAR_COLOR_WHITE,this.#next()*c.ARM_COLOR_MIX);
+    }
+    #spiral(arm){
+      const c=GalacticConfig,count=arm.major?c.MAJOR_PARTICLES:c.MINOR_PARTICLES;
+      for(let i=0;i<count;i++){
+        const t=this.#next(),radius=c.ARM_START+(c.ARM_END-c.ARM_START)*t;
+        const spread=c.ARM_WIDTH*(arm.major?1:c.MINOR_ARM_WIDTH)*(1+c.ARM_WIDTH_WAVE*Math.sin(t*c.ARM_WIDTH_FREQUENCY+arm.phase));
+        const r=clamp(radius+this.#gauss()*spread,c.ARM_START/2,c.DISK_RADIUS);
+        const theta=this.#geometry.armAngle(arm,radius)+this.#gauss()*spread/r;
+        const edge=Math.min(1,Math.min(t,1-t)*c.ARM_EDGE_FACTOR+c.ARM_EDGE_MIN);
+        const density=1-c.ARM_DENSITY_WAVE*(1+Math.sin(t*c.ARM_DENSITY_FREQUENCY+arm.phase))/2;
+        this.#particle(this.#geometry.polar(r,theta,this.#gauss()*c.ARM_HEIGHT),this.#armTint(),edge*density);
+      }
+    }
+    #orion(){
+      const c=GalacticConfig;
+      for(let i=0;i<c.ORION_PARTICLES;i++){
+        const theta=c.ORION_START+this.#next()*(c.ORION_END-c.ORION_START);
+        this.#particle(this.#geometry.orionPosition(theta,this.#gauss()*c.ARM_HEIGHT,this.#gauss()*c.ARM_WIDTH*c.ORION_WIDTH_FACTOR),this.#armTint(),c.ORION_ALPHA_FACTOR);
+      }
+    }
+    #central(){
+      const c=GalacticConfig;
+      for(let i=0;i<c.BULGE_PARTICLES;i++){
+        const v=c.BULGE_RADII.map(axis=>this.#gauss()*axis);
+        const tint=this.#mix(c.STAR_COLOR_WARM,c.STAR_COLOR_WHITE,this.#next()*c.CORE_COLOR_MIX);
+        this.#particle(this.#geometry.barPosition(...v),tint,c.CORE_ALPHA_FACTOR);
+      }
+      for(let i=0;i<c.BAR_PARTICLES;i++){
+        const x=(this.#next()*2-1)*c.BAR_LENGTH,y=this.#gauss()*c.BAR_HEIGHT,z=this.#gauss()*c.BAR_WIDTH;
+        this.#particle(this.#geometry.barPosition(x,y,z),c.STAR_COLOR_WARM,c.CORE_ALPHA_FACTOR);
+      }
+    }
+    generate(){
+      const c=GalacticConfig,total=c.DISK_PARTICLES+c.BULGE_PARTICLES+c.BAR_PARTICLES+c.ORION_PARTICLES+
+        this.#geometry.arms.reduce((sum,arm)=>sum+(arm.major?c.MAJOR_PARTICLES:c.MINOR_PARTICLES),0);
+      this.#rng=new Random(c.SEED);this.#index=0;this.#data=new Float32Array(total*c.PARTICLE_STRIDE);
+      this.#disk();for(const arm of this.#geometry.arms)this.#spiral(arm);this.#orion();this.#central();
+      if(this.#index!==this.#data.length)throw new Error('Galaxy particle count mismatch');
+      return this.#data;
+    }
+  }
+  // Distances are heliocentric kpc; longitude and latitude follow Galactic coordinates.
+  // Source: McConnachie (2012), AJ 144:4, Table 2. Radii and tilts are glyph parameters.
+  const makeGroupGalaxy=(id,ja,en,kind,l,b,kpc,radius,tilt,yaw,association)=>
+    Object.freeze({id,ja,en,kind,l,b,kpc,radius,tilt,yaw,association,
+      tint:kind===GroupType.SPIRAL||kind===GroupType.BARRED?GroupConfig.TINT_SPIRAL:
+        kind===GroupType.IRREGULAR||kind===GroupType.TRANSITION?GroupConfig.TINT_IRREGULAR:GroupConfig.TINT_DWARF});
+  const LocalGroupEntries=Object.freeze([
+    makeGroupGalaxy(GroupId.MW,'天の川銀河','Milky Way',GroupType.BARRED,null,null,null,.050,0,0,'天の川銀河'),
+    makeGroupGalaxy(GroupId.M31,'アンドロメダ銀河','M31 / Andromeda',GroupType.SPIRAL,121.2,-21.6,783,.095,56,29,'アンドロメダ銀河'),
+    makeGroupGalaxy(GroupId.M33,'さんかく座銀河','M33 / Triangulum',GroupType.SPIRAL,133.6,-31.3,809,.036,31,-40,'局部銀河群'),
+    makeGroupGalaxy('group-lmc','大マゼラン雲','LMC',GroupType.IRREGULAR,280.5,-32.9,51,.013,40,15,'天の川近傍'),
+    makeGroupGalaxy('group-smc','小マゼラン雲','SMC',GroupType.IRREGULAR,302.8,-44.3,64,.009,30,30,'天の川近傍'),
+    makeGroupGalaxy('group-draco','りゅう座矮小銀河','Draco',GroupType.SPHEROIDAL,86.4,34.7,76,.004,30,20,'天の川近傍'),
+    makeGroupGalaxy('group-ursa','こぐま座矮小銀河','Ursa Minor',GroupType.SPHEROIDAL,105.0,44.8,76,.004,20,15,'天の川近傍'),
+    makeGroupGalaxy('group-sculptor','ちょうこくしつ座矮小銀河','Sculptor',GroupType.SPHEROIDAL,287.5,-83.2,86,.005,48,25,'天の川近傍'),
+    makeGroupGalaxy('group-sextans','ろくぶんぎ座矮小銀河','Sextans I',GroupType.SPHEROIDAL,243.5,42.3,86,.004,22,10,'天の川近傍'),
+    makeGroupGalaxy('group-carina','りゅうこつ座矮小銀河','Carina',GroupType.SPHEROIDAL,260.1,-22.2,105,.004,30,15,'天の川近傍'),
+    makeGroupGalaxy('group-fornax','ろ座矮小銀河','Fornax',GroupType.SPHEROIDAL,237.1,-65.7,147,.006,40,35,'天の川近傍'),
+    makeGroupGalaxy('group-leoi','しし座I','Leo I',GroupType.SPHEROIDAL,226.0,49.1,254,.004,35,60,'天の川近傍'),
+    makeGroupGalaxy('group-m32','M32','M32 / NGC 221',GroupType.ELLIPTICAL,121.2,-22.0,805,.008,35,45,'M31近傍'),
+    makeGroupGalaxy('group-m110','M110','NGC 205',GroupType.ELLIPTICAL,120.7,-21.1,824,.010,52,25,'M31近傍'),
+    makeGroupGalaxy('group-ngc147','NGC 147','NGC 147',GroupType.ELLIPTICAL,119.8,-14.3,676,.006,35,20,'M31近傍'),
+    makeGroupGalaxy('group-ngc185','NGC 185','NGC 185',GroupType.ELLIPTICAL,120.8,-14.5,617,.006,44,50,'M31近傍'),
+    makeGroupGalaxy('group-ic10','IC 10','IC 10',GroupType.IRREGULAR,119.0,-3.3,794,.007,43,15,'M31近傍'),
+    makeGroupGalaxy('group-ngc6822','バーナード銀河','NGC 6822',GroupType.IRREGULAR,25.4,-18.4,459,.010,30,45,'局部銀河群'),
+    makeGroupGalaxy('group-ic1613','IC 1613','IC 1613',GroupType.IRREGULAR,129.7,-60.6,755,.009,40,65,'局部銀河群'),
+    makeGroupGalaxy('group-wlm','WLM銀河','Wolf–Lundmark–Melotte',GroupType.IRREGULAR,75.9,-73.6,933,.008,35,20,'局部銀河群'),
+    makeGroupGalaxy('group-phoenix','ほうおう座矮小銀河','Phoenix',GroupType.TRANSITION,272.2,-68.9,415,.004,25,50,'局部銀河群'),
+    makeGroupGalaxy('group-leoa','しし座A','Leo A',GroupType.IRREGULAR,196.9,52.4,798,.005,30,15,'局部銀河群'),
+    makeGroupGalaxy('group-cetus','くじら座矮小銀河','Cetus',GroupType.SPHEROIDAL,101.5,-72.9,755,.005,40,30,'局部銀河群')
+  ]);
+  class LocalGroupScene {
+    #states;#index;#lines;#extent;
+    constructor(entries){
+      this.#states=Object.freeze(entries.map(body=>this.#state(body)));
+      this.#index=new Map(this.#states.map(state=>[state.body.id,state]));
+      if(this.#index.size!==entries.length||!this.#index.has(GroupId.MW))throw new Error('Invalid Local Group catalog');
+      const center=this.#index.get(GroupId.MW).position;
+      this.#lines=Object.freeze(this.#states.filter(s=>s.body.id!==GroupId.MW).map(s=>Object.freeze({
+        id:s.body.id,points:Object.freeze([center,s.position])
+      })));
+      this.#extent=Math.max(...this.#states.map(s=>Vector.norm(s.position)+s.radius));
+    }
+    #state(body){
+      const c=GroupConfig,origin=body.id===GroupId.MW;
+      if(!origin&&(!Number.isFinite(body.kpc)||body.kpc<=0||!Number.isFinite(body.l)||body.l<0||body.l>=360||!Number.isFinite(body.b)||Math.abs(body.b)>90))throw new Error('Invalid galaxy coordinates: '+body.id);
+      // Galactic center is the origin; Sun lies on +X. +Y is Galactic north.
+      const d=origin?0:body.kpc*c.MLY_PER_KPC,l=deg(body.l||0),b=deg(body.b||0);
+      const p=Object.freeze(origin?[0,0,0]:[GalacticConfig.SUN_RADIUS/c.KLY_PER_MLY-d*Math.cos(b)*Math.cos(l),d*Math.sin(b),d*Math.cos(b)*Math.sin(l)]);
+      return Object.freeze({body,position:p,actual:p,radius:body.radius,focusRadius:body.radius});
+    }
+    get states(){return this.#states;}
+    get entries(){return this.#states.map(s=>s.body);}
+    get orbits(){return this.#lines;}
+    get orbitRevision(){return Scope.GROUP;}
+    get scope(){return Scope.GROUP;}
+    get system(){return null;}
+    get(id){return this.#index.get(id);}
+    extent(){return this.#extent;}
+  }
+  // Deterministic, original 3D glyphs: no claim of measured stellar positions.
+  class GalaxyGlyphFactory {
+    #rng;
+    constructor(seed){this.#rng=new Random(seed);}
+    #random(){return this.#rng.next();}
+    #signed(){return this.#random()*2-1;}
+    #spiral(i,count,barred){
+      const c=GroupConfig,t=i/count;
+      if(t<c.CORE_FRACTION){
+        const r=c.CORE_RADIUS*this.#random()**2,a=this.#random()*Config.TAU;
+        return {v:[r*Math.cos(a),r*this.#signed()*c.BULGE_THICKNESS,r*Math.sin(a)*(barred ? c.BAR_AXIS_RATIO : 1)],core:true};
+      }
+      const r=c.CORE_RADIUS*c.ARM_INNER_RATIO+(1-c.CORE_RADIUS*c.ARM_INNER_RATIO)*this.#random()**c.ARM_RADIAL_EXPONENT;
+      const arms=barred?c.BAR_ARM_COUNT:c.SPIRAL_ARM_COUNT;
+      const a=t<c.CORE_FRACTION+c.DISK_FRACTION?this.#random()*Config.TAU:
+        (i%arms)*Config.TAU/arms+c.ARM_TWIST*Math.log(1+r)+this.#signed()*c.ARM_SPREAD;
+      return {v:[r*Math.cos(a),this.#signed()*c.DISK_THICKNESS,r*Math.sin(a)],core:false};
+    }
+    #dwarf(irregular){
+      const c=GroupConfig,a=this.#random()*Config.TAU,y=this.#signed(),r=this.#random()**c.DWARF_RADIAL_EXPONENT,q=Math.sqrt(1-y*y);
+      const variation=irregular?1+c.IRREGULAR_VARIATION*Math.sin(a*c.IRREGULAR_LOBES):1;
+      return {v:[r*q*Math.cos(a)*variation,r*y*(irregular?c.IRREGULAR_FLATTENING:c.ELLIPTICAL_FLATTENING),r*q*Math.sin(a)],core:r<c.CORE_RADIUS};
+    }
+    #rotate(v,body){
+      const t=deg(body.tilt),a=deg(body.yaw),[x,y,z]=v;
+      const yy=y*Math.cos(t)-z*Math.sin(t),zz=y*Math.sin(t)+z*Math.cos(t);
+      return [x*Math.cos(a)+zz*Math.sin(a),yy,-x*Math.sin(a)+zz*Math.cos(a)];
+    }
+    build(state){
+      const c=GroupConfig,body=state.body,spiral=body.kind===GroupType.SPIRAL||body.kind===GroupType.BARRED;
+      const irregular=body.kind===GroupType.IRREGULAR||body.kind===GroupType.TRANSITION;
+      const count=spiral?c.SPIRAL_POINTS:irregular?c.IRREGULAR_POINTS:c.DWARF_POINTS;
+      const core=[],outer=[];
+      for(let i=0;i<count;i++){
+        const point=spiral?this.#spiral(i,count,body.kind===GroupType.BARRED):this.#dwarf(irregular);
+        (point.core?core:outer).push(...Vector.mul(this.#rotate(point.v,body),state.radius));
+      }
+      return {core:new Float32Array(core),outer:new Float32Array(outer),spiral};
+    }
+  }
+  class LocalGroupGlyphRenderer {
+    #glyphs=new Map();
+    #glyph(state){
+      if(!this.#glyphs.has(state.body.id)){
+        const seed=Array.from(state.body.id).reduce((s,ch)=>Math.imul(s,31)+ch.charCodeAt(0),GroupConfig.SEED);
+        this.#glyphs.set(state.body.id,new GalaxyGlyphFactory(seed).build(state));
+      }
+      return this.#glyphs.get(state.body.id);
+    }
+    #rgb(tint,alpha=1){return 'rgba('+tint.map(v=>Math.round(v*255)).join(',')+','+alpha+')';}
+    #drawPoints(ctx,points,m,center,projection,gain,width,height,tint,alpha){
+      const c=GroupConfig;
+      ctx.fillStyle=this.#rgb(tint,alpha);
+      for(let i=0;i<points.length;i+=3){
+        const x=center[0]+points[i],y=center[1]+points[i+1],z=center[2]+points[i+2];
+        const w=m[3]*x+m[7]*y+m[11]*z+m[15],d=m[2]*x+m[6]*y+m[10]*z+m[14];
+        if(w<=0||d<-w||d>w)continue;
+        const sx=((m[0]*x+m[4]*y+m[8]*z+m[12])/w*.5+.5)*width;
+        const sy=(.5-(m[1]*x+m[5]*y+m[9]*z+m[13])/w*.5)*height;
+        const px=projection.x+(sx-projection.x)*gain,py=projection.y+(sy-projection.y)*gain;
+        if(px<0||py<0||px>width||py>height)continue;
+        ctx.fillRect(px-c.POINT_PX/2,py-c.POINT_PX/2,c.POINT_PX,c.POINT_PX);
+      }
+    }
+    render(ctx,state,projection,radius,matrices,wire,width,height){
+      const c=GroupConfig,glyph=this.#glyph(state),min=glyph.spiral?c.SPIRAL_MIN_PX:c.DWARF_MIN_PX;
+      const gain=Math.max(1,min/Math.max(radius,Number.EPSILON)),r=Math.max(radius,min);
+      if(projection.x<-r||projection.y<-r||projection.x>width+r||projection.y>height+r)return;
+      const center=Vector.sub(state.position,matrices.origin),tint=wire?c.TINT_WIRE:state.body.tint;
+      // Compensate for density so distant symbols retain a visible luminous gradient.
+      const count=(glyph.core.length+glyph.outer.length)/3;
+      const density=count*c.POINT_PX**2/(Math.PI*r*r);
+      const alpha=clamp(1/(density*(glyph.spiral?c.SPIRAL_DENSITY_DIVISOR:c.DWARF_DENSITY_DIVISOR)),c.MIN_POINT_ALPHA,c.MAX_POINT_ALPHA);
+      const coreColor=wire?c.TINT_WIRE:c.TINT_CORE;
+      ctx.save();ctx.globalCompositeOperation='lighter';
+      const glow=Math.max(c.MIN_GLOW_RADIUS,r*c.GLOW_FACTOR);
+      if(glow<Math.max(width,height)){
+        const gradient=ctx.createRadialGradient(projection.x,projection.y,0,projection.x,projection.y,glow);
+        gradient.addColorStop(0,this.#rgb(coreColor,c.GLOW_ALPHA));gradient.addColorStop(1,this.#rgb(tint,0));
+        ctx.fillStyle=gradient;ctx.fillRect(projection.x-glow,projection.y-glow,glow*2,glow*2);
+      }
+      this.#drawPoints(ctx,glyph.outer,matrices.vp,center,projection,gain,width,height,tint,alpha);
+      this.#drawPoints(ctx,glyph.core,matrices.vp,center,projection,gain,width,height,coreColor,alpha);
+      ctx.restore();
+    }
+  }
+  // The input facts are approximate J2000 equatorial directions and distances in Mpc.
+  // Near groups use a representative member; distant clusters use Table E11 centers.
+  const makeLargeBody=(id,ja,en,kind,ra,dec,mpc,radius,source,webOnly=false)=>
+    Object.freeze({id,ja,en,kind,ra,dec,mpc,radius,source,webOnly,
+      tint:id===LargeId.LOCAL?LargeConfig.LOCAL_TINT:kind===LargeType.CLUSTER?LargeConfig.CLUSTER_TINT:LargeConfig.GROUP_TINT});
+  const nearGroup=(id,ja,en,ra,dec,mpc,radius,kind=LargeType.GROUP)=>makeLargeBody(id,ja,en,kind,ra,dec,mpc,radius,LargeSource.NEAR);
+  const distantCluster=(id,ja,en,ra,dec,mpc,radius,webOnly=false)=>makeLargeBody(id,ja,en,LargeType.CLUSTER,ra,dec,mpc,radius,LargeSource.DISTANT,webOnly);
+  const LargeEntries=Object.freeze([
+    makeLargeBody(LargeId.LOCAL,'局部銀河群','Local Group',LargeType.GROUP,null,null,0,3.1,LargeSource.LOCAL),
+    nearGroup('large-ic342','IC 342群','IC 342 Group',3.7801,68.0961,3.28,1.3),
+    nearGroup('large-scl','ちょうこくしつ座銀河群','Sculptor Group / NGC 253',.7925,-25.2884,3.70,1.8),
+    nearGroup('large-m81','M81銀河群','M81 Group',9.9259,69.0653,3.70,1.5),
+    nearGroup('large-cena','ケンタウルス座A・M83群','Cen A / M83 Group',13.4245,-43.0181,3.68,2.2),
+    nearGroup('large-cvni','りょうけん座I群','Canes Venatici I / M94',12.8481,41.1203,4.41,1.9),
+    nearGroup('large-m101','M101銀河群','M101 Group',14.0535,54.3490,6.95,1.5),
+    nearGroup('large-cvnii','りょうけん座II群','Canes Venatici II / M106',12.3160,47.3039,7.66,2.1),
+    nearGroup('large-m51','M51銀河群','M51 Group',13.4980,47.1952,8.40,1.6),
+    nearGroup('large-ngc1023','NGC 1023群','NGC 1023 Group',2.6733,39.0633,9.70,1.5),
+    nearGroup('large-m74','M74銀河群','M74 Group',1.6116,15.7835,10.19,1.8),
+    nearGroup('large-leom96','しし座I・M96群','Leo I / M96 subgroup',10.7794,11.8199,10.42,1.9),
+    nearGroup('large-leom66','しし座I・M66群','Leo I / M66 subgroup',11.3375,12.9916,11.12,1.8),
+    nearGroup('large-m77','M77銀河群','M77 Group',2.7113,-.0133,12.94,2.1),
+    nearGroup('large-umas','おおぐま座I南群','Ursa Major I South',11.5430,53.0679,16.39,2.5),
+    nearGroup('large-virgo','おとめ座銀河団','Virgo Cluster / M87',12.5138,12.3905,17.22,6.5,LargeType.CLUSTER),
+    nearGroup('large-dorado','かじき座銀河群','Dorado Group / NGC 1566',4.3334,-54.9378,17.90,2.4),
+    nearGroup('large-uman','おおぐま座I北群','Ursa Major I North',11.8969,52.3267,19.02,2.5),
+    nearGroup('large-fornax','ろ座銀河団','Fornax Cluster / NGC 1399',3.6414,-35.4506,21.10,4.1,LargeType.CLUSTER),
+    nearGroup('large-eridanus','エリダヌス座銀河群','Eridanus Group / NGC 1232',3.1626,-20.5790,21.53,3.0),
+    distantCluster('large-centaurus','ケンタウルス座銀河団','Centaurus / Abell 3526',12+48.9/60,-(41+18/60),44.7,7.0),
+    distantCluster('large-hydra','うみへび座銀河団','Hydra / Abell 1060',10+36.9/60,-(27+32/60),60.2,6.0),
+    distantCluster('large-norma','じょうぎ座銀河団','Norma / Abell 3627',16+15.5/60,-(60+54/60),62.8,8.0),
+    distantCluster('large-perseus','ペルセウス座銀河団','Perseus / Abell 426',3+18.6/60,41+32/60,73,9.0),
+    distantCluster('large-coma','かみのけ座銀河団','Coma / Abell 1656',12+59.8/60,27+58/60,88.6,10.0),
+    distantCluster('large-hercules','ヘルクレス座銀河団','Hercules / Abell 2151/2',16+5.2/60,17+43/60,148,11.0,true),
+    distantCluster('large-corona','かんむり座銀河団','Corona Borealis / Abell 2065',15+22.7/60,27+43/60,288,13.0,true)
+  ]);
+  class GalacticCoordinates {
+    // Standard ICRS equatorial to Galactic Cartesian rotation (rows).
+    static #rotation=Object.freeze([
+      Object.freeze([-.0548755604,-.8734370902,-.4838350155]),
+      Object.freeze([.4941094279,-.4448296300,.7469822445]),
+      Object.freeze([-.8676661490,-.1980763734,.4559837762])
+    ]);
+    static position(ra,dec,distance){
+      if(![ra,dec,distance].every(Number.isFinite)||ra<0||ra>=Config.RA_HOURS||Math.abs(dec)>Config.MAX_DECLINATION||distance<0)throw new RangeError('Invalid equatorial coordinates');
+      const a=deg(ra*Config.DEGREES_PER_RA_HOUR),b=deg(dec);
+      const v=[Math.cos(b)*Math.cos(a),Math.cos(b)*Math.sin(a),Math.sin(b)];
+      const [gx,gy,gz]=this.#rotation.map(r=>Vector.dot(r,v)*distance);
+      // Match V5.0: Galactic north +Y, Galactic center direction -X, l=90 +Z.
+      return [GalacticConfig.SUN_RADIUS/GroupConfig.KLY_PER_MLY-gx,gz,gy];
+    }
+  }
+  class LargeScaleScene {
+    #states;#index;#lines;#extent;#scope;
+    constructor(entries,scope){
+      if(!ScopeRules.large(scope))throw new Error('Invalid large scale scope');
+      this.#scope=scope;
+      this.#states=Object.freeze(entries.filter(b=>scope===Scope.WEB||!b.webOnly).map(body=>{
+        const distance=body.mpc*LargeConfig.MLY_PER_MPC;
+        const position=Object.freeze(body.id===LargeId.LOCAL?[0,0,0]:GalacticCoordinates.position(body.ra,body.dec,distance));
+        return Object.freeze({body,position,actual:position,radius:body.radius,focusRadius:body.radius});
+      }));
+      this.#index=new Map(this.#states.map(state=>[state.body.id,state]));
+      if(this.#index.size!==this.#states.length||!this.#index.has(LargeId.LOCAL))throw new Error('Invalid large-scale catalog');
+      const center=this.#index.get(LargeId.LOCAL).position;
+      this.#lines=Object.freeze(this.#states.filter(s=>s.body.id!==LargeId.LOCAL).map(s=>Object.freeze({
+        id:s.body.id,points:Object.freeze([center,s.position])
+      })));
+      this.#extent=Math.max(scope===Scope.WEB?LargeConfig.WEB_RADIUS:0,...this.#states.map(s=>Vector.norm(s.position)+s.radius));
+    }
+    get states(){return this.#states;}
+    get entries(){return this.#states.map(s=>s.body);}
+    get orbits(){return this.#lines;}
+    get scope(){return this.#scope;}
+    get orbitRevision(){return this.#scope;}
+    get system(){return null;}
+    get(id){return this.#index.get(id);}
+    extent(){return this.#extent;}
+  }
+  // Shared fast perspective projection for point populations. Every source
+  // point stays in 3D; only the optional minimum glyph footprint is inflated.
+  class PointProjection {
+    #m;#offset;#width;#height;
+    constructor(matrices,width,height){
+      this.#m=matrices.vp;this.#width=width;this.#height=height;
+      const m=this.#m,o=matrices.origin;
+      this.#offset=[0,1,2,3].map(i=>m[12+i]-m[i]*o[0]-m[4+i]*o[1]-m[8+i]*o[2]);
+    }
+    paint(ctx,points,style,center=null,screen=null,gain=1,slice=Infinity){
+      const m=this.#m,t=this.#offset,w=this.#width,h=this.#height,half=style.size/2;
+      const ox=center?.[0]||0,oy=center?.[1]||0,oz=center?.[2]||0;
+      ctx.fillStyle=style.color;let painted=0;
+      for(let i=0;i<points.length;i+=3){
+        const x=points[i]+ox,y=points[i+1]+oy,z=points[i+2]+oz;
+        if(Math.abs(y)>slice)continue;
+        const d=m[3]*x+m[7]*y+m[11]*z+t[3],depth=m[2]*x+m[6]*y+m[10]*z+t[2];
+        if(d<=0||depth<-d||depth>d)continue;
+        let px=((m[0]*x+m[4]*y+m[8]*z+t[0])/d*.5+.5)*w;
+        let py=(.5-(m[1]*x+m[5]*y+m[9]*z+t[1])/d*.5)*h;
+        if(screen&&gain!==1){px=screen.x+(px-screen.x)*gain;py=screen.y+(py-screen.y)*gain;}
+        if(px<-half||py<-half||px>w+half||py>h+half)continue;
+        ctx.fillRect(px-half,py-half,style.size,style.size);painted++;
+      }
+      return painted;
+    }
+  }
+  class ClusterGlyphFactory {
+    #localPoints;
+    constructor(localGroup){
+      this.#localPoints=new Float32Array(localGroup.states.flatMap(state=>state.position));
+    }
+    build(state){
+      if(state.body.id===LargeId.LOCAL)return this.#localPoints.slice();
+      const c=LargeConfig,seed=Array.from(state.body.id).reduce((n,ch)=>Math.imul(n,31)+ch.charCodeAt(0),c.SEED),random=new Random(seed);
+      const count=state.body.kind===LargeType.CLUSTER?c.CLUSTER_POINTS:c.GROUP_POINTS,out=new Float32Array(count*3);
+      for(let i=0;i<count;i++){
+        const r=state.radius*(random.next()<c.CLOUD_CORE_PROBABILITY?random.next()**c.CLOUD_CORE_EXPONENT:random.next()**(1/3));
+        const phi=random.next()*Config.TAU,y=random.next()*2-1,q=Math.sqrt(1-y*y);
+        out.set([r*q*Math.cos(phi),r*y*c.CLOUD_FLATTENING,r*q*Math.sin(phi)],i*3);
+      }
+      return out;
+    }
+  }
+  class ClusterGlyphRenderer {
+    #factory;#cache=new Map();
+    constructor(factory){this.#factory=factory;}
+    footprint(state,radius){return Math.max(radius,state.body.kind===LargeType.CLUSTER?LargeConfig.CLUSTER_MIN_PX:LargeConfig.GROUP_MIN_PX);}
+    #rgb(tint,alpha){return 'rgba('+tint.map(v=>Math.round(v*255)).join(',')+','+alpha+')';}
+    render(ctx,state,p,radius,projection,wire,width,height){
+      const c=LargeConfig,r=this.footprint(state,radius);
+      if(p.x<-r||p.y<-r||p.x>width+r||p.y>height+r)return;
+      if(!this.#cache.has(state.body.id))this.#cache.set(state.body.id,this.#factory.build(state));
+      const points=this.#cache.get(state.body.id),tint=wire?c.WIRE_TINT:state.body.tint;
+      const gain=r/Math.max(radius,c.MIN_VISIBLE_RADIUS);
+      const alpha=clamp(Math.PI*r*r/(points.length/3*c.CLOUD_POINT_PX**2),c.MIN_CLOUD_ALPHA,c.MAX_CLOUD_ALPHA);
+      ctx.save();ctx.globalCompositeOperation='lighter';
+      if(r<Math.max(width,height)){
+        const gradient=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,r);
+        gradient.addColorStop(0,this.#rgb(tint,c.CLOUD_GLOW_ALPHA));gradient.addColorStop(1,this.#rgb(tint,0));
+        ctx.fillStyle=gradient;ctx.fillRect(p.x-r,p.y-r,r*2,r*2);
+      }
+      projection.paint(ctx,points,{color:this.#rgb(tint,alpha),size:c.CLOUD_POINT_PX},state.position,p,gain);
+      ctx.restore();
+    }
+  }
+  // Independent geometric illustration: jittered void seeds and sampled
+  // near-equidistant walls (two cells), filaments (three), and knots (four).
+  // No fitting to catalog coordinates, simulated gravity, or survey data.
+  class CosmicWebModel {
+    #sites;#side;#min;#cloud=null;
+    #createSites(rng){
+      const c=WebConfig,limit=Math.ceil(LargeConfig.WEB_RADIUS/c.SITE_CELL)+c.SEARCH_RADIUS;
+      this.#min=-limit;this.#side=limit*2+1;
+      const side=this.#side,sites=new Float32Array(side**3*3);
+      for(let x=0;x<side;x++)for(let y=0;y<side;y++)for(let z=0;z<side;z++){
+        const i=((x*side+y)*side+z)*3;
+        sites[i]=(x+this.#min+(rng.next()-.5)*c.SITE_JITTER)*c.SITE_CELL;
+        sites[i+1]=(y+this.#min+(rng.next()-.5)*c.SITE_JITTER)*c.SITE_CELL;
+        sites[i+2]=(z+this.#min+(rng.next()-.5)*c.SITE_JITTER)*c.SITE_CELL;
+      }
+      this.#sites=sites;
+    }
+    #nearestFour(x,y,z){
+      const c=WebConfig,s=this.#side,sites=this.#sites,r=c.SEARCH_RADIUS;
+      const ix=Math.round(x/c.SITE_CELL)-this.#min,iy=Math.round(y/c.SITE_CELL)-this.#min,iz=Math.round(z/c.SITE_CELL)-this.#min;
+      let a=Infinity,b=Infinity,d=Infinity,e=Infinity;
+      // Padding guarantees a full search neighborhood for every candidate
+      // inside the model sphere; avoid repeated bound checks in the hot loop.
+      const iEnd=ix+r,jEnd=iy+r,kEnd=iz+r,kStart=iz-r;
+      for(let i=ix-r;i<=iEnd;i++)
+        for(let j=iy-r;j<=jEnd;j++){
+          const row=(i*s+j)*s;
+          for(let k=kStart;k<=kEnd;k++){
+            const n=(row+k)*3,xx=x-sites[n],yy=y-sites[n+1],zz=z-sites[n+2],dist=xx*xx+yy*yy+zz*zz;
+            if(dist<a){e=d;d=b;b=a;a=dist;}else if(dist<b){e=d;d=b;b=dist;}else if(dist<d){e=d;d=dist;}else if(dist<e)e=dist;
+          }
+        }
+      const nearest=Math.sqrt(a);
+      return [Math.sqrt(b)-nearest,Math.sqrt(d)-nearest,Math.sqrt(e)-nearest];
+    }
+    generate(){
+      if(this.#cloud)return this.#cloud;
+      const c=WebConfig,r=LargeConfig.WEB_RADIUS,rng=new Random(c.SEED);
+      this.#createSites(rng);const sheets=[],filaments=[],knots=[];let total=0;
+      for(let i=0;i<c.CANDIDATES&&total<c.MAX_POINTS;i++){
+        const x=(rng.next()*2-1)*r,y=(rng.next()*2-1)*r,z=(rng.next()*2-1)*r;
+        if(x*x+y*y+z*z>r*r)continue;
+        const [wall,filament,knot]=this.#nearestFour(x,y,z);
+        if(knot<c.KNOT_WIDTH&&filament<c.FILAMENT_WIDTH)knots.push(x,y,z);
+        else if(filament<c.FILAMENT_WIDTH)filaments.push(x,y,z);
+        else if(wall<c.SHEET_WIDTH&&rng.next()<c.SHEET_PROBABILITY)sheets.push(x,y,z);
+        else continue;
+        total++;
+      }
+      this.#cloud=Object.freeze({sheets:new Float32Array(sheets),filaments:new Float32Array(filaments),knots:new Float32Array(knots),count:total});
+      return this.#cloud;
+    }
+  }
+  class CosmicWebRenderer {
+    #model;
+    constructor(model){this.#model=model;}
+    render(ctx,projection,wire,sliced){
+      const c=WebConfig,cloud=this.#model.generate(),slice=sliced?c.SLICE_HALF_THICKNESS:Infinity;
+      const draw=(points,style)=>projection.paint(ctx,points,{color:wire?style.wire:style.color,size:style.size},null,null,1,slice);
+      ctx.save();ctx.globalCompositeOperation='lighter';
+      draw(cloud.sheets,c.SHEET_STYLE);draw(cloud.filaments,c.FILAMENT_STYLE);draw(cloud.knots,c.KNOT_STYLE);
+      ctx.restore();
+    }
+  }
+  class OrbitCamera {
+    #target=[0,0,0];#yaw=Config.INIT_YAW;#pitch=Config.INIT_PITCH;#roll=0;#distance=30;#tracking=null;#viewSize=[1,1];#preset='太陽系全体';#kind='overview';#fitRadius=null;#focusFloor=Config.MIN_DISTANCE;#scope=Scope.SOLAR;
+    get distance(){return this.#distance;}
+    get tracking(){return this.#tracking;}
+    get preset(){return this.#preset;}
+    get kind(){return this.#kind;}
+    get zoomLimit(){return this.#focusFloor;}
+    get target(){return this.#target.slice();}
+    setScope(scope){this.#scope=scope;this.#focusFloor=ScopeRules.min(scope);}
+    #maximumDistance(){return ScopeRules.max(this.#scope);}
+    #minimumDistance(){return ScopeRules.min(this.#scope);}
+    resize(w,h){this.#viewSize=[Math.max(w,1),Math.max(h,1)];if(this.#fitRadius!==null)this.#fit(this.#fitRadius);}
+    orbit(dx,dy){this.#yaw=(this.#yaw+dx)%Config.TAU;this.#pitch=clamp(this.#pitch+dy,-Config.PITCH_MAX,Config.PITCH_MAX);}
+    rotateRoll(delta){this.#roll=(this.#roll+delta)%Config.TAU;}
+    zoom(factor){if(Number.isFinite(factor)&&factor>0){this.#fitRadius=null;this.#distance=clamp(this.#distance*factor,this.#focusFloor,this.#maximumDistance());}}
+    #basis(){
+      const d=[Math.cos(this.#pitch)*Math.sin(this.#yaw),Math.sin(this.#pitch),Math.cos(this.#pitch)*Math.cos(this.#yaw)];
+      const right=Vector.unit(Vector.cross([0,1,0],d));
+      const up=Vector.cross(d,right),c=Math.cos(this.#roll),s=Math.sin(this.#roll);
+      return {direction:d,right:Vector.add(Vector.mul(right,c),Vector.mul(up,s)),up:Vector.add(Vector.mul(up,c),Vector.mul(right,-s))};
+    }
+    pan(dx,dy){
+      const {right,up}=this.#basis();
+      const size=2*this.#distance*Math.tan(Config.FOV/2)/this.#viewSize[1]*Config.PAN_SENSITIVITY;
+      this.#target=Vector.add(this.#target,Vector.add(Vector.mul(right,-dx*size),Vector.mul(up,dy*size)));
+      this.#tracking=null;this.#preset='自由視点';this.#kind='free';this.#fitRadius=null;this.#focusFloor=this.#minimumDistance();
+    }
+    fitDistance(radius){
+      const aspect=this.#viewSize[0]/this.#viewSize[1];
+      const half=Math.atan(Math.tan(Config.FOV/2)*Math.min(1,aspect));
+      return radius/Math.sin(half)*Config.FIT_FACTOR;
+    }
+    #fit(radius){this.#fitRadius=radius;this.#distance=clamp(this.fitDistance(radius),this.#focusFloor,this.#maximumDistance());}
+    applyJourney(pose){
+      this.#scope=pose.scope;this.#target=pose.target.slice();this.#distance=pose.distance;
+      this.#tracking=null;this.#fitRadius=null;this.#focusFloor=this.#minimumDistance();
+      this.#kind=JourneyConfig.VIEW_KIND;this.#preset=JourneyConfig.LABELS[pose.scope];
+    }
+    overview(radius,inner=false){this.#target=[0,0,0];this.#tracking=null;this.#focusFloor=this.#minimumDistance();this.#preset=inner?'内惑星':'太陽系全体';this.#kind=inner?'inner':'overview';this.#fit(radius);}
+    stellarOverview(radius,reset=false){
+      if(reset)this.reset(radius);else this.overview(radius);
+      this.#preset='近隣恒星全体';this.#kind=Scope.STELLAR;
+    }
+    galacticOverview(radius,reset=false){
+      if(reset){this.#yaw=Config.INIT_YAW;this.#pitch=GalacticConfig.INITIAL_PITCH;this.#roll=0;}
+      this.overview(radius);this.#preset='天の川銀河全体';this.#kind=Scope.GALAXY;
+    }
+    groupOverview(radius,reset=false){
+      if(reset){this.#yaw=Config.INIT_YAW;this.#pitch=Config.INIT_PITCH;this.#roll=0;}
+      this.overview(radius);this.#preset=JourneyConfig.LABELS[Scope.GROUP];this.#kind=Scope.GROUP;
+    }
+    largeOverview(radius,scope,nearby=false,reset=true){
+      if(reset){this.#yaw=Config.INIT_YAW;this.#pitch=Config.INIT_PITCH;this.#roll=0;}
+      this.overview(radius);this.#preset=nearby?'近傍銀河群':JourneyConfig.LABELS[scope];this.#kind=scope;
+    }
+    focus(state){
+      this.#tracking=state.body.id;this.#target=state.position.slice();this.#preset=state.body.ja+'追尾';this.#kind='focus';
+      const radius=state.focusRadius||state.radius,extent=state.body.id===BodyId.SATURN?radius*Config.RING_OUTER:radius;
+      this.#focusFloor=Math.max(this.#minimumDistance(),state.radius*Config.FOCUS_CLEARANCE);this.#fit(Math.max(extent*1.45,radius*Config.FOCUS_FACTOR*Math.sin(Config.FOV/2)/Config.FIT_FACTOR));
+    }
+    systemOverview(parent,extent){
+      this.#target=parent.position.slice();this.#tracking=parent.body.id;this.#focusFloor=Math.max(Config.MIN_DISTANCE,parent.radius*Config.FOCUS_CLEARANCE);
+      this.#preset=parent.body.ja+'系全体';this.#kind='system';this.#fit(extent);
+    }
+    release(){this.#tracking=null;this.#preset='自由視点';this.#kind='free';this.#fitRadius=null;this.#focusFloor=this.#minimumDistance();}
+    follow(scene){if(this.#tracking){const state=scene.get(this.#tracking);if(state)this.#target=state.position.slice();}}
+    top(){this.#pitch=Config.PITCH_MAX;this.#roll=0;}
+    side(){this.#pitch=0;this.#roll=0;}
+    reset(radius){this.#yaw=Config.INIT_YAW;this.#pitch=Config.INIT_PITCH;this.#roll=0;this.overview(radius);}
+    matrices(){return this.matricesFor({scope:this.#scope,distance:this.#distance,target:this.#target});}
+    matricesFor(pose){
+      const {direction,up}=this.#basis(),eye=Vector.mul(direction,pose.distance);
+      const origin=pose.target.slice();
+      const near=Math.max(Config.MIN_NEAR,pose.distance/Config.FOCUS_NEAR_DIVISOR);
+      const view=Matrix.view(eye,[0,0,0],up);
+      const baseFar=ScopeRules.far(pose.scope);
+      const far=Math.max(baseFar,pose.distance*JourneyConfig.MAX_PROJECTION_FAR_FACTOR);
+      const projection=Matrix.perspective(Config.FOV,this.#viewSize[0]/this.#viewSize[1],near,far);
+      const skyView=new Float32Array(view);skyView[12]=skyView[13]=skyView[14]=0;
+      return {eye:Vector.add(origin,eye),origin,view,projection,vp:Matrix.multiply(projection,view),sky:Matrix.multiply(projection,skyView),near};
+    }
+  }
+  // Pure path mapping: all six distances increase monotonically. The local
+  // origin starts at the Sun; the galaxy view recenters before the Local Group.
+  // Galactic and group poses share a center and physical camera distance in their overlap.
+  class ZoomPath {
+    #solarFit=40;#stellarFit=80;#galacticFit=155;#groupFit=12;#clusterFit=940;#webFit=3200;#solarMin=.5;#sun=Object.freeze([GalacticConfig.SUN_RADIUS,0,0]);
+    configure(solarFit,stellarFit,galacticFit,groupFit,clusterFit,webFit,solarMinimum,sunPosition){
+      if(![solarFit,stellarFit,galacticFit,groupFit,clusterFit,webFit,solarMinimum].every(v=>Number.isFinite(v)&&v>0))throw new Error('Invalid journey distances');
+      this.#solarFit=solarFit;this.#stellarFit=stellarFit;this.#galacticFit=galacticFit;this.#groupFit=groupFit;this.#clusterFit=clusterFit;this.#webFit=webFit;this.#solarMin=solarMinimum;
+      this.#sun=Object.freeze(sunPosition.slice());
+    }
+    get minimum(){return Math.min(0,Math.log(this.#solarMin/this.#solarFit));}
+    get galaxyBlendStart(){return Math.max(JourneyConfig.GALAXY_BLEND_START,this.stellarOverviewLevel+JourneyConfig.GALAXY_AFTER_OVERVIEW_MARGIN);}
+    get galaxyBlendEnd(){return this.galaxyBlendStart+JourneyConfig.GALAXY_BLEND_WIDTH;}
+    get galaxyOverviewLevel(){return this.levelFor(Scope.GALAXY,this.#galacticFit);}
+    get stellarOverviewLevel(){return this.levelFor(Scope.STELLAR,this.#stellarFit);}
+    get groupBlendStart(){return this.galaxyOverviewLevel+JourneyConfig.GROUP_AFTER_OVERVIEW_MARGIN;}
+    get groupBlendEnd(){return this.groupBlendStart+JourneyConfig.GROUP_BLEND_WIDTH;}
+    get groupEntryDistance(){return this.#galacticFit*Math.exp(JourneyConfig.GROUP_AFTER_OVERVIEW_MARGIN)/GroupConfig.KLY_PER_MLY;}
+    get groupOverviewLevel(){return this.levelFor(Scope.GROUP,this.#groupFit);}
+    get clusterBlendStart(){return this.groupOverviewLevel+JourneyConfig.CLUSTER_AFTER_OVERVIEW_MARGIN;}
+    get clusterBlendEnd(){return this.clusterBlendStart+JourneyConfig.CLUSTER_BLEND_WIDTH;}
+    get clusterEntryDistance(){return this.#groupFit*Math.exp(JourneyConfig.CLUSTER_AFTER_OVERVIEW_MARGIN);}
+    get clusterOverviewLevel(){return this.levelFor(Scope.CLUSTERS,this.#clusterFit);}
+    get webBlendStart(){return this.clusterOverviewLevel+JourneyConfig.WEB_AFTER_OVERVIEW_MARGIN;}
+    get webBlendEnd(){return this.webBlendStart+JourneyConfig.WEB_BLEND_WIDTH;}
+    get webEntryDistance(){return this.#clusterFit*Math.exp(JourneyConfig.WEB_AFTER_OVERVIEW_MARGIN);}
+    get webOverviewLevel(){return this.levelFor(Scope.WEB,this.#webFit);}
+    get maximum(){return this.levelFor(Scope.WEB,Math.max(this.#webFit,Math.min(this.#webFit*JourneyConfig.WEB_OUTER_MULTIPLIER,LargeConfig.CAMERA_MAX)));}
+    overviewLevel(scope){
+      switch(scope){
+        case Scope.STELLAR:return this.stellarOverviewLevel;
+        case Scope.GALAXY:return this.galaxyOverviewLevel;
+        case Scope.GROUP:return this.groupOverviewLevel;
+        case Scope.CLUSTERS:return this.clusterOverviewLevel;
+        case Scope.WEB:return this.webOverviewLevel;
+        default:return 0;
+      }
+    }
+    levelFor(scope,distance){
+      const c=JourneyConfig;
+      if(!Number.isFinite(distance)||distance<=0)throw new RangeError('Invalid journey zoom distance');
+      if(scope===Scope.SOLAR)return Math.log(distance/this.#solarFit);
+      if(scope===Scope.STELLAR)return c.SOLAR_BLEND_START+Math.log(distance/c.STELLAR_ENTRY_DISTANCE);
+      if(scope===Scope.GALAXY)return this.galaxyBlendStart+Math.log(distance/c.GALAXY_ENTRY_DISTANCE);
+      if(scope===Scope.GROUP)return this.groupBlendStart+Math.log(distance/this.groupEntryDistance);
+      if(scope===Scope.CLUSTERS)return this.clusterBlendStart+Math.log(distance/this.clusterEntryDistance);
+      if(scope===Scope.WEB)return this.webBlendStart+Math.log(distance/this.webEntryDistance);
+      throw new Error('Unknown journey scope: '+scope);
+    }
+    sliderValue(level){return Math.round(clamp(level/this.webOverviewLevel,0,1)*JourneyConfig.SLIDER_MAX);}
+    sliderLevel(value){return clamp(value/JourneyConfig.SLIDER_MAX,0,1)*this.webOverviewLevel;}
+    #smooth(t){const v=clamp(t,0,1);return v*v*(3-2*v);}
+    #pose(scope,level){
+      const c=JourneyConfig;
+      if(scope===Scope.SOLAR)return {scope,distance:this.#solarFit*Math.exp(level),target:c.LOCAL_CENTER};
+      if(scope===Scope.STELLAR)return {scope,distance:c.STELLAR_ENTRY_DISTANCE*Math.exp(level-c.SOLAR_BLEND_START),target:c.LOCAL_CENTER};
+      if(scope===Scope.GROUP)return {scope,distance:this.groupEntryDistance*Math.exp(level-this.groupBlendStart),target:c.GALAXY_CENTER};
+      if(scope===Scope.CLUSTERS)return {scope,distance:this.clusterEntryDistance*Math.exp(level-this.clusterBlendStart),target:c.GALAXY_CENTER};
+      if(scope===Scope.WEB)return {scope,distance:this.webEntryDistance*Math.exp(level-this.webBlendStart),target:c.GALAXY_CENTER};
+      const distance=c.GALAXY_ENTRY_DISTANCE*Math.exp(level-this.galaxyBlendStart);
+      const start=c.GALAXY_RECENTER_START,end=Math.max(start+1,this.#galacticFit*c.GALAXY_RECENTER_END_RATIO);
+      const recenter=this.#smooth((distance-start)/(end-start));
+      return {scope,distance,target:Vector.mul(this.#sun,1-recenter)};
+    }
+    sample(rawLevel){
+      const c=JourneyConfig,level=clamp(rawLevel,this.minimum,this.maximum);
+      if(level<c.SOLAR_BLEND_START)return {level,main:this.#pose(Scope.SOLAR,level),secondary:null,opacity:0};
+      if(level<c.SOLAR_BLEND_END)return this.#blend(level,Scope.SOLAR,Scope.STELLAR,c.SOLAR_BLEND_START,c.SOLAR_BLEND_END);
+      if(level<this.galaxyBlendStart)return {level,main:this.#pose(Scope.STELLAR,level),secondary:null,opacity:0};
+      if(level<this.galaxyBlendEnd)return this.#blend(level,Scope.STELLAR,Scope.GALAXY,this.galaxyBlendStart,this.galaxyBlendEnd);
+      if(level<this.groupBlendStart)return {level,main:this.#pose(Scope.GALAXY,level),secondary:null,opacity:0};
+      if(level<this.groupBlendEnd)return this.#blend(level,Scope.GALAXY,Scope.GROUP,this.groupBlendStart,this.groupBlendEnd);
+      if(level<this.clusterBlendStart)return {level,main:this.#pose(Scope.GROUP,level),secondary:null,opacity:0};
+      if(level<this.clusterBlendEnd)return this.#blend(level,Scope.GROUP,Scope.CLUSTERS,this.clusterBlendStart,this.clusterBlendEnd);
+      if(level<this.webBlendStart)return {level,main:this.#pose(Scope.CLUSTERS,level),secondary:null,opacity:0};
+      if(level<this.webBlendEnd)return this.#blend(level,Scope.CLUSTERS,Scope.WEB,this.webBlendStart,this.webBlendEnd);
+      return {level,main:this.#pose(Scope.WEB,level),secondary:null,opacity:0};
+    }
+    #blend(level,lower,higher,start,end){
+      const t=this.#smooth((level-start)/(end-start));
+      const a=this.#pose(lower,level),b=this.#pose(higher,level);
+      if(t===0)return {level,main:a,secondary:null,opacity:0};
+      return t<.5?{level,main:a,secondary:b,opacity:t}:{level,main:b,secondary:a,opacity:1-t};
+    }
+  }
+  // Keep the requested and displayed levels separate to support rapid reverse
+  // scrolling, slider scrubbing, and time-based rather than frame-based motion.
+  class ContinuousZoom {
+    #path;#active=false;#position=0;#target=0;
+    constructor(path){this.#path=path;}
+    get active(){return this.#active;}
+    get position(){return this.#position;}
+    get target(){return this.#target;}
+    configure(...args){
+      this.#path.configure(...args);
+      if(this.#active){
+        this.#position=clamp(this.#position,this.#path.minimum,this.#path.maximum);
+        this.#target=clamp(this.#target,this.#path.minimum,this.#path.maximum);
+      }
+    }
+    begin(scope,distance){
+      if(this.#active)return;
+      this.#position=this.#target=clamp(this.#path.levelFor(scope,distance),this.#path.minimum,this.#path.maximum);
+      this.#active=true;
+    }
+    stop(){this.#active=false;}
+    nudge(factor){
+      if(!this.#active||!Number.isFinite(factor)||factor<=0)return;
+      this.#target=clamp(this.#target+Math.log(factor)*JourneyConfig.ZOOM_GAIN,this.#path.minimum,this.#path.maximum);
+    }
+    seek(value){
+      if(!this.#active||!Number.isFinite(value))return;
+      this.#target=this.#path.sliderLevel(value);
+    }
+    tick(dt){
+      if(!this.#active||dt<=0)return false;
+      const delta=this.#target-this.#position;
+      if(Math.abs(delta)<=JourneyConfig.POSITION_EPSILON){
+        if(delta===0)return false;
+        this.#position=this.#target;return true;
+      }
+      const step=Math.min(Math.abs(delta)*(1-Math.exp(-JourneyConfig.RESPONSE*dt)),JourneyConfig.MAX_SPEED*dt);
+      this.#position+=Math.sign(delta)*step;
+      return true;
+    }
+    plan(){return this.#path.sample(this.#position);}
+    sliderValue(scope,distance,eligible){
+      if(this.#active)return this.#path.sliderValue(this.#target);
+      if(eligible)return this.#path.sliderValue(this.#path.levelFor(scope,distance));
+      return this.#path.sliderValue(this.#path.overviewLevel(scope));
+    }
+  }
+  // Composite two live views using the same WebGL renderer. The secondary view
+  // is captured synchronously before the primary view is drawn to the canvas.
+  class ZoomCompositor {
+    #canvas;#ctx;
+    constructor(canvas){this.#canvas=canvas;this.#ctx=canvas.getContext('2d');if(!this.#ctx)throw new Error('Zoom compositor unavailable');}
+    resize(w,h,dpr){this.#canvas.width=Math.round(w*dpr);this.#canvas.height=Math.round(h*dpr);}
+    capture(space,overlay,opacity){
+      const c=this.#canvas,ctx=this.#ctx;
+      ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,c.width,c.height);
+      ctx.drawImage(space,0,0,c.width,c.height);ctx.drawImage(overlay,0,0,c.width,c.height);
+      c.style.opacity=String(clamp(opacity,0,1));c.hidden=false;
+    }
+    hide(){this.#canvas.hidden=true;this.#canvas.style.opacity='0';}
+  }
+  class MeshFactory {
+    static sphere(){
+      const vertices=[],triangles=[],lines=[],lat=Config.SPHERE_LAT,lon=Config.SPHERE_LON;
+      for(let i=0;i<=lat;i++){
+        const phi=Math.PI*i/lat;
+        for(let j=0;j<=lon;j++){
+          const theta=Config.TAU*j/lon;
+          vertices.push(Math.sin(phi)*Math.cos(theta),Math.cos(phi),Math.sin(phi)*Math.sin(theta));
+        }
+      }
+      for(let i=0;i<lat;i++)for(let j=0;j<lon;j++){
+        const a=i*(lon+1)+j,b=a+lon+1;triangles.push(a,b,a+1,b,b+1,a+1);
+        if(i%4===0)lines.push(a,a+1);
+        if(j%4===0)lines.push(a,b);
+      }
+      return {vertices,triangles,lines};
+    }
+    static ring(){
+      const vertices=[],triangles=[],lines=[],segments=Config.RING_SEGMENTS;
+      for(let i=0;i<=segments;i++){
+        const theta=Config.TAU*i/segments;
+        for(const r of [Config.RING_INNER,Config.RING_OUTER])vertices.push(r*Math.cos(theta),0,r*Math.sin(theta));
+      }
+      for(let i=0;i<segments;i++){const a=i*2;triangles.push(a,a+1,a+2,a+1,a+3,a+2);lines.push(a,a+2,a+1,a+3);}
+      return {vertices,triangles,lines};
+    }
+    static stars(){
+      const rand=new Random(1234567),out=[];
+      for(let i=0;i<Config.STARS;i++){
+        const y=rand.next()*2-1,phi=Config.TAU*rand.next(),r=Math.sqrt(1-y*y);
+        out.push(r*Math.cos(phi),y,r*Math.sin(phi));
+      }
+      return out;
+    }
+    static belt(scale){
+      const rand=new Random(43324),out=[];
+      for(let i=0;i<Config.BELT_PARTICLES;i++){
+        const a=Config.BELT_MIN+rand.next()*(Config.BELT_MAX-Config.BELT_MIN),phi=rand.next()*Config.TAU,y=(rand.next()-.5)*Config.BELT_THICKNESS;
+        out.push(...scale.position([a*Math.cos(phi),y,a*Math.sin(phi)],a));
+      }
+      return out;
+    }
+    static grid(radius,n=Config.GRID_SEGMENTS){
+      const points=[];
+      for(let i=-n;i<=n;i++){
+        const p=i*radius/n;points.push(-radius,0,p,radius,0,p,p,0,-radius,p,0,radius);
+      }
+      return points;
+    }
+  }
+  class GLProgram {
+    #gl;#program;#attrs=new Map();#uniforms=new Map();
+    constructor(gl,vs,fs){
+      this.#gl=gl;
+      const vert=this.#compile(gl.VERTEX_SHADER,vs),frag=this.#compile(gl.FRAGMENT_SHADER,fs);
+      this.#program=gl.createProgram();gl.attachShader(this.#program,vert);gl.attachShader(this.#program,frag);gl.linkProgram(this.#program);
+      gl.deleteShader(vert);gl.deleteShader(frag);
+      if(!gl.getProgramParameter(this.#program,gl.LINK_STATUS)){const log=gl.getProgramInfoLog(this.#program);gl.deleteProgram(this.#program);throw new Error('WebGL link: '+log);}
+    }
+    #compile(type,source){const g=this.#gl,s=g.createShader(type);g.shaderSource(s,source);g.compileShader(s);if(!g.getShaderParameter(s,g.COMPILE_STATUS)){const log=g.getShaderInfoLog(s);g.deleteShader(s);throw new Error('WebGL shader: '+log);}return s;}
+    use(){this.#gl.useProgram(this.#program);}
+    attr(name){if(!this.#attrs.has(name))this.#attrs.set(name,this.#gl.getAttribLocation(this.#program,name));return this.#attrs.get(name);}
+    uniform(name){if(!this.#uniforms.has(name))this.#uniforms.set(name,this.#gl.getUniformLocation(this.#program,name));return this.#uniforms.get(name);}
+    mat(name,m){this.#gl.uniformMatrix4fv(this.uniform(name),false,m);}
+    mat3(name,m){this.#gl.uniformMatrix3fv(this.uniform(name),false,m);}
+    f(name,v){this.#gl.uniform1f(this.uniform(name),v);}
+    v2(name,v){this.#gl.uniform2fv(this.uniform(name),v);}
+    v3(name,v){this.#gl.uniform3fv(this.uniform(name),v);}
+    v4(name,v){this.#gl.uniform4fv(this.uniform(name),v);}
+    dispose(){this.#gl.deleteProgram(this.#program);}
+  }
+  const Shader = Object.freeze({
+    LINE_VS:`attribute vec3 aPosition; uniform mat4 uVP; uniform vec3 uOffset; uniform float uPointSize; varying mediump float vTone;
+    void main(){gl_Position=uVP*vec4(aPosition+uOffset,1.0);gl_PointSize=uPointSize;vTone=0.58+0.42*fract(sin(dot(aPosition,vec3(12.9898,78.233,28.73)))*43758.5453);}`,
+    LINE_FS:`precision mediump float; uniform vec4 uColor; uniform float uPoints; varying mediump float vTone;
+    void main(){float alpha=uColor.a;if(uPoints>0.5){float d=length(gl_PointCoord-vec2(.5));if(d>.5)discard;alpha*=vTone;}gl_FragColor=vec4(uColor.rgb,alpha);}`,
+    STAR_VS:`attribute vec3 aPosition; uniform mat4 uVP; uniform float uPointSize; varying mediump float vTone;
+    void main(){vec4 p=uVP*vec4(aPosition,1.0);gl_Position=vec4(p.xy,p.w*.98,p.w);vTone=fract(sin(dot(aPosition,vec3(12.9898,78.233,28.73)))*43758.5453);gl_PointSize=uPointSize*(.65+vTone*1.25);}`,
+    STAR_FS:`precision mediump float; varying mediump float vTone;
+    void main(){float r=length(gl_PointCoord-.5);if(r>.5)discard;gl_FragColor=vec4(mix(vec3(.55,.72,1.),vec3(1.,.95,.76),vTone),(.25+vTone*.63)*(1.-smoothstep(.15,.5,r)));}`,
+    GALAXY_VS:`attribute vec3 aPosition; attribute vec3 aColor; attribute float aSize; attribute float aAlpha; attribute vec2 aCorner;
+    uniform mat4 uVP; uniform vec3 uOffset; uniform vec2 uViewport;
+    uniform float uPixelScale; uniform float uMinSize; uniform float uMaxSize;
+    uniform float uWire; uniform float uWireSize; uniform float uBrightness;
+    varying mediump vec3 vColor; varying mediump float vAlpha; varying mediump vec2 vCorner;
+    void main(){vec4 p=uVP*vec4(aPosition+uOffset,1.);
+      float diameter=clamp(uPixelScale*aSize/max(p.w,.001),uMinSize,uMaxSize);
+      if(uWire>.5)diameter=min(diameter,uWireSize);
+      p.xy+=aCorner*diameter/uViewport*p.w;
+      gl_Position=p;vCorner=aCorner;
+      vColor=mix(aColor,vec3(.22,.92,.51),uWire);vAlpha=clamp(aAlpha*uBrightness,0.,1.);}`,
+    GALAXY_FS:`precision mediump float; varying mediump vec3 vColor; varying mediump float vAlpha; varying mediump vec2 vCorner;
+    void main(){float r=length(vCorner);if(r>1.)discard;
+      float falloff=exp(-2.4*r*r)*(1.-smoothstep(.78,1.,r));gl_FragColor=vec4(vColor,vAlpha*falloff);}`,
+    BODY_VS:`attribute vec3 aPosition; uniform mat4 uVP; uniform vec3 uCenter; uniform float uRadius; uniform mat3 uOrientation; varying mediump vec3 vNormal; varying mediump vec3 vLocal;
+    void main(){vec3 p=uOrientation*aPosition;vNormal=p;vLocal=aPosition;gl_Position=uVP*vec4(uCenter+p*uRadius,1.);}`,
+    BODY_FS:`precision mediump float; varying mediump vec3 vNormal; varying mediump vec3 vLocal; uniform vec3 uTint; uniform vec3 uLight; uniform float uKind; uniform float uWire;
+    float hash(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
+    float noise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z);}
+    void main(){if(uWire>.5){gl_FragColor=vec4(.28,.94,.58,1.);return;}
+    vec3 n=normalize(vNormal),p=normalize(vLocal);float detail=noise(p*8.)*.65+noise(p*28.)*.35;vec3 base=uTint;
+    if(uKind>9.5){gl_FragColor=vec4(uTint*(.74+.26*detail),1.);return;}
+    if(uKind<.5){float f=.58+detail*.42;gl_FragColor=vec4(mix(vec3(1.,.32,.04),vec3(1.,.90,.35),f),1.);return;}
+    if(uKind>2.5&&uKind<3.5){float land=noise(p*3.6)+.28*noise(p*13.);base=mix(vec3(.07,.24,.60),vec3(.20,.48,.23),smoothstep(.62,.73,land));base=mix(base,vec3(.90,.95,1.),smoothstep(.80,.92,abs(p.y)));float clouds=smoothstep(.68,.85,noise(p*14.));base=mix(base,vec3(.91,.95,.98),clouds*.7);}
+    else if(uKind>4.5&&uKind<6.5){float bands=sin(p.y*35.+noise(p*8.)*2.);base=mix(uTint*.67,uTint*1.14,bands*.5+.5);base*=.87+detail*.3;}
+    else if(uKind>8.5){base*=.70+detail*.51;}
+    else if(uKind>6.5){base*=.89+sin(p.y*18.)*.045+detail*.13;}
+    else{base*=.70+detail*.55;}
+    float lit=max(dot(n,uLight),0.);vec3 rgb=base*(.24+.76*lit);gl_FragColor=vec4(rgb,1.);}
+    `,
+    RING_FS:`precision mediump float; varying mediump vec3 vLocal; uniform float uWire;
+    void main(){if(uWire>.5){gl_FragColor=vec4(.28,.94,.58,1.);return;}float r=length(vLocal.xz);if(r>1.79&&r<1.86)discard;float stripes=.64+.18*sin(r*105.)+.10*sin(r*233.);gl_FragColor=vec4(vec3(.82,.72,.52)*stripes,.92);}`
+  });
+  // Explicit camera-facing triangles avoid driver-dependent gl_PointSize and gl_PointCoord.
+  class GalacticQuadMesh {
+    static build(particles){
+      const c=GalacticConfig,corners=[[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]];
+      const count=particles.length/c.PARTICLE_STRIDE;
+      const vertices=new Float32Array(count*c.QUAD_VERTICES*c.QUAD_STRIDE);
+      let write=0;
+      for(let i=0;i<particles.length;i+=c.PARTICLE_STRIDE){
+        for(const corner of corners){
+          vertices.set(particles.subarray(i,i+c.PARTICLE_STRIDE),write);
+          vertices[write+c.PARTICLE_STRIDE]=corner[0];vertices[write+c.PARTICLE_STRIDE+1]=corner[1];write+=c.QUAD_STRIDE;
+        }
+      }
+      return vertices;
+    }
+  }
+  class GalacticRenderer {
+    #gl;#program;#cloudBuffer=null;#count=0;
+    constructor(gl){this.#gl=gl;this.#program=new GLProgram(gl,Shader.GALAXY_VS,Shader.GALAXY_FS);}
+    #prepare(geometry){
+      if(this.#cloudBuffer)return;
+      const g=this.#gl,particles=new GalacticCloud(geometry).generate(),data=GalacticQuadMesh.build(particles);
+      this.#cloudBuffer=g.createBuffer();if(!this.#cloudBuffer)throw new Error('Galaxy buffer allocation failed');
+      g.bindBuffer(g.ARRAY_BUFFER,this.#cloudBuffer);g.bufferData(g.ARRAY_BUFFER,data,g.STATIC_DRAW);
+      this.#count=data.length/GalacticConfig.QUAD_STRIDE;
+    }
+    #attribute(name,size,offset){
+      const g=this.#gl,i=this.#program.attr(name),bytes=Float32Array.BYTES_PER_ELEMENT;
+      if(i<0)throw new Error('Galaxy attribute unavailable: '+name);
+      g.enableVertexAttribArray(i);g.vertexAttribPointer(i,size,g.FLOAT,false,GalacticConfig.QUAD_STRIDE*bytes,offset*bytes);
+      return i;
+    }
+    render(scene,matrices,wire,width,height,dpr){
+      this.#prepare(scene.geometry);
+      const g=this.#gl,p=this.#program,c=GalacticConfig,attributes=[];
+      p.use();p.mat('uVP',matrices.vp);p.v3('uOffset',Vector.mul(matrices.origin,-1));p.v2('uViewport',[width,height]);
+      p.f('uPixelScale',height*c.POINT_SCALE/(2*Math.tan(Config.FOV/2)));
+      p.f('uMinSize',c.MIN_PIXELS*dpr);p.f('uMaxSize',c.MAX_PIXELS*dpr);
+      p.f('uWire',wire?1:0);p.f('uWireSize',c.WIRE_PIXELS*dpr);p.f('uBrightness',c.BRIGHTNESS_BOOST);
+      g.bindBuffer(g.ARRAY_BUFFER,this.#cloudBuffer);
+      try{
+        for(const field of [['aPosition',3,0],['aColor',3,3],['aSize',1,6],['aAlpha',1,7],['aCorner',2,8]])attributes.push(this.#attribute(...field));
+        g.disable(g.DEPTH_TEST);g.blendFunc(g.SRC_ALPHA,g.ONE);g.drawArrays(g.TRIANGLES,0,this.#count);
+        const error=g.getError();if(error!==g.NO_ERROR)throw new Error('WebGL galaxy draw failed (code '+error+')');
+      }finally{
+        g.blendFunc(g.SRC_ALPHA,g.ONE_MINUS_SRC_ALPHA);g.enable(g.DEPTH_TEST);
+        for(const i of attributes)g.disableVertexAttribArray(i);
+      }
+    }
+    dispose(){this.#program.dispose();if(this.#cloudBuffer)this.#gl.deleteBuffer(this.#cloudBuffer);}
+  }
+  // Inspect the real framebuffer before and after the first cloud draw.
+  class GalacticVisibilityProbe {
+    #gl;
+    constructor(gl){this.#gl=gl;}
+    snapshot(width,height){
+      const g=this.#gl,n=Math.min(GalacticConfig.PROBE_SIZE,width,height),pixels=new Uint8Array(n*n*4);
+      g.readPixels(Math.floor((width-n)/2),Math.floor((height-n)/2),n,n,g.RGBA,g.UNSIGNED_BYTE,pixels);
+      const error=g.getError();if(error!==g.NO_ERROR)throw new Error('Galaxy visibility probe failed (code '+error+')');
+      return pixels;
+    }
+    visible(before,after){
+      const c=GalacticConfig;let count=0;
+      for(let i=0;i<before.length;i+=4){
+        const change=Math.max(after[i]-before[i],after[i+1]-before[i+1],after[i+2]-before[i+2]);
+        if(change>=c.PROBE_MIN_CHANGE&&++count>=c.PROBE_MIN_PIXELS)return true;
+      }
+      return false;
+    }
+  }
+  // Independent compatibility rasterizer. Project every 3D particle with the same
+  // view/projection matrix, then accumulate luminous color in a bounded pixel buffer.
+  class GalacticPixelRasterizer {
+    #width=0;#height=0;#accum=null;
+    resize(width,height){
+      if(width===this.#width&&height===this.#height)return;
+      this.#width=width;this.#height=height;this.#accum=new Uint8ClampedArray(width*height*3);
+    }
+    #splat(x,y,r,red,green,blue,alpha){
+      const width=this.#width,height=this.#height,data=this.#accum,rr=r*r;
+      const x0=Math.max(0,Math.floor(x-r)),x1=Math.min(width-1,Math.ceil(x+r));
+      const y0=Math.max(0,Math.floor(y-r)),y1=Math.min(height-1,Math.ceil(y+r));
+      for(let py=y0;py<=y1;py++){
+        const dy=py+.5-y,yy=dy*dy;
+        for(let px=x0;px<=x1;px++){
+          const dx=px+.5-x,dist=(dx*dx+yy)/rr;
+          if(dist>=1)continue;
+          const weight=alpha*(1-dist)*(1-dist*.35),i=(py*width+px)*3;
+          data[i]+=red*weight;data[i+1]+=green*weight;data[i+2]+=blue*weight;
+        }
+      }
+    }
+    render(particles,matrices,width,height,wire,output){
+      this.resize(width,height);this.#accum.fill(0);output.fill(0);
+      const c=GalacticConfig,m=matrices.vp,o=matrices.origin,scale=height*c.POINT_SCALE/(2*Math.tan(Config.FOV/2));
+      const tx=m[12]-m[0]*o[0]-m[4]*o[1]-m[8]*o[2],ty=m[13]-m[1]*o[0]-m[5]*o[1]-m[9]*o[2];
+      const tz=m[14]-m[2]*o[0]-m[6]*o[1]-m[10]*o[2],tw=m[15]-m[3]*o[0]-m[7]*o[1]-m[11]*o[2];
+      const colorScale=255,wireColor=c.COMPAT_WIRE_COLOR;
+      for(let i=0;i<particles.length;i+=c.PARTICLE_STRIDE){
+        const x=particles[i],y=particles[i+1],z=particles[i+2];
+        const w=m[3]*x+m[7]*y+m[11]*z+tw,d=m[2]*x+m[6]*y+m[10]*z+tz;
+        if(w<=0||d<-w||d>w)continue;
+        const nx=(m[0]*x+m[4]*y+m[8]*z+tx)/w,ny=(m[1]*x+m[5]*y+m[9]*z+ty)/w;
+        const px=(nx*.5+.5)*width,py=(.5-ny*.5)*height;
+        if(px<-c.COMPAT_MAX_RADIUS||px>width+c.COMPAT_MAX_RADIUS||py<-c.COMPAT_MAX_RADIUS||py>height+c.COMPAT_MAX_RADIUS)continue;
+        const diameter=clamp(scale*particles[i+6]/w,c.MIN_PIXELS,c.MAX_PIXELS);
+        const r=clamp((wire?Math.min(diameter,c.WIRE_PIXELS):diameter)/2,c.COMPAT_MIN_RADIUS,c.COMPAT_MAX_RADIUS);
+        const alpha=Math.min(1,particles[i+7]*(wire?c.COMPAT_WIRE_BRIGHTNESS:c.COMPAT_BRIGHTNESS));
+        this.#splat(px,py,r,(wire?wireColor[0]:particles[i+3])*colorScale,(wire?wireColor[1]:particles[i+4])*colorScale,(wire?wireColor[2]:particles[i+5])*colorScale,alpha);
+      }
+      // Convert additive light to a transparent, unpremultiplied Canvas2D image.
+      for(let i=0,j=0;i<this.#accum.length;i+=3,j+=4){
+        const r=this.#accum[i],g=this.#accum[i+1],b=this.#accum[i+2],a=Math.max(r,g,b);
+        if(!a)continue;
+        output[j]=r*255/a;output[j+1]=g*255/a;output[j+2]=b*255/a;output[j+3]=a;
+      }
+    }
+  }
+  class GalacticCompatibilityRenderer {
+    #raster=new GalacticPixelRasterizer();#canvas;#ctx;#image=null;#particles=null;
+    constructor(){
+      this.#canvas=document.createElement('canvas');this.#ctx=this.#canvas.getContext('2d');
+      if(!this.#ctx)throw new Error('Galaxy compatibility canvas unavailable');
+    }
+    render(target,scene,matrices,wire,width,height){
+      if(!this.#particles)this.#particles=new GalacticCloud(scene.geometry).generate();
+      const c=GalacticConfig,scale=Math.min(1,c.COMPAT_MAX_WIDTH/width,c.COMPAT_MAX_HEIGHT/height);
+      const w=Math.max(1,Math.round(width*scale)),h=Math.max(1,Math.round(height*scale));
+      if(!this.#image||w!==this.#canvas.width||h!==this.#canvas.height){
+        this.#canvas.width=w;this.#canvas.height=h;this.#image=this.#ctx.createImageData(w,h);
+      }
+      this.#raster.render(this.#particles,matrices,w,h,wire,this.#image.data);
+      this.#ctx.putImageData(this.#image,0,0);
+      target.drawImage(this.#canvas,0,0,width,height);
+    }
+  }
+  class GLRenderer {
+    #canvas;#gl;#line;#star;#body;#ring;#sphereMesh;#ringMesh;#stars;#belt;#grid;#orbits=[];#orbitRevision='';#scaleMode='';#gridKey='';#dpr=1;#galaxy=null;#galacticOrbit=null;#galaxyVerified=false;#galaxyFailed=false;
+    constructor(canvas){
+      this.#canvas=canvas;const gl=canvas.getContext('webgl',{alpha:false,antialias:true,depth:true,powerPreference:'low-power'});
+      if(!gl)throw new Error('WebGLを開始できません。ブラウザのハードウェアアクセラレーション設定をご確認ください。');
+      this.#gl=gl;this.#line=new GLProgram(gl,Shader.LINE_VS,Shader.LINE_FS);this.#star=new GLProgram(gl,Shader.STAR_VS,Shader.STAR_FS);
+      this.#body=new GLProgram(gl,Shader.BODY_VS,Shader.BODY_FS);this.#ring=new GLProgram(gl,Shader.BODY_VS,Shader.RING_FS);
+      this.#sphereMesh=this.#mesh(MeshFactory.sphere());this.#ringMesh=this.#mesh(MeshFactory.ring());this.#stars=this.#vertices(MeshFactory.stars());
+      gl.clearColor(.008,.016,.027,1);gl.enable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+    }
+    #vertices(data){const g=this.#gl,b=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,b);g.bufferData(g.ARRAY_BUFFER,new Float32Array(data.flat()),g.STATIC_DRAW);return {buffer:b,count:data.length/3};}
+    #elements(data){const g=this.#gl,b=g.createBuffer();g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,b);g.bufferData(g.ELEMENT_ARRAY_BUFFER,new Uint16Array(data),g.STATIC_DRAW);return {buffer:b,count:data.length};}
+    #mesh(data){return {vertices:this.#vertices(data.vertices),triangles:this.#elements(data.triangles),lines:this.#elements(data.lines)};}
+    #bind(program,vertices){const g=this.#gl,i=program.attr('aPosition');g.bindBuffer(g.ARRAY_BUFFER,vertices.buffer);g.enableVertexAttribArray(i);g.vertexAttribPointer(i,3,g.FLOAT,false,0,0);return i;}
+     #drawLine(mesh,vp,tint,type,pointSize=1,offset=[0,0,0]){const g=this.#gl,p=this.#line;p.use();p.mat('uVP',vp);p.v3('uOffset',offset);p.v4('uColor',tint);p.f('uPointSize',pointSize*this.#dpr);p.f('uPoints',type===g.POINTS?1:0);const attr=this.#bind(p,mesh);g.drawArrays(type,0,mesh.count);g.disableVertexAttribArray(attr);}
+    #drawStars(sky){const g=this.#gl,p=this.#star;p.use();p.mat('uVP',sky);p.f('uPointSize',1.6*this.#dpr);const attr=this.#bind(p,this.#stars);g.disable(g.DEPTH_TEST);g.depthMask(false);g.drawArrays(g.POINTS,0,this.#stars.count);g.disableVertexAttribArray(attr);g.depthMask(true);g.enable(g.DEPTH_TEST);}
+     #drawBody(state,matrices,wire){
+      const g=this.#gl,p=this.#body,m=this.#sphereMesh,center=Vector.sub(state.position,matrices.origin),vp=matrices.vp;
+      p.use();p.mat('uVP',vp);p.v3('uCenter',center);p.f('uRadius',state.radius);p.mat3('uOrientation',state.orientation);p.v3('uTint',state.body.tint);
+      p.v3('uLight',Vector.unit(Vector.mul(state.actual,-1)));p.f('uKind',state.body.style);p.f('uWire',wire?1:0);
+      this.#indexed(p,m,wire);
+      if(state.body.id===BodyId.SATURN){
+        const ring=this.#ring;ring.use();ring.mat('uVP',vp);ring.v3('uCenter',center);ring.f('uRadius',state.radius);ring.mat3('uOrientation',state.orientation);ring.f('uWire',wire?1:0);
+        this.#indexed(ring,this.#ringMesh,wire);
+      }
+    }
+    #indexed(program,mesh,wire){const g=this.#gl,indices=wire?mesh.lines:mesh.triangles;const attr=this.#bind(program,mesh.vertices);g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,indices.buffer);g.drawElements(wire?g.LINES:g.TRIANGLES,indices.count,g.UNSIGNED_SHORT,0);g.disableVertexAttribArray(attr);}
+    #updateBuffers(scene,scale){
+      const g=this.#gl;
+      if(this.#orbitRevision!==scene.orbitRevision){
+        this.#orbits.forEach(o=>g.deleteBuffer(o.mesh.buffer));
+        this.#orbits=scene.orbits.map(o=>({id:o.id,mesh:this.#vertices(o.points.flat())}));
+        this.#orbitRevision=scene.orbitRevision;
+      }
+      if(this.#scaleMode!==scale.mode){
+        if(this.#belt)g.deleteBuffer(this.#belt.buffer);
+        this.#belt=this.#vertices(MeshFactory.belt(scale));this.#scaleMode=scale.mode;
+      }
+      const gridKey=scene.scope+':'+scale.mode+':'+(scene.system||'solar');
+      if(this.#gridKey!==gridKey){
+        if(this.#grid)g.deleteBuffer(this.#grid.buffer);
+        const grid=scene.scope===Scope.WEB?MeshFactory.grid(LargeConfig.WEB_GRID_RADIUS,LargeConfig.WEB_GRID_RADIUS/LargeConfig.WEB_GRID_STEP):
+          scene.scope===Scope.CLUSTERS?MeshFactory.grid(LargeConfig.CLUSTER_GRID_RADIUS,LargeConfig.CLUSTER_GRID_RADIUS/LargeConfig.CLUSTER_GRID_STEP):
+          scene.scope===Scope.GROUP?MeshFactory.grid(GroupConfig.GRID_RADIUS,GroupConfig.GRID_RADIUS/GroupConfig.GRID_STEP):scene.scope===Scope.GALAXY?MeshFactory.grid(GalacticConfig.GRID_RADIUS,GalacticConfig.GRID_RADIUS/GalacticConfig.GRID_STEP):
+          scene.scope===Scope.STELLAR?MeshFactory.grid(Config.STELLAR_GRID_RADIUS,Config.STELLAR_GRID_RADIUS/Config.STELLAR_GRID_STEP):MeshFactory.grid(scene.extent()*Config.GRID_EXTENT_FACTOR);
+        this.#grid=this.#vertices(grid);this.#gridKey=gridKey;
+      }
+      if(scene.scope===Scope.GALAXY&&!this.#galacticOrbit)this.#galacticOrbit=this.#vertices(scene.solarOrbit.flat());
+    }
+    resize(w,h,dpr){this.#dpr=dpr;this.#canvas.width=Math.round(w*dpr);this.#canvas.height=Math.round(h*dpr);this.#gl.viewport(0,0,this.#canvas.width,this.#canvas.height);}
+    #drawGalaxy(scene,matrices,wire,backend,showStars){
+      if(backend===GalaxyBackend.COMPATIBILITY||this.#galaxyFailed)return GalaxyBackend.COMPATIBILITY;
+      const g=this.#gl,w=this.#canvas.width,h=this.#canvas.height;
+      try{
+        if(!this.#galaxy)this.#galaxy=new GalacticRenderer(g);
+        const probe=this.#galaxyVerified?null:new GalacticVisibilityProbe(g);
+        const before=probe?.snapshot(w,h);
+        this.#galaxy.render(scene,matrices,wire,w,h,this.#dpr);
+        if(probe&&!probe.visible(before,probe.snapshot(w,h)))throw new Error('Galaxy points were not visible in the framebuffer');
+        this.#galaxyVerified=true;return GalaxyBackend.WEBGL;
+      }catch(err){
+        console.warn('Galaxy compatibility renderer activated:',err);
+        this.#galaxyFailed=true;
+        // Remove any partial GPU draw before drawing guides and the fallback layer.
+        g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);
+        if(showStars){this.#drawStars(matrices.sky);g.depthMask(false);}
+        return GalaxyBackend.COMPATIBILITY;
+      }
+    }
+    render(scene,scale,matrices,opts,selected){
+      const g=this.#gl,wire=opts.style===Style.WIRE;
+      this.#updateBuffers(scene,scale);
+      g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);
+      if(opts.stars)this.#drawStars(matrices.sky);
+      g.depthMask(false);
+      const offset=Vector.mul(matrices.origin,-1),galaxy=scene.scope===Scope.GALAXY;
+      const backend=galaxy&&opts.galaxyCloud?this.#drawGalaxy(scene,matrices,wire,opts.galaxyBackend,opts.stars):GalaxyBackend.NONE;
+
+      if(galaxy&&opts.galacticOrbit)this.#drawLine(this.#galacticOrbit,matrices.vp,wire?[.54,.93,.63,.68]:[.44,.92,.77,.66],g.LINE_LOOP,1,offset);
+      if(opts.grid)this.#drawLine(this.#grid,matrices.vp,wire?[.13,.36,.23,.36]:[.20,.35,.44,.28],g.LINES,1,offset);
+      if(opts.belt&&scene.scope===Scope.SOLAR&&!scene.system)this.#drawLine(this.#belt,matrices.vp,wire?[.30,.64,.38,.34]:[.65,.58,.47,.48],g.POINTS,1.45,offset);
+      if(opts.orbits&&(scene.scope!==Scope.WEB||opts.webCatalog))for(const o of this.#orbits){
+        const active=o.id===selected;
+        const tint=wire?(active?[.53,1,.70,.94]:[.22,.68,.39,.65]):(active?[.53,.92,.94,.95]:[.38,.56,.67,.58]);
+        const shade=(galaxy||ScopeRules.large(scene.scope))&&!active?(wire?[.25,.66,.40,.38]:[.56,.73,.88,.22]):tint;
+        this.#drawLine(o.mesh,matrices.vp,shade,galaxy?g.LINE_STRIP:(scene.scope===Scope.STELLAR||scene.scope===Scope.GROUP||ScopeRules.large(scene.scope))?g.LINES:g.LINE_LOOP,1,offset);
+      }
+      g.depthMask(true);
+      if(!galaxy&&scene.scope!==Scope.GROUP&&!ScopeRules.large(scene.scope))for(const state of scene.states)this.#drawBody(state,matrices,wire);
+      return backend;
+    }
+    dispose(){
+      const g=this.#gl;for(const p of [this.#line,this.#star,this.#body,this.#ring])p.dispose();
+      for(const mesh of [this.#sphereMesh,this.#ringMesh])for(const component of Object.values(mesh))g.deleteBuffer(component.buffer);
+      this.#galaxy?.dispose();
+      for(const mesh of [this.#stars,this.#belt,this.#grid,this.#galacticOrbit])if(mesh)g.deleteBuffer(mesh.buffer);
+      this.#orbits.forEach(o=>g.deleteBuffer(o.mesh.buffer));
+    }
+  }
+  class OverlayRenderer {
+    #canvas;#ctx;#width=1;#height=1;#dpr=1;#hits=[];#compatibility=null;#groupGlyphs=new LocalGroupGlyphRenderer();#clusterGlyphs;#webRenderer=new CosmicWebRenderer(new CosmicWebModel());
+    constructor(canvas,localGroup){this.#canvas=canvas;this.#ctx=canvas.getContext('2d');if(!this.#ctx)throw new Error('2D overlays unavailable');this.#clusterGlyphs=new ClusterGlyphRenderer(new ClusterGlyphFactory(localGroup));}
+    resize(w,h,dpr){this.#width=w;this.#height=h;this.#dpr=dpr;this.#canvas.width=Math.round(w*dpr);this.#canvas.height=Math.round(h*dpr);}
+    #project(v,vp){
+      const [x,y,z,w]=Matrix.transform(vp,v);
+      if(w<=0||z/w<-1||z/w>1)return null;
+      return {x:(x/w*.5+.5)*this.#width,y:(.5-y/w*.5)*this.#height,depth:w};
+    }
+    #radius(state,projection){return state.radius*this.#height/(2*Math.tan(Config.FOV/2)*projection.depth);}
+    #mark(ctx,x,y,r,shade){ctx.strokeStyle=shade;ctx.lineWidth=1;ctx.beginPath();ctx.arc(x,y,r,0,Config.TAU);ctx.stroke();}
+    #sunGlow(ctx,state,p){
+      const radius=this.#radius(state,p);if(radius<1||radius>Math.min(this.#width,this.#height))return;
+      const outer=Math.max(radius*2.6,radius+12),gradient=ctx.createRadialGradient(p.x,p.y,radius,p.x,p.y,outer);
+      gradient.addColorStop(0,'rgba(255,174,54,.26)');gradient.addColorStop(.35,'rgba(255,128,25,.08)');gradient.addColorStop(1,'rgba(255,128,25,0)');
+      ctx.fillStyle=gradient;ctx.beginPath();ctx.arc(p.x,p.y,outer,0,Config.TAU);ctx.arc(p.x,p.y,radius,0,Config.TAU,true);ctx.fill();
+    }
+    #stellarGlow(ctx,state,p,r){
+      const outer=Math.max(r*2.5,Config.MARKER_SIZE*2),inner=Math.max(r,Config.MARKER_MIN);
+      if(outer<=inner||r>Math.min(this.#width,this.#height))return;
+      const rgb=state.body.tint.map(v=>Math.round(v*255)).join(',');
+      const gradient=ctx.createRadialGradient(p.x,p.y,inner,p.x,p.y,outer);
+      gradient.addColorStop(0,'rgba('+rgb+',.32)');gradient.addColorStop(1,'rgba('+rgb+',0)');
+      ctx.fillStyle=gradient;ctx.beginPath();ctx.arc(p.x,p.y,outer,0,Config.TAU);ctx.arc(p.x,p.y,inner,0,Config.TAU,true);ctx.fill();
+    }
+    #label(ctx,state,p,r,wire,active,boxes,avoidOverlap=false){
+      const name=state.body.ja,w=ctx.measureText(name).width,h=Config.LABEL_FONT+4;
+      const offset=Math.min(r,42)+Config.LABEL_OFFSET;
+      let x=p.x+offset,y=p.y-5;
+      if(x+w+7>this.#width)x=p.x-offset-w;
+      x=clamp(x,4,Math.max(4,this.#width-w-4));y=clamp(y,h,this.#height-4);
+      for(let i=0;i<5;i++){
+        if(!boxes.some(b=>x<b.x+b.w+5&&x+w+5>b.x&&y-h<b.y&&y>b.y-b.h))break;
+        y+=h;if(y>=this.#height-3)y=p.y-h*(i+1);
+        y=clamp(y,h,this.#height-4);
+      }
+      if(avoidOverlap&&!active&&boxes.some(b=>x<b.x+b.w+5&&x+w+5>b.x&&y-h<b.y&&y>b.y-b.h))return;
+      boxes.push({x,y,w,h});
+      ctx.strokeStyle=wire?'#07170a':'#05090e';ctx.lineWidth=3;ctx.strokeText(name,x,y);
+      ctx.fillStyle=active?'#a4ffd5':wire?'#9ff4ae':'#e0ebf0';ctx.fillText(name,x,y);
+    }
+    render(scene,matrices,opts,selected,backend=GalaxyBackend.NONE){
+      const ctx=this.#ctx;ctx.setTransform(this.#dpr,0,0,this.#dpr,0,0);ctx.clearRect(0,0,this.#width,this.#height);this.#hits=[];
+      ctx.font=`${Config.LABEL_FONT}px system-ui,sans-serif`;ctx.textBaseline='alphabetic';
+      const wire=opts.style===Style.WIRE,stellar=scene.scope===Scope.STELLAR,galaxy=scene.scope===Scope.GALAXY,group=scene.scope===Scope.GROUP,large=ScopeRules.large(scene.scope),web=scene.scope===Scope.WEB,boxes=[];
+      if(galaxy&&opts.galaxyCloud&&backend===GalaxyBackend.COMPATIBILITY){
+        if(!this.#compatibility)this.#compatibility=new GalacticCompatibilityRenderer();
+        this.#compatibility.render(ctx,scene,matrices,wire,this.#width,this.#height);
+      }
+      const projection=large?new PointProjection(matrices,this.#width,this.#height):null;
+      if(web&&opts.webCloud)this.#webRenderer.render(ctx,projection,wire,opts.webSlice);
+      const markerRadius=(state,p)=>large?(opts.clusterCloud?this.#clusterGlyphs.footprint(state,this.#radius(state,p)):Config.MARKER_MIN-1):galaxy?Config.MARKER_MIN-1:group&&opts.groupCloud?
+        Math.max(this.#radius(state,p),state.body.kind===GroupType.SPIRAL||state.body.kind===GroupType.BARRED?GroupConfig.SPIRAL_MIN_PX:GroupConfig.DWARF_MIN_PX):
+        group?Config.MARKER_MIN-1:this.#radius(state,p);
+      const projected=(web&&!opts.webCatalog?[]:scene.states).map(s=>({state:s,p:this.#project(Vector.sub(s.position,matrices.origin),matrices.vp)})).filter(o=>o.p).sort((a,b)=>b.p.depth-a.p.depth);
+      if(large&&opts.clusterCloud)for(const {state,p} of projected)this.#clusterGlyphs.render(ctx,state,p,this.#radius(state,p),projection,wire,this.#width,this.#height);
+      if(group&&opts.groupCloud)for(const {state,p} of projected)this.#groupGlyphs.render(ctx,state,p,this.#radius(state,p),matrices,wire,this.#width,this.#height);
+      for(const {state,p} of projected){
+        const rad=markerRadius(state,p),active=state.body.id===selected;
+        if(state.body.id===BodyId.SUN&&!wire&&rad<40)this.#sunGlow(ctx,state,p);
+        if(p.x<-rad||p.y<-rad||p.x>this.#width+rad||p.y>this.#height+rad)continue;
+        if(stellar&&!wire&&(opts.markers||rad>=Config.MARKER_MIN))this.#stellarGlow(ctx,state,p,rad);
+        this.#hits.push({id:state.body.id,x:p.x,y:p.y,r:Math.max(rad,Config.HIT_RADIUS),depth:p.depth});
+        if(opts.markers&&rad<Config.MARKER_MIN){
+          ctx.fillStyle=wire?'#70f3a6':`rgb(${state.body.tint.map(v=>Math.round(v*255)).join(',')})`;
+          ctx.beginPath();ctx.arc(p.x,p.y,Config.MARKER_MIN,0,Config.TAU);ctx.fill();
+          this.#mark(ctx,p.x,p.y,Config.MARKER_SIZE,active?'#aaffd2':'#66828e');
+        }
+        if(active&&opts.markers&&rad>=Config.MARKER_MIN){
+          const selectedRadius=Math.min(Math.max(rad+5,10),Math.hypot(this.#width,this.#height)*2);
+          this.#mark(ctx,p.x,p.y,selectedRadius,wire?'#80ffae':'#8fefc4');
+        }
+        if(opts.labels&&!stellar&&!galaxy&&!group&&!large)this.#label(ctx,state,p,rad,wire,active,boxes);
+      }
+      // Give the selected stellar label first claim on space; omit overlapping labels.
+      if((stellar||galaxy||group||large)&&opts.labels){
+        const visible=projected.filter(({state,p})=>{const r=markerRadius(state,p);return p.x>=-r&&p.y>=-r&&p.x<=this.#width+r&&p.y<=this.#height+r;});
+        visible.sort((a,b)=>Number(b.state.body.id===selected)-Number(a.state.body.id===selected)||(group?Number(b.state.body.kind===GroupType.SPIRAL||b.state.body.kind===GroupType.BARRED)-Number(a.state.body.kind===GroupType.SPIRAL||a.state.body.kind===GroupType.BARRED):0)||(large?Number(b.state.body.kind===LargeType.CLUSTER)-Number(a.state.body.kind===LargeType.CLUSTER):0)||a.p.depth-b.p.depth);
+        for(const {state,p} of visible)this.#label(ctx,state,p,markerRadius(state,p),wire,state.body.id===selected,boxes,true);
+      }
+    }
+    hit(x,y){return this.#hits.filter(h=>Math.hypot(h.x-x,h.y-y)<=h.r).sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y)||a.depth-b.depth)[0]?.id??null;}
+  }
+  class InputController {
+    #canvas;#camera;#onSelect;#onFocus;#onChange;#clockToggle;#reset;#pointers=new Map();#gesture=null;#start=null;#moved=false;#animationCancel;#onZoom;#onPan;#abort=new AbortController();
+    constructor(canvas,camera,callbacks){
+      this.#canvas=canvas;this.#camera=camera;this.#onSelect=callbacks.select;this.#onFocus=callbacks.focus;this.#onChange=callbacks.change;this.#clockToggle=callbacks.toggle;this.#reset=callbacks.reset;this.#animationCancel=callbacks.cancelAuto;this.#onZoom=callbacks.zoom;this.#onPan=callbacks.pan;
+      this.#bind();
+    }
+    #listen(target,type,fn,options={}){target.addEventListener(type,fn,{...options,signal:this.#abort.signal});}
+    #relative(e){const bounds=this.#canvas.getBoundingClientRect();return [e.clientX-bounds.left,e.clientY-bounds.top];}
+    #gestureData(){
+      const [a,b]=Array.from(this.#pointers.values());
+      if(!a||!b)return null;
+      return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,dist:Math.hypot(a.x-b.x,a.y-b.y)};
+    }
+    #down(e){
+      if(e.pointerType==='mouse'&&e.button!==0&&e.button!==2&&e.button!==1)return;
+      this.#canvas.focus({preventScroll:true});this.#canvas.setPointerCapture(e.pointerId);this.#animationCancel();
+      this.#pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,pan:e.button!==0||e.shiftKey});
+      if(this.#pointers.size===1){this.#start={x:e.clientX,y:e.clientY};this.#moved=false;}else{this.#moved=true;this.#gesture=this.#gestureData();}
+      this.#canvas.classList.add('dragging');
+    }
+    #move(e){
+      const last=this.#pointers.get(e.pointerId);if(!last)return;
+      const dx=e.clientX-last.x,dy=e.clientY-last.y;
+      this.#pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,pan:last.pan});
+      if(this.#pointers.size>=2){
+        const current=this.#gestureData(),previous=this.#gesture;
+        if(current&&previous&&current.dist>0&&previous.dist>0){this.#onZoom(previous.dist/current.dist);const dx=current.x-previous.x,dy=current.y-previous.y;if(Math.hypot(dx,dy)>Config.PINCH_PAN_THRESHOLD&&Math.abs(Math.log(previous.dist/current.dist))<JourneyConfig.PINCH_PAN_LOG_THRESHOLD)this.#onPan(dx,dy);}
+        this.#gesture=current;this.#moved=true;
+      }else if(this.#start){
+        if(Math.hypot(e.clientX-this.#start.x,e.clientY-this.#start.y)>Config.CLICK_TOLERANCE)this.#moved=true;
+        if(this.#moved){
+          if(last.pan||e.shiftKey)this.#onPan(dx,dy);
+          else this.#camera.orbit(-dx*Config.ORBIT_SENSITIVITY,dy*Config.ORBIT_SENSITIVITY);
+        }
+      }
+      this.#onChange();
+    }
+    #up(e,cancel=false){
+      if(!this.#pointers.has(e.pointerId))return;
+      const last=this.#pointers.get(e.pointerId);
+      if(!cancel&&!this.#moved&&this.#pointers.size===1&&!last.pan)this.#onSelect(...this.#relative(e));
+      this.#pointers.delete(e.pointerId);this.#gesture=this.#gestureData();
+      if(this.#pointers.size===0){this.#canvas.classList.remove('dragging');this.#start=null;}
+      this.#onChange();
+    }
+    #key(e){
+      if(e.target!==this.#canvas)return;
+      const k=e.key.toLowerCase(),pan=Config.KEY_PAN*this.#canvas.clientHeight;
+      const actions={
+        arrowleft:()=>this.#camera.orbit(Config.KEY_ORBIT,0),arrowright:()=>this.#camera.orbit(-Config.KEY_ORBIT,0),
+        arrowup:()=>this.#camera.orbit(0,Config.KEY_ORBIT),arrowdown:()=>this.#camera.orbit(0,-Config.KEY_ORBIT),
+        w:()=>this.#onPan(0,pan),s:()=>this.#onPan(0,-pan),a:()=>this.#onPan(pan,0),d:()=>this.#onPan(-pan,0),
+        q:()=>this.#camera.rotateRoll(Config.KEY_ROLL),e:()=>this.#camera.rotateRoll(-Config.KEY_ROLL),
+        '+':()=>this.#onZoom(1/Config.ZOOM_BASE),'=':()=>this.#onZoom(1/Config.ZOOM_BASE),'-':()=>this.#onZoom(Config.ZOOM_BASE),
+        r:()=>this.#reset(),' ':()=>this.#clockToggle()
+      };
+      if(Object.prototype.hasOwnProperty.call(actions,k)){e.preventDefault();this.#animationCancel();actions[k]();this.#onChange();}
+    }
+    #bind(){
+      this.#listen(this.#canvas,'pointerdown',e=>this.#down(e));this.#listen(this.#canvas,'pointermove',e=>this.#move(e));this.#listen(this.#canvas,'pointerup',e=>this.#up(e));
+      this.#listen(this.#canvas,'pointercancel',e=>this.#up(e,true));this.#listen(this.#canvas,'lostpointercapture',e=>this.#up(e,true));
+      this.#listen(this.#canvas,'contextmenu',e=>e.preventDefault());
+      this.#listen(this.#canvas,'wheel',e=>{e.preventDefault();this.#animationCancel();const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?this.#canvas.clientHeight:1);this.#onZoom(Math.exp(clamp(delta*Config.WHEEL_SENSITIVITY,-2,2)));this.#onChange();},{passive:false});
+      this.#listen(this.#canvas,'dblclick',e=>{e.preventDefault();this.#onFocus(...this.#relative(e));});
+      this.#listen(this.#canvas,'keydown',e=>this.#key(e));
+    }
+    dispose(){this.#abort.abort();this.#pointers.clear();}
+  }
+  class Interface {
+    #selected=BodyId.SUN;#opts={style:Style.SOLID,orbits:true,labels:true,stars:true,belt:true,markers:true,grid:false,galacticOrbit:false,galaxyCloud:true,groupCloud:true,clusterCloud:true,webCloud:true,webSlice:false,webCatalog:true,galaxyBackend:GalaxyBackend.AUTO,continuous:true};#lastDate='';#lastTime='';#clock;#stars;#galaxy;#group;#large;#scope=Scope.SOLAR;#callbacks;#abort=new AbortController();
+    constructor(clock,stars,galaxy,group,large,callbacks){
+      this.#clock=clock;this.#stars=stars;this.#galaxy=galaxy;this.#group=group;this.#large=large;this.#callbacks=callbacks;
+      for(const planet of Catalog.planets){
+        const group=document.createElement('optgroup');group.label=planet.ja;
+        for(const body of [planet,...Catalog.moonsOf(planet.id)]){const option=document.createElement('option');option.value=body.id;option.textContent=(body.parent?'　└ ':'')+body.ja+' / '+body.en;group.append(option);}
+        byId('body-select').append(group);
+      }
+      const stellarGroup=document.createElement('optgroup');stellarGroup.label='近隣恒星・褐色矮星（光年順）';
+      for(const body of this.#stars.entries){
+        const option=document.createElement('option');option.value=body.id;option.textContent=body.ja+' / '+body.distance+' ly';stellarGroup.append(option);
+      }
+      byId('body-select').append(stellarGroup);
+      const galacticGroup=document.createElement('optgroup');galacticGroup.label='天の川銀河';
+      for(const body of this.#galaxy.entries){const option=document.createElement('option');option.value=body.id;option.textContent=body.ja+' / '+body.en;galacticGroup.append(option);}
+      byId('body-select').append(galacticGroup);
+      const localGroup=document.createElement('optgroup');localGroup.label='局部銀河群';
+      for(const body of this.#group.entries){const option=document.createElement('option');option.value=body.id;option.textContent=body.ja+' / '+body.en;localGroup.append(option);}
+      byId('body-select').append(localGroup);
+      const largeGroup=document.createElement('optgroup');largeGroup.label='銀河群・銀河団';
+      for(const body of this.#large.entries){const option=document.createElement('option');option.value=body.id;option.textContent=body.ja+' / '+body.en;largeGroup.append(option);}
+      byId('body-select').append(largeGroup);
+      this.#bind();
+    }
+    get selected(){return this.#selected;}
+    get options(){return {...this.#opts};}
+    #listen(id,type,fn){byId(id).addEventListener(type,fn,{signal:this.#abort.signal});}
+    #action(id,fn){this.#listen(id,'click',fn);}
+    #bind(){
+      const c=this.#callbacks;
+      this.#action('web-overview',c.webOverview);this.#action('cluster-overview',c.clusterOverview);this.#action('nearby-clusters',c.nearbyClusters);this.#action('local-group',c.groupOverview);
+      this.#action('group-overview',c.groupOverview);this.#action('milky-way',c.galaxyOverview);
+      this.#action('galaxy-overview',c.galaxyOverview);this.#action('solar-neighborhood',c.stellarOverview);
+      this.#action('stellar-overview',c.stellarOverview);this.#action('overview',c.overview);this.#action('inner',c.inner);this.#action('top',c.top);this.#action('side',c.side);this.#action('reset',c.reset);
+      this.#action('focus',()=>c.focus(this.#selected));this.#action('system-view',()=>c.system(this.#selected));this.#action('unfocus',c.release);this.#action('zoom-in',()=>c.zoom(1/Config.ZOOM_BASE));this.#action('zoom-out',()=>c.zoom(Config.ZOOM_BASE));
+      this.#listen('continuous-zoom','change',e=>{
+        this.#opts.continuous=e.target.checked;byId('journey-range').disabled=!e.target.checked;c.continuous(e.target.checked);
+      });
+      this.#listen('journey-range','input',e=>c.seek(Number(e.target.value)));
+      this.#action('auto-rotate',c.auto);this.#action('play',c.toggle);
+      this.#action('today',()=>{if(this.#scope!==Scope.SOLAR)return;this.#clock.pause();this.#clock.setTime(Date.now());c.time();});
+      this.#action('step-back',()=>{if(this.#scope!==Scope.SOLAR)return;this.#clock.step(-1);c.time();});this.#action('step-forward',()=>{if(this.#scope!==Scope.SOLAR)return;this.#clock.step(1);c.time();});
+      this.#action('hour-back',()=>{if(this.#scope!==Scope.SOLAR)return;this.#clock.step(-1/Config.HOURS_PER_DAY);c.time();});this.#action('hour-forward',()=>{if(this.#scope!==Scope.SOLAR)return;this.#clock.step(1/Config.HOURS_PER_DAY);c.time();});
+      this.#listen('body-select','change',e=>{this.select(e.target.value);c.select(this.#selected);});
+      this.#listen('date-input','change',e=>{
+        if(this.#scope!==Scope.SOLAR)return;
+        const value=Date.parse(e.target.value+'T'+this.#clock.timeString()+':00Z');
+        this.#clock.pause();this.#clock.setTime(value);e.target.value=this.#clock.dateString();this.#lastDate='';c.time();
+      });
+      this.#listen('time-input','change',e=>{
+        if(this.#scope!==Scope.SOLAR)return;
+        const value=Date.parse(this.#clock.dateString()+'T'+e.target.value+':00Z');
+        this.#clock.pause();this.#clock.setTime(value);e.target.value=this.#clock.timeString();this.#lastTime='';c.time();
+      });
+      this.#listen('speed','change',e=>{
+        if(this.#scope!==Scope.SOLAR)return;
+        const speeds={realtime:1/Config.SECONDS_PER_DAY,minute:1/Config.MINUTES_PER_DAY,hour:1/Config.HOURS_PER_DAY,'six-hours':6/Config.HOURS_PER_DAY,'reverse-hour':-1/Config.HOURS_PER_DAY};
+        this.#clock.setSpeed(Object.prototype.hasOwnProperty.call(speeds,e.target.value)?speeds[e.target.value]:Number(e.target.value));c.time();
+      });
+      this.#listen('scale','change',e=>c.scale(e.target.value));
+      this.#listen('style','change',e=>{this.#opts.style=e.target.value;c.change();});
+      for(const name of ['orbits','labels','stars','belt','markers','grid'])this.#listen('show-'+name,'change',e=>{this.#opts[name]=e.target.checked;c.change();});
+      this.#listen('show-galactic-orbit','change',e=>{this.#opts.galacticOrbit=e.target.checked;c.change();});
+      for(const [id,key] of [['show-cluster-cloud','clusterCloud'],['show-web-cloud','webCloud'],['show-web-slice','webSlice'],['show-web-catalog','webCatalog']])this.#listen(id,'change',e=>{this.#opts[key]=e.target.checked;c.change();});
+      this.#listen('show-group-cloud','change',e=>{this.#opts.groupCloud=e.target.checked;c.change();});
+      this.#listen('show-galaxy-cloud','change',e=>{this.#opts.galaxyCloud=e.target.checked;c.change();});
+      this.#listen('galaxy-backend','change',e=>{
+        if(![GalaxyBackend.AUTO,GalaxyBackend.COMPATIBILITY].includes(e.target.value))return;
+        this.#opts.galaxyBackend=e.target.value;c.change();
+      });
+      this.#action('fullscreen',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();else throw new Error('全画面API非対応');}catch(err){byId('status').textContent='全画面にできません';console.warn(err.message);}});
+      this.#action('panel-toggle',()=>this.setPanel(byId('layout').classList.contains('panel-hidden')));
+      this.#action('help-open',()=>{const dialog=byId('help');if(!dialog.open)dialog.showModal();});
+      this.#action('help-close',()=>byId('help').close());
+      document.addEventListener('fullscreenchange',()=>{byId('fullscreen').textContent=document.fullscreenElement?'全画面解除':'全画面';},{signal:this.#abort.signal});
+      if(window.innerWidth<=620)this.setPanel(false);
+    }
+    setPanel(show){byId('layout').classList.toggle('panel-hidden',!show);byId('panel-toggle').setAttribute('aria-pressed',String(show));}
+    select(id){if(Catalog.get(id)||this.#stars.get(id)||this.#galaxy.get(id)||this.#group.get(id)||this.#large.get(id)){this.#selected=id;byId('body-select').value=id;}}
+    setScope(scope){
+      this.#scope=scope;
+      const stellar=scope===Scope.STELLAR,galaxy=scope===Scope.GALAXY,group=scope===Scope.GROUP,large=ScopeRules.large(scope),web=scope===Scope.WEB,staticScope=scope!==Scope.SOLAR;
+      byId('cluster-overview').setAttribute('aria-pressed',String(scope===Scope.CLUSTERS));byId('web-overview').setAttribute('aria-pressed',String(web));
+      byId('nearby-clusters-row').hidden=scope!==Scope.CLUSTERS;byId('cluster-checks').hidden=!large;byId('web-checks').hidden=!web;byId('local-group-row').hidden=!large;
+      byId('group-overview').setAttribute('aria-pressed',String(group));
+      byId('group-checks').hidden=!group;byId('milky-way-row').hidden=!group;
+      byId('galaxy-overview').setAttribute('aria-pressed',String(galaxy));
+      byId('galaxy-backend-row').hidden=!galaxy;byId('galaxy-checks').hidden=!galaxy;byId('solar-neighborhood-row').hidden=!galaxy;byId('galaxy-description').hidden=!(galaxy||group||large);
+      byId('stellar-overview').setAttribute('aria-pressed',String(stellar));
+      for(const id of ['date-input','time-input','today','play','step-back','step-forward','hour-back','hour-forward','speed','scale'])byId(id).disabled=staticScope;
+      byId('system-view').disabled=staticScope;
+      byId('show-belt').disabled=staticScope;
+      byId('orbits-label').textContent=large?'銀河群距離線':group?'銀河距離線':galaxy?'渦巻腕ガイド':stellar?'恒星距離線':'公転軌道';
+      byId('grid-label').textContent=web?'格子 (200 Mly)':large?'格子 (25 Mly)':group?'基準格子 (1 Mly)':galaxy?'基準格子 (10 kly)':stellar?'基準格子 (5 ly)':'基準格子';
+      byId('diameter-label').textContent=large||group?'天の川中心から':galaxy?'銀河中心から':stellar?'スペクトル型':'直径';
+      byId('parent-label').textContent=large?'位置の基準':group?'所属・近傍':galaxy?'太陽系から':stellar?'距離の基準':'中心天体';
+      byId('period-label').textContent=large?'赤経（J2000）':group?'銀経 l':galaxy?'座標の基準':stellar?'赤経（J2000）':'公転周期';
+      byId('dec-label').hidden=!(stellar||group||large);byId('body-dec').hidden=!(stellar||group||large);byId('dec-label').textContent=group?'銀緯 b':'赤緯（J2000）';
+    }
+    #largeDetails(state){
+      const body=state.body,local=body.id===LargeId.LOCAL;
+      const distance=body.mpc*LargeConfig.MLY_PER_MPC;
+      const mly=d=>'約 '+d.toFixed(d<100?1:0)+' Mly';
+      byId('body-diameter').textContent=local?'基準点':mly(Vector.norm(state.position));
+      byId('body-parent').textContent=local?'天の川中心':body.source===LargeSource.NEAR?'代表銀河':'銀河団中心';
+      byId('orbit-label').textContent='太陽からの距離';
+      byId('body-orbit').textContent=local?'基準領域':mly(distance);
+      byId('body-period').textContent=local?'—':body.ra.toFixed(3)+' h';
+      byId('body-dec').textContent=local?'—':(body.dec>0?'+':'')+body.dec.toFixed(2)+'°';
+      byId('galaxy-description').textContent=local?'天の川を含む局部銀河群。局部銀河群へ移動するとV5.0の詳細モデルを観察できます。':body.source+'。距離は概算、銀河の発光点と分布・サイズは模式表現です。';
+      byId('system-view').disabled=true;
+    }
+    #groupDetails(state,format){
+      const body=state.body,c=GroupConfig,origin=body.id===GroupId.MW;
+      const approxLy=mly=>format(Math.round(mly*c.KLY_PER_MLY)*GalacticConfig.LY_PER_KLY)+' 光年';
+      byId('body-diameter').textContent=origin?'基準点':'約 '+approxLy(Vector.norm(state.position));
+      byId('body-parent').textContent=body.association;
+      byId('orbit-label').textContent='太陽からの距離';
+      byId('body-orbit').textContent=origin?'約 '+format(GalacticConfig.SUN_RADIUS*GalacticConfig.LY_PER_KLY)+' 光年（中心）':'約 '+approxLy(body.kpc*c.MLY_PER_KPC);
+      byId('body-period').textContent=origin?'—':body.l.toFixed(1)+'°';
+      byId('body-dec').textContent=origin?'—':body.b.toFixed(1)+'°';
+      byId('galaxy-description').textContent=origin?'天の川銀河の中心を原点とします。「天の川銀河へ移動」で内部の詳細モデルを観察できます。':'観測資料（McConnachie 2012）に基づく概略位置。色・形・向き・大きさは鑑賞用の模式表現です。';
+      byId('system-view').disabled=true;
+    }
+    #galacticDetails(state,format){
+      const c=GalacticConfig,body=state.body,solar=this.#galaxy.get(GalaxyId.SUN);
+      const representative=body.id!==GalaxyId.SUN&&body.id!==GalaxyId.CENTER;
+      const displayDistance=d=>(representative?'約 ':'')+format((representative?Math.round(d):d)*c.LY_PER_KLY)+' 光年';
+      byId('body-diameter').textContent=displayDistance(Vector.norm(state.position));
+      byId('body-parent').textContent=displayDistance(Vector.norm(Vector.sub(state.position,solar.position)));
+      byId('orbit-label').textContent='表示位置';
+      byId('body-orbit').textContent=body.id===GalaxyId.SUN||body.id===GalaxyId.CENTER?'概略位置':'模式上の代表点';
+      byId('body-period').textContent='銀河中心';
+      byId('galaxy-description').textContent=body.description;
+      byId('system-view').disabled=true;
+    }
+    #stellarDetails(body){
+      byId('body-diameter').textContent=body.spectrum;
+      byId('body-parent').textContent='太陽';
+      byId('orbit-label').textContent='太陽からの距離';
+      byId('body-orbit').textContent=body.distance+' 光年';
+      byId('body-period').textContent=body.distance===0?'—':body.ra.toFixed(3)+' h';
+      byId('body-dec').textContent=body.distance===0?'—':(body.dec>0?'+':'')+body.dec.toFixed(2)+'°';
+      byId('system-view').disabled=true;
+    }
+    #solarDetails(state,format){
+      const {body}=state;
+      byId('body-diameter').textContent=format(body.diameter)+' km';
+      byId('body-parent').textContent=body.parent?Catalog.get(body.parent).ja:body.elements?'太陽':'—';
+      byId('orbit-label').textContent=body.parent?'中心からの距離':'太陽からの距離';
+      byId('body-orbit').textContent=body.parent?format(Vector.norm(state.relativeActual)*Config.AU_KM)+' km':body.elements?Vector.norm(state.actual).toFixed(3)+' AU':'—';
+      byId('body-period').textContent=body.period?(body.period<10?body.period.toFixed(3):body.period<100?body.period.toFixed(2):format(body.period))+' 日':'—';
+      byId('system-view').disabled=!Catalog.systemOf(body.id);
+    }
+    updateJourney(value,mixed,webOverlap=false){
+      byId('journey-range').value=String(value);
+      if(mixed)byId('status').textContent+=' · 連続移動';
+      if(webOverlap)byId('scale-note').textContent+=' · 紫/緑の網目は模式点群';
+    }
+    update(scene,camera,scale,auto,backend=GalaxyBackend.NONE){
+      const s=scene.get(this.#selected);if(!s)return;
+      const {body}=s,format=n=>Math.round(n).toLocaleString('ja-JP');
+      byId('planet-name').textContent=body.ja;byId('planet-en').textContent=body.en;
+      byId('planet-swatch').style.background=`rgb(${body.tint.map(v=>Math.round(v*255)).join(',')})`;
+      const stellar=scene.scope===Scope.STELLAR,galaxy=scene.scope===Scope.GALAXY,group=scene.scope===Scope.GROUP,large=ScopeRules.large(scene.scope),web=scene.scope===Scope.WEB;
+      byId('body-type').textContent=body.kind;
+      if(large)this.#largeDetails(s);else if(group)this.#groupDetails(s,format);else if(galaxy)this.#galacticDetails(s,format);else if(stellar)this.#stellarDetails(body);else this.#solarDetails(s,format);
+      const date=this.#clock.dateString(),time=this.#clock.timeString();
+      byId('hud-date').textContent=web?'模式点群・固定モデル':large?'銀河群・銀河団 · 固定位置':group?'局部銀河群 · 固定位置':galaxy?'銀河円盤 · 固定モデル':stellar?'J2000 · 固定位置':date+' '+time+' UTC';
+      if(date!==this.#lastDate&&document.activeElement!==byId('date-input')){byId('date-input').value=date;this.#lastDate=date;}
+      if(time!==this.#lastTime&&document.activeElement!==byId('time-input')){byId('time-input').value=time;this.#lastTime=time;}
+      const playing=this.#clock.running;
+      byId('play').textContent=playing?'Ⅱ 停止':'▶ 再生';byId('play').setAttribute('aria-pressed',String(playing));
+      byId('auto-rotate').textContent=auto?'自動巡航 ON':'自動巡航 OFF';byId('auto-rotate').setAttribute('aria-pressed',String(auto));
+      byId('unfocus').disabled=!camera.tracking;
+      byId('status').textContent=(scene.system&&camera.kind!=='system'?Catalog.get(scene.system).ja+'系 · ':'')+camera.preset+(auto?' · 巡航中':'');
+      const d=camera.distance;
+      byId('camera-distance').textContent=large?'視点距離 '+(d>=LargeConfig.MLY_PER_GLY?(d/LargeConfig.MLY_PER_GLY).toFixed(2)+' Gly':d.toFixed(d<10?2:1)+' Mly'):group?'視点距離 '+(d<.01?format(d*GroupConfig.LY_PER_MLY)+' 光年':d.toFixed(2)+' Mly'):galaxy?'視点距離 '+format(d*GalacticConfig.LY_PER_KLY)+' 光年':stellar?'視点距離 '+(d<.01?d.toExponential(2):d.toFixed(2))+' ly':scale.mode===Mode.REAL?'視点距離 '+(d<.01?format(d*Config.AU_KM)+' km':d.toFixed(2)+' AU'):'視点距離 '+(d<.01?d.toExponential(2):d.toFixed(2))+'（表示単位）';
+      byId('scale-note').textContent=web?'模式点群（観測地図ではありません） · 範囲直径約20億光年'+(this.#opts.webSlice?' · 薄い断面':'')+' · 名前付き天体は別レイヤー':large?'代表 '+scene.states.length+' 銀河群・銀河団 · 距離：百万光年（Mly） · 発光点は模式表現':group?'代表 '+LocalGroupEntries.length+' 銀河 · 距離：百万光年（Mly） · 銀河の形状・大きさは模式表現':galaxy?'銀河円盤：約10万光年 · '+(backend===GalaxyBackend.COMPATIBILITY?'互換描画':backend===GalaxyBackend.WEBGL?'WebGL':'点群OFF')+' · 模式表現':stellar?'距離：光年（線形） · 天体サイズ・色は模式表現':scale.mode===Mode.REAL?'実寸比率 · 位置マーカーは表示補助':'鑑賞用 · 距離圧縮・天体サイズ誇張';
+      byId('show-belt').disabled=large||group||galaxy||stellar||Boolean(scene.system);
+    }
+    dispose(){this.#abort.abort();}
+  }
+  class Application {
+    #scale=new DisplayScale();#clock=new SimulationClock(Date.now());#camera=new OrbitCamera();#scene=new SolarScene(new Ephemeris(),this.#scale,Catalog);
+    #stars=new StellarCatalog(StellarEntries);#stellar=new StellarScene(this.#stars);#galaxy=new GalacticScene(new GalacticGeometry());#group=new LocalGroupScene(LocalGroupEntries);#clusters=new LargeScaleScene(LargeEntries,Scope.CLUSTERS);#web=new LargeScaleScene(LargeEntries,Scope.WEB);#scope=Scope.SOLAR;
+    #journey=new ContinuousZoom(new ZoomPath());#compositor;
+    #renderer;#overlay;#ui;#input;#observer;#frame=0;#lastFrame=null;#lastUI=0;#dirty=true;#auto=false;#lost=false;#lastSceneTime=null;#abort=new AbortController();
+    constructor(){
+      const canvas=byId('space');
+      this.#renderer=new GLRenderer(canvas);this.#overlay=new OverlayRenderer(byId('overlay'),this.#group);this.#compositor=new ZoomCompositor(byId('zoom-transition'));
+      this.#ui=new Interface(this.#clock,this.#stars,this.#galaxy,this.#group,this.#web,{
+        webOverview:()=>this.#largeOverview(Scope.WEB),clusterOverview:()=>this.#largeOverview(Scope.CLUSTERS),nearbyClusters:()=>this.#largeOverview(Scope.CLUSTERS,LargeId.LOCAL,true),
+        groupOverview:()=>this.#groupOverview(),galaxyOverview:()=>this.#galaxyOverview(),stellarOverview:()=>this.#stellarOverview(),overview:()=>this.#overview(false),inner:()=>this.#overview(true),top:()=>{this.#camera.top();this.#invalidate();},side:()=>{this.#camera.side();this.#invalidate();},
+        reset:()=>this.#reset(),focus:id=>this.#focus(id),system:id=>this.#systemOverview(id),release:()=>{this.#stopJourney();this.#camera.release();this.#invalidate();},
+        zoom:f=>this.#zoom(f),continuous:enabled=>{if(!enabled)this.#stopJourney();this.#invalidate();},seek:value=>this.#seek(value),auto:()=>{this.#auto=!this.#auto;this.#invalidate();},
+        toggle:()=>this.#toggleClock(),time:()=>{this.#updateScene();this.#invalidate();},scale:mode=>this.#setScale(mode),
+        select:id=>this.#selectBody(id),change:()=>this.#invalidate()
+      });
+      this.#input=new InputController(canvas,this.#camera,{
+        select:(x,y)=>{const id=this.#overlay.hit(x,y);if(id){this.#ui.select(id);if(this.#scope!==Scope.SOLAR)this.#selectBody(id);this.#invalidate();}},
+        focus:(x,y)=>{const id=this.#overlay.hit(x,y);if(id)this.#focus(id);},
+        change:()=>this.#invalidate(),zoom:f=>this.#zoom(f),pan:(dx,dy)=>{this.#stopJourney();this.#camera.pan(dx,dy);this.#invalidate();},toggle:()=>this.#toggleClock(),reset:()=>this.#reset(),
+        cancelAuto:()=>{this.#auto=false;this.#invalidate();}
+      });
+      this.#ui.setScope(this.#scope);this.#updateScene();this.#resize();this.#reset();
+      this.#observer=new ResizeObserver(()=>this.#resize());this.#observer.observe(byId('viewport'));
+      canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();this.#lost=true;this.#stopJourney();this.#clock.pause();this.#auto=false;this.#showError('WebGL描画が中断されました。復旧を待っています。');},{signal:this.#abort.signal});
+      canvas.addEventListener('webglcontextrestored',()=>this.#restore(canvas),{signal:this.#abort.signal});
+      window.addEventListener('pagehide',e=>{if(!e.persisted)this.dispose();},{signal:this.#abort.signal});
+      this.#frame=requestAnimationFrame(t=>this.#loop(t));
+    }
+    #activeScene(){return this.#sceneFor(this.#scope);}
+    #sceneFor(scope){return scope===Scope.WEB?this.#web:scope===Scope.CLUSTERS?this.#clusters:scope===Scope.GROUP?this.#group:scope===Scope.GALAXY?this.#galaxy:scope===Scope.STELLAR?this.#stellar:this.#scene;}
+    #sunId(scope){return ScopeRules.large(scope)?LargeId.LOCAL:scope===Scope.GROUP?GroupId.MW:scope===Scope.GALAXY?GalaxyId.SUN:scope===Scope.STELLAR?StellarId.SUN:BodyId.SUN;}
+    #configureJourney(){
+      const solarFit=Math.min(this.#camera.fitDistance(this.#radius()),Config.MAX_DISTANCE);
+      const stellarFit=Math.min(this.#camera.fitDistance(this.#stellar.extent()),Config.MAX_DISTANCE);
+      const galacticFit=Math.min(this.#camera.fitDistance(this.#galaxy.extent()),GalacticConfig.CAMERA_MAX);
+      const groupFit=Math.min(this.#camera.fitDistance(this.#group.extent()),GroupConfig.CAMERA_MAX);
+      const clusterFit=Math.min(this.#camera.fitDistance(this.#clusters.extent()),LargeConfig.CAMERA_MAX);
+      const webFit=Math.min(this.#camera.fitDistance(this.#web.extent()),LargeConfig.CAMERA_MAX);
+      const sunRadius=this.#scene.get(BodyId.SUN).radius;
+      this.#journey.configure(solarFit,stellarFit,galacticFit,groupFit,clusterFit,webFit,Math.max(Config.MIN_DISTANCE,sunRadius*Config.FOCUS_CLEARANCE),this.#galaxy.get(GalaxyId.SUN).position);
+    }
+    #journeyEligible(){
+      const kind=this.#camera.kind;
+      if(this.#journey.active)return true;
+      if(this.#scope===Scope.SOLAR&&this.#scene.system)return false;
+      return kind==='overview'||kind==='inner'||kind===Scope.STELLAR||kind===Scope.GALAXY||kind===Scope.GROUP||ScopeRules.large(kind)||kind===JourneyConfig.VIEW_KIND;
+    }
+    #stopJourney(){this.#journey.stop();this.#compositor.hide();}
+    #zoom(factor){
+      if(!Number.isFinite(factor)||factor<=0)return;
+      if(this.#ui.options.continuous&&this.#journeyEligible()){
+        if(!this.#journey.active){this.#configureJourney();this.#journey.begin(this.#scope,this.#camera.distance);}
+        this.#journey.nudge(factor);
+      }else this.#camera.zoom(factor);
+      this.#invalidate();
+    }
+    #seek(value){
+      if(!this.#ui.options.continuous||!Number.isFinite(value))return;
+      this.#auto=false;
+      if(!this.#journey.active){
+        const eligible=this.#journeyEligible();
+        if(!eligible){
+          if(this.#scope===Scope.SOLAR)this.#overview(false);
+          else if(this.#scope===Scope.STELLAR)this.#stellarOverview();
+          else if(this.#scope===Scope.GALAXY)this.#galaxyOverview();
+          else if(this.#scope===Scope.GROUP)this.#groupOverview();
+          else this.#largeOverview(this.#scope);
+        }
+        this.#configureJourney();this.#journey.begin(this.#scope,this.#camera.distance);
+      }
+      this.#journey.seek(value);this.#invalidate();
+    }
+    #applyJourney(plan){
+      if((plan.main.scope===Scope.SOLAR||plan.secondary?.scope===Scope.SOLAR)&&this.#scene.system)this.#changeScope(null);
+      if(this.#scope!==plan.main.scope){this.#setScope(plan.main.scope);this.#ui.select(this.#sunId(plan.main.scope));}
+      this.#camera.applyJourney(plan.main);
+    }
+    #drawLayer(pose,opts,selected){
+      const scene=this.#sceneFor(pose.scope),matrices=this.#camera.matricesFor(pose);
+      const backend=this.#renderer.render(scene,this.#scale,matrices,opts,selected);
+      this.#overlay.render(scene,matrices,opts,selected,backend);
+      return backend;
+    }
+    #drawJourney(plan,opts){
+      this.#applyJourney(plan);
+      if(plan.secondary){
+        this.#drawLayer(plan.secondary,opts,this.#sunId(plan.secondary.scope));
+        this.#compositor.capture(byId('space'),byId('overlay'),plan.opacity);
+      }else this.#compositor.hide();
+      return this.#drawLayer(plan.main,opts,this.#ui.selected);
+    }
+    #toggleClock(){if(this.#scope===Scope.SOLAR){this.#clock.toggle();this.#invalidate();}}
+    #setScope(scope){
+      if(this.#scope===scope)return;
+      this.#camera.release();this.#scope=scope;this.#camera.setScope(scope);
+      if(scope!==Scope.SOLAR)this.#clock.pause();
+      this.#ui.setScope(scope);
+    }
+    #largeOverview(scope,id=LargeId.LOCAL,nearby=false){
+      this.#stopJourney();this.#setScope(scope);this.#ui.select(id);
+      const radius=nearby?LargeConfig.NEAR_RADIUS:this.#activeScene().extent();
+      this.#camera.largeOverview(radius,scope,nearby);this.#invalidate();
+    }
+    #largeScopeFor(id){
+      if(this.#scope===Scope.WEB&&this.#web.get(id))return Scope.WEB;
+      return this.#clusters.get(id)?Scope.CLUSTERS:Scope.WEB;
+    }
+    #groupOverview(id=GroupId.MW,reset=true){
+      this.#stopJourney();this.#setScope(Scope.GROUP);this.#ui.select(id);
+      this.#camera.groupOverview(this.#group.extent(),reset);this.#invalidate();
+    }
+    #galaxyOverview(id=GalaxyId.SUN,reset=true){
+      this.#stopJourney();this.#setScope(Scope.GALAXY);this.#ui.select(id);
+      this.#camera.galacticOverview(this.#galaxy.extent(),reset);this.#invalidate();
+    }
+    #stellarOverview(id=StellarId.SUN,reset=false){
+      this.#stopJourney();this.#setScope(Scope.STELLAR);this.#ui.select(id);
+      this.#camera.stellarOverview(this.#stellar.extent(),reset);this.#invalidate();
+    }
+    #radius(inner=false){
+      const id=inner?BodyId.MARS:BodyId.NEPTUNE;
+      const s=this.#scene.get(id);return this.#scale.outerRadius(s.elements.a)*(1+s.elements.e)+s.radius;
+    }
+    #changeScope(id){
+      if(this.#scene.system!==id){this.#camera.release();this.#scene.setSystem(id);this.#updateScene();}
+    }
+    #reset(){this.#stopJourney();this.#auto=false;if(ScopeRules.large(this.#scope)){this.#largeOverview(this.#scope);return;}if(this.#scope===Scope.GROUP){this.#groupOverview();return;}if(this.#scope===Scope.GALAXY){this.#galaxyOverview();return;}if(this.#scope===Scope.STELLAR){this.#stellarOverview(StellarId.SUN,true);return;}this.#changeScope(null);this.#ui.select(BodyId.SUN);this.#camera.reset(this.#radius());this.#invalidate();}
+    #overview(inner){this.#stopJourney();this.#setScope(Scope.SOLAR);this.#changeScope(null);this.#ui.select(BodyId.SUN);this.#camera.overview(this.#radius(inner),inner);this.#invalidate();}
+    #systemOverview(id){
+      this.#stopJourney();const parent=Catalog.systemOf(id);if(!parent)return;
+      this.#setScope(Scope.SOLAR);this.#changeScope(parent);this.#ui.select(id);this.#camera.systemOverview(this.#scene.get(parent),this.#scene.extent());this.#invalidate();
+    }
+    #selectBody(id){
+      if(id!==this.#sunId(this.#scope))this.#stopJourney();
+      if(this.#web.get(id)){
+        const scope=this.#largeScopeFor(id);
+        if(this.#scope!==scope)this.#largeOverview(scope,id);
+        else if(this.#camera.tracking&&this.#camera.tracking!==id)this.#camera.release();
+        this.#ui.select(id);this.#invalidate();return;
+      }
+      if(this.#group.get(id)){
+        if(this.#scope!==Scope.GROUP)this.#groupOverview(id);
+        else if(this.#camera.tracking&&this.#camera.tracking!==id)this.#camera.release();
+        this.#ui.select(id);this.#invalidate();return;
+      }
+      if(this.#galaxy.get(id)){
+        if(this.#scope!==Scope.GALAXY)this.#galaxyOverview(id);
+        else if(this.#camera.tracking&&this.#camera.tracking!==id)this.#camera.release();
+        this.#ui.select(id);this.#invalidate();return;
+      }
+      if(this.#stars.get(id)){
+        if(this.#scope!==Scope.STELLAR)this.#stellarOverview(id);
+        else if(this.#camera.tracking&&this.#camera.tracking!==id)this.#camera.release();
+        this.#ui.select(id);this.#invalidate();return;
+      }
+      const body=Catalog.get(id);if(!body)return;
+      if(this.#scope!==Scope.SOLAR){
+        this.#setScope(Scope.SOLAR);this.#changeScope(Catalog.systemOf(id));
+        if(this.#scene.system)this.#systemOverview(id);
+        else this.#camera.overview(this.#radius());
+        this.#ui.select(id);this.#invalidate();return;
+      }
+      if(body.parent&&this.#scene.system!==body.parent)this.#systemOverview(id);
+      else if(this.#scene.system&&this.#scene.system!==Catalog.systemOf(id)){
+        const newSystem=Catalog.systemOf(id);
+        if(newSystem)this.#systemOverview(id);
+        else{this.#changeScope(null);this.#camera.overview(this.#radius());}
+      }
+      this.#invalidate();
+    }
+    #focus(id){
+      this.#stopJourney();
+      if(this.#web.get(id)){
+        const scope=this.#largeScopeFor(id);this.#setScope(scope);this.#ui.select(id);
+        this.#camera.focus(this.#activeScene().get(id));this.#invalidate();return;
+      }
+      if(this.#group.get(id)){
+        this.#setScope(Scope.GROUP);this.#ui.select(id);
+        this.#camera.focus(this.#group.get(id));this.#invalidate();return;
+      }
+      if(this.#galaxy.get(id)){
+        this.#setScope(Scope.GALAXY);this.#ui.select(id);
+        this.#camera.focus(this.#galaxy.get(id));this.#invalidate();return;
+      }
+      if(this.#stars.get(id)){
+        this.#setScope(Scope.STELLAR);this.#ui.select(id);
+        this.#camera.focus(this.#stellar.get(id));this.#invalidate();return;
+      }
+      const body=Catalog.get(id);if(!body)return;
+      this.#setScope(Scope.SOLAR);
+      this.#changeScope(Catalog.systemOf(id));
+      const state=this.#scene.get(id);if(!state)return;
+      this.#ui.select(id);this.#camera.focus(state);this.#invalidate();
+    }
+    #setScale(mode){
+      if(this.#scope!==Scope.SOLAR)return;
+      this.#stopJourney();
+      const tracked=this.#camera.tracking,kind=this.#camera.kind;
+      this.#scale.set(mode);this.#updateScene();this.#configureJourney();
+      if(this.#scene.system){
+        if(tracked&&kind==='focus')this.#camera.focus(this.#scene.get(tracked));
+        else this.#camera.systemOverview(this.#scene.get(this.#scene.system),this.#scene.extent());
+      }else if(tracked)this.#camera.focus(this.#scene.get(tracked));
+      else this.#camera.overview(this.#radius(kind==='inner'),kind==='inner');
+      this.#invalidate();
+    }
+    #updateScene(){this.#scene.update(this.#clock.time);this.#lastSceneTime=this.#clock.time;this.#camera.follow(this.#activeScene());}
+    #resize(){
+      const v=byId('viewport'),w=Math.max(Config.MIN_LAYOUT_SIZE,v.clientWidth),h=Math.max(Config.MIN_LAYOUT_SIZE,v.clientHeight),dpr=Math.min(window.devicePixelRatio||1,Config.MAX_DPR);
+      this.#renderer.resize(w,h,dpr);this.#overlay.resize(w,h,dpr);this.#compositor.resize(w,h,dpr);this.#camera.resize(w,h);this.#configureJourney();this.#invalidate();
+    }
+    #invalidate(){this.#dirty=true;}
+    #loop(timestamp){
+      if(this.#lost){this.#lastFrame=timestamp;this.#frame=requestAnimationFrame(t=>this.#loop(t));return;}
+      try{
+        const dt=this.#lastFrame===null?0:clamp((timestamp-this.#lastFrame)/1000,0,Config.MAX_FRAME_SECONDS);this.#lastFrame=timestamp;
+        this.#clock.tick(dt);
+        if(this.#clock.time!==this.#lastSceneTime){this.#updateScene();this.#dirty=true;}
+        if(this.#journey.tick(dt))this.#dirty=true;
+        if(this.#auto){this.#camera.orbit(dt*Config.AUTO_YAW_PER_SEC,0);this.#dirty=true;}
+        if(this.#dirty){
+          const opts=this.#ui.options,plan=this.#journey.active?this.#journey.plan():null;
+          let backend;
+          if(plan)backend=this.#drawJourney(plan,opts);
+          else{
+            this.#compositor.hide();
+            const scene=this.#activeScene(),matrices=this.#camera.matrices();
+            backend=this.#renderer.render(scene,this.#scale,matrices,opts,this.#ui.selected);
+            this.#overlay.render(scene,matrices,opts,this.#ui.selected,backend);
+          }
+          if(plan||timestamp-this.#lastUI>Config.UI_REFRESH_MS||!this.#clock.running&&!this.#auto){
+            this.#ui.update(this.#activeScene(),this.#camera,this.#scale,this.#auto,backend);
+            this.#ui.updateJourney(this.#journey.sliderValue(this.#scope,this.#camera.distance,this.#journeyEligible()),Boolean(plan?.secondary),plan?.secondary?.scope===Scope.WEB);
+            this.#lastUI=timestamp;
+          }
+          this.#dirty=false;
+        }
+        this.#frame=requestAnimationFrame(t=>this.#loop(t));
+      }catch(err){console.error(err);this.#showError('描画エラー: '+err.message);this.#clock.pause();}
+    }
+    #showError(message){const el=byId('render-error');el.textContent=message;el.classList.add('show');}
+    #restore(canvas){
+      try{this.#renderer=new GLRenderer(canvas);this.#lost=false;byId('render-error').classList.remove('show');this.#resize();}
+      catch(err){this.#showError('WebGLの復旧に失敗しました: '+err.message);}
+    }
+    dispose(){cancelAnimationFrame(this.#frame);this.#observer?.disconnect();this.#input?.dispose();this.#ui?.dispose();this.#renderer?.dispose();this.#abort.abort();}
+  }
+  try{new Application();}
+  catch(err){console.error(err);const box=byId('render-error');box.textContent='起動できません: '+err.message;box.classList.add('show');}
+})();
+</script>
+</body>
+</html>
