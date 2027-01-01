@@ -1,0 +1,847 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>大富豪 V1.0</title>
+<!--
+  Daifugo V1.0 — Standalone Japanese card game
+  Copyright (c) 2027 Yasuhiro Kaizu. All rights reserved.
+  Offline, single-file implementation. No external resources, network or wagering.
+  Architecture: rules / move generation / exchange / game engine / AI / UI / controller.
+-->
+<style>
+:root{color-scheme:dark;--bg:#10181a;--panel:#1b282a;--felt:#17382d;--line:#426356;--gold:#dfc18a;--ink:#f4f3e9;--muted:#aebfba;--accent:#a1d6ac;--cardw:clamp(43px,5.1vw,66px);--cardh:calc(var(--cardw)*1.39);font-family:system-ui,-apple-system,'Noto Sans',sans-serif}
+*{box-sizing:border-box}body{margin:0;min-height:100dvh;background:var(--bg);color:var(--ink);font-size:15px}button,select,input{font:inherit}button,select{border:1px solid #52655d;border-radius:8px;background:#263b35;color:var(--ink);padding:9px 14px;cursor:pointer}button:hover:not(:disabled){background:#3b5549;border-color:var(--accent)}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:3px}button:disabled{opacity:.43;cursor:not-allowed}button.primary{background:var(--gold);color:#1a241f;font-weight:750;border-color:var(--gold)}button.primary:hover:not(:disabled){background:#f4d8a5;color:#172018}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 22px;border-bottom:1px solid #35433f;max-width:1280px;margin:auto}h1,h2,h3,p{margin:0}h1{font-size:clamp(21px,3vw,29px);letter-spacing:.08em;font-weight:600;color:var(--gold)}.version{font-size:12px;color:var(--muted);letter-spacing:0}.header-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.header-actions button{font-size:13px;padding:7px 10px}
+main{max-width:1150px;margin:auto;padding:14px 18px 18px;display:grid;gap:10px}.info-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:14px}.pills{display:flex;flex-wrap:wrap;gap:6px}.pill{border:1px solid #50675c;padding:4px 9px;border-radius:20px;color:#d5e8d8;background:#1b3028;font-size:12px}.pill.reverse{background:#573a32;border-color:#ac7461;color:#ffe5c7}
+.table{display:grid;grid-template-columns:minmax(115px,1fr) minmax(180px,2.8fr) minmax(115px,1fr);grid-template-rows:auto minmax(160px,1fr);gap:12px;align-items:center;background:radial-gradient(ellipse at 50% 50%,#254c39,var(--felt) 65%);border:1px solid #527660;border-radius:24px;padding:12px 18px 18px;box-shadow:inset 0 0 0 5px #182e26,0 8px 24px #0003;min-height:300px}
+.player{min-width:0;display:grid;gap:6px;border:1px solid #5b7567;border-radius:12px;background:#142b24d9;padding:9px 12px;position:relative;min-height:86px;align-content:center}.player.active,.human.active{border-color:var(--gold);box-shadow:0 0 0 2px #dfc18a55}.player.finished{opacity:.74}.player-top{grid-column:2;grid-row:1;justify-self:center;width:min(240px,100%)}.player-left{grid-column:1;grid-row:2}.player-right{grid-column:3;grid-row:2}.player-name{display:flex;gap:7px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-weight:650}.rank{color:var(--gold);font-weight:500;font-size:12px}.player-meta{display:flex;gap:6px;align-items:center;justify-content:space-between;color:var(--muted);font-size:12px}.count{font-size:23px;font-weight:650;line-height:1;color:var(--ink);white-space:nowrap}.count small{font-size:11px;font-weight:400}.backs{display:flex;align-items:center;gap:2px;overflow:hidden;height:17px}.back{width:9px;height:15px;border:1px solid #95ad99;border-radius:2px;background:repeating-linear-gradient(45deg,#315342 0 2px,#233e33 2px 4px)}.center{grid-column:2;grid-row:2;align-self:stretch;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;min-width:0}.center-label{font-size:12px;letter-spacing:.12em;color:#b6cabd}.pile{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:3px;min-height:calc(var(--cardh)*.84);width:100%}.empty{color:#abc2b3;font-size:14px;text-align:center}.played-name{color:#e8d7ab;font-size:13px;min-height:19px;text-align:center}.status{font-size:14px;min-height:22px;text-align:center;color:var(--ink);font-weight:600;overflow-wrap:anywhere}
+.card{width:var(--cardw);height:var(--cardh);position:relative;border:1px solid #d3d3c8;border-radius:7px;color:#152328;background:#faf9f0;display:grid;place-items:center;flex:none;box-shadow:0 2px 5px #0005;padding:0;line-height:1;user-select:none}.card.red{color:#b62232}.card.joker{color:#614389;background:#fff5dd}.card .corner{position:absolute;top:5px;left:5px;display:flex;flex-direction:column;align-items:center;gap:2px;font-weight:750;font-size:clamp(11px,1.7vw,16px)}.card .corner.bottom{top:auto;left:auto;bottom:5px;right:5px;transform:rotate(180deg)}.card .suit{font-family:Georgia,'DejaVu Sans',serif;font-size:calc(var(--cardw)*.52)}.card.joker .suit{font-size:calc(var(--cardw)*.43)}button.card{cursor:pointer;transition:transform .11s,box-shadow .11s;touch-action:manipulation}button.card:hover:not(:disabled){background:#fff;color:#152328;transform:translateY(-3px)}button.card.red:hover:not(:disabled){color:#b62232}button.card.joker:hover:not(:disabled){color:#614389}button.card:disabled{opacity:.76;cursor:default}button.card.selected{transform:translateY(-8px);outline:3px solid var(--gold);box-shadow:0 4px 12px #0007;background:#fff7d5}button.card.selected:hover:not(:disabled){transform:translateY(-8px);background:#fff7d5} .pile .card{--cardw:clamp(29px,4.2vw,52px)}.pile .corner{font-size:clamp(9px,1.4vw,13px)}
+.human{background:var(--panel);border:1px solid #43554d;border-radius:14px;display:grid;gap:8px;padding:10px 14px 12px}.human-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.human-head .name{font-weight:700}.human-head .details{font-size:13px;color:var(--muted)}.hand{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:5px;min-height:calc(var(--cardh) + 10px);padding-top:9px}.actions{display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap}.actions button{min-width:80px}.actions .primary{min-width:120px}.help-line{min-height:19px;color:var(--muted);font-size:13px;text-align:center}
+.bottom{display:grid;grid-template-columns:1.3fr 1fr;gap:10px}.subpanel{border:1px solid #354b41;border-radius:10px;background:#182423;padding:10px 12px;min-width:0}.subhead{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:5px}.subhead h2{font-size:13px;font-weight:650;color:var(--muted)}.log{height:62px;overflow:auto;color:#c3d3c9;font-size:12px;padding-left:0;list-style:none;margin:0}.log li{margin:2px 0}.log li:first-child{color:#efd6a6}.scores{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;text-align:center;font-size:12px;color:var(--muted)}.scores strong{display:block;color:var(--ink);font-size:19px;font-weight:600}.scores span{white-space:nowrap}
+dialog{width:min(590px,calc(100% - 28px));max-height:90dvh;overflow:auto;border:1px solid #61776b;background:#1b2927;color:var(--ink);border-radius:18px;padding:23px;box-shadow:0 16px 60px #0009}dialog::backdrop{background:#080e0ed9}dialog h2{font-size:23px;color:var(--gold);margin-bottom:10px}dialog h3{font-size:15px;color:var(--gold);margin:14px 0 8px}dialog p{line-height:1.6;color:#c9d8ce;font-size:14px}fieldset{border:1px solid #4a6558;border-radius:10px;display:grid;gap:10px;padding:14px;margin:12px 0}legend{font-size:13px;color:var(--muted);padding:0 6px}.setting-row{display:flex;align-items:center;justify-content:space-between;gap:12px}.switches{display:grid;grid-template-columns:1fr 1fr;gap:9px 12px}.switches label{display:flex;align-items:center;gap:7px;font-size:14px;cursor:pointer}input[type=checkbox]{accent-color:var(--gold);width:17px;height:17px}dialog .dialog-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}dialog ul{padding-left:20px;margin:8px 0;color:#c9d8ce;line-height:1.65;font-size:14px}.result-list{display:grid;gap:6px;margin-top:13px}.result-row{display:grid;grid-template-columns:42px 1fr 1fr 60px;align-items:center;gap:8px;padding:10px;background:#263b35;border-radius:8px;font-size:14px}.result-row:first-child{border:1px solid var(--gold);color:var(--gold)}.result-row strong{text-align:right}.result-row .place{font-size:18px}.hidden,[hidden]{display:none!important}
+@media(max-width:650px){:root{--cardw:clamp(40px,10.2vw,56px)}header{padding:8px 10px}h1{font-size:22px}main{padding:8px;gap:7px}.info-bar{font-size:12px;gap:5px}.table{grid-template-columns:1fr 1fr 1fr;grid-template-rows:auto auto;gap:6px;padding:10px 8px 12px;border-radius:16px;min-height:240px}.player-top{grid-column:2;grid-row:1;width:100%}.player-left{grid-column:1;grid-row:1}.player-right{grid-column:3;grid-row:1}.player{padding:7px 6px;gap:4px;min-height:70px}.player-name{font-size:12px;gap:3px}.count{font-size:18px}.backs{display:none}.player-meta{font-size:11px}.center{grid-column:1/4;grid-row:2;min-height:145px;gap:5px}.pile .card{--cardw:clamp(35px,8vw,46px)}.human{padding:8px 7px;gap:5px}.hand{gap:4px}.actions{gap:4px}.actions button{padding:8px 10px;min-width:64px;font-size:13px}.actions .primary{min-width:98px}.bottom{grid-template-columns:1fr}.log{height:49px}.scores strong{font-size:16px}.header-actions button{padding:6px 8px;font-size:12px}.help-line{font-size:12px}.status{font-size:13px}dialog{padding:17px}.switches{gap:8px}.result-row{font-size:12px;grid-template-columns:30px 1fr 1fr 42px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.copyright{max-width:1150px;margin:0 auto;padding:0 12px 12px;text-align:center;color:var(--muted);font-size:12px;line-height:1.5}
+
+/* A compact layout handles common short browser windows before viewport fitting. */
+/* Expand the playing table, not the controls, to use spare vertical space. */
+.fit-content{display:flex;flex-direction:column;width:100%;min-height:100dvh;transform-origin:top center}
+.fit-content>header,.fit-content>.copyright{flex:none;width:100%;margin:0 auto}
+.fit-content>main{flex:1 0 auto;width:100%;margin:0 auto;grid-template-rows:auto minmax(min-content,1fr) auto auto}
+.fit-content .table{grid-template-rows:auto minmax(min-content,1fr)}
+.fit-frame.is-fitted{overflow:hidden;overflow:clip}
+.info-bar .pills{min-width:0;max-width:100%}
+#rulePill,#playedName{overflow-wrap:anywhere;min-width:0}
+@media (min-width:651px) and (max-height:800px){
+    :root{--cardw:clamp(40px,min(4.8vw,8.4dvh),60px)}
+    header{padding:7px 18px}
+    main{padding:8px 14px;gap:7px}
+    .info-bar{font-size:13px;gap:6px}
+    .pill{padding:3px 8px}
+    .table{min-height:220px;grid-template-rows:auto minmax(112px,auto);gap:7px;padding:8px 12px 10px;border-radius:20px}
+    .player{min-height:70px;padding:6px 9px;gap:3px}
+    .count{font-size:20px}
+    .backs{height:15px}
+    .back{height:13px}
+    .center{gap:4px}
+    .pile{min-height:calc(var(--cardh)*.78)}
+    .pile .card{--cardw:clamp(28px,min(3.7vw,6.4dvh),48px)}
+    .played-name{min-height:17px}
+    .status{min-height:19px}
+    .human{padding:7px 10px 8px;gap:5px}
+    .hand{gap:4px}
+    .actions button{padding:6px 11px}
+    .bottom{gap:7px}
+    .subpanel{padding:6px 10px}
+    .subhead{margin-bottom:4px}
+    .log{height:44px}
+    .scores strong{font-size:17px}
+    .copyright{padding-bottom:7px;font-size:12px}
+}
+@media (min-width:651px) and (max-height:570px){
+    header{padding:5px 12px}
+    main{padding:5px 10px;gap:5px}
+    .table{min-height:174px;grid-template-rows:auto auto;gap:4px;padding:6px 10px}
+    .player{grid-row:1;min-height:52px;padding:4px 8px}
+    .player-left{grid-column:1}
+    .player-top{grid-column:2;width:100%}
+    .player-right{grid-column:3}
+    .backs{display:none}
+    .center{grid-column:1/4;grid-row:2;gap:3px}
+    .pile .card{--cardw:clamp(26px,min(3.5vw,6dvh),40px)}
+    .human{gap:4px;padding:5px 8px}
+    .actions button{padding:5px 9px}
+    .log{height:35px}
+    .copyright{padding-bottom:5px}
+}
+@media (max-width:650px) and (max-height:800px){
+    :root{--cardw:clamp(36px,min(10vw,7dvh),52px)}
+    header{padding:6px 8px;gap:6px}
+    main{padding:6px;gap:5px}
+    .table{min-height:200px;gap:4px;padding:7px 7px 8px}
+    .player{min-height:58px;padding:5px 5px;gap:3px}
+    .center{min-height:116px;gap:3px}
+    .pile .card{--cardw:clamp(28px,min(8vw,6dvh),42px)}
+    .human{padding:6px;gap:4px}
+    .actions button{padding:5px 8px}
+    .subpanel{padding:5px 8px}
+    .bottom{gap:5px}
+    .log{height:34px}
+    .copyright{padding-bottom:6px}
+}
+@media (max-width:400px){
+    .header-actions{gap:3px}
+    .header-actions button{padding:5px 6px}
+    .actions button{min-width:53px}
+    .actions .primary{min-width:88px}
+}
+@media (max-height:700px){
+    dialog{padding:14px;max-height:94dvh}
+    dialog h2{margin-bottom:7px}
+    fieldset{margin:8px 0;padding:9px;gap:7px}
+    .switches{gap:6px 10px}
+    dialog .dialog-actions{margin-top:10px}
+}
+/* Keep rule guidance readable and let the existing viewport fitter adjust height. */
+.rule-guide{max-width:100%;color:#f0dcad;font-size:14px;line-height:1.45;text-align:center;overflow-wrap:anywhere}
+.help-line{color:#c2d4c8;line-height:1.45;overflow-wrap:anywhere}
+@media(max-width:650px){.rule-guide,.help-line{font-size:12px}}
+</style>
+</head>
+<body>
+<div id="fitFrame" class="fit-frame">
+<div id="fitContent" class="fit-content">
+<header>
+  <div><h1>大富豪 <span class="version">V1.0</span></h1></div>
+  <div class="header-actions"><button id="rulesButton" type="button">遊び方</button><button id="autoButton" type="button" aria-pressed="false" disabled>自動対戦 OFF</button><button id="newButton" type="button">新規ゲーム</button></div>
+</header>
+<main>
+  <div class="info-bar"><span id="roundLabel">ラウンド —</span><div class="pills"><span id="orderPill" class="pill">通常</span><span id="lockPill" class="pill" hidden>縛り</span><span id="rulePill" class="pill">—</span></div></div>
+  <section class="table" aria-label="対戦卓">
+    <div id="player2" class="player player-top"></div><div id="player1" class="player player-left"></div><div id="player3" class="player player-right"></div>
+    <div class="center"><div class="center-label">場のカード</div><div id="pile" class="pile"></div><div id="playedName" class="played-name"></div><div id="status" class="status" role="status" aria-live="polite"></div><div id="ruleGuide" class="rule-guide" hidden></div></div>
+  </section>
+  <section id="humanPanel" class="human" aria-label="あなたの手札">
+    <div class="human-head"><div class="name">あなた <span id="humanRank" class="rank"></span></div><span id="humanDetails" class="details">手札 —</span></div>
+    <div id="hand" class="hand"></div>
+    <div class="actions"><button id="playButton" class="primary" type="button" disabled>カードを出す</button><button id="passButton" type="button" disabled>パス</button><button id="hintButton" type="button" disabled>ヒント</button><button id="clearButton" type="button" disabled>選択解除</button></div>
+    <p id="helpLine" class="help-line" aria-live="polite">新規ゲームを開始してください。</p>
+  </section>
+  <div class="bottom">
+    <section class="subpanel"><div class="subhead"><h2>対戦履歴</h2></div><ul id="log" class="log"></ul></section>
+    <section class="subpanel"><div class="subhead"><h2>累計スコア</h2><span class="version">順位点 3 / 2 / 1 / 0</span></div><div id="scores" class="scores"></div></section>
+  </div>
+</main>
+<footer class="copyright">Copyright (c) 2027 Yasuhiro Kaizu. All rights reserved.</footer>
+</div>
+</div>
+<dialog id="startDialog" aria-labelledby="startTitle">
+  <h2 id="startTitle">大富豪</h2><p>あなたと3人のコンピューターで対戦。手札を早く出し切り、大富豪を目指しましょう。</p>
+  <fieldset><legend>対戦設定</legend><label class="setting-row">AIの難易度<select id="difficulty"><option value="easy">初級</option><option value="normal" selected>中級</option><option value="hard">上級</option></select></label><label class="setting-row">AIの思考間隔<select id="speed"><option value="fast">速い</option><option value="normal" selected>標準</option><option value="slow">ゆっくり</option></select></label></fieldset>
+  <fieldset><legend>特殊ルール</legend><div class="switches">
+    <label><input id="ruleRevolution" type="checkbox" checked>革命</label><label><input id="ruleEight" type="checkbox" checked>8切り</label><label><input id="ruleStairs" type="checkbox" checked>階段</label><label><input id="ruleLock" type="checkbox" checked>縛り</label><label><input id="ruleSpade" type="checkbox" checked>スペ3返し</label><label><input id="ruleFall" type="checkbox" checked>都落ち</label><label><input id="ruleExchange" type="checkbox" checked>カード交換</label>
+  </div></fieldset>
+  <div class="dialog-actions"><button id="cancelStart" type="button">閉じる</button><button id="startButton" class="primary" type="button">対戦開始</button></div>
+</dialog>
+<dialog id="rulesDialog" aria-labelledby="rulesTitle">
+  <h2 id="rulesTitle">遊び方</h2>
+  <p>カードの強さは 3 → 4 → 5 → … → J → Q → K → A → 2 → ジョーカー。手札を先に出し切った順に順位が決まります。</p>
+  <ul><li>場と同じ枚数・種類の、より強いカードを出します。最初は自由に出せます。同じ数字の組にジョーカーを1枚加えられます。</li><li>パスすると、その場が流れるまで復帰できません。全員がパスしたら最後に出した人（上がっていれば次の有効な席）が新しい場を開始します。</li><li>初回は♣3を持つ人から、次回以降は前回の大貧民から開始します。</li></ul>
+  <h3>特殊ルール（設定によって有効）</h3>
+  <ul><li><b>革命：</b>同じ数字の4枚組（ジョーカー補完可）または4枚以上の階段で強弱を逆転。ジョーカーは常に最強。</li><li><b>8切り：</b>自然の8を含むカードを出すと場が流れます。</li><li><b>階段：</b>同一スートの連続した3枚以上（3から2まで）。ジョーカーは階段に使えません。</li><li><b>縛り：</b>同じスート構成が連続すると場が流れるまでその構成に限定。ジョーカーは不足スートを補えます。</li><li><b>スペ3返し：</b>単独ジョーカーに対して♠3を出すと即座に場が流れます。</li><li><b>都落ち：</b>前回の大富豪が1位になれなかった場合、即座に大貧民となります。</li><li><b>カード交換：</b>大貧民は最強2枚を大富豪に、貧民は最強1枚を富豪に渡します。上位者は同じ枚数を自由に選んで返します（交換前の手札から選択）。</li></ul>
+  <p>この版では禁止上がりは採用していません。得点は順位点のみで、金銭や賭博の仕組みはありません。</p>
+  <div class="dialog-actions"><button id="closeRules" class="primary" type="button">閉じる</button></div>
+</dialog>
+<dialog id="resultDialog" aria-labelledby="resultTitle"><h2 id="resultTitle">ラウンド結果</h2><div id="results" class="result-list"></div><div class="dialog-actions"><button id="finishButton" type="button">盤面を見る</button><button id="nextButton" class="primary" type="button">次のラウンド</button></div></dialog>
+<script>
+'use strict';
+const CONFIG = Object.freeze({
+    playerNames: Object.freeze(['あなた', 'CPU 1', 'CPU 2', 'CPU 3']),
+    rankNames: Object.freeze(['大富豪', '富豪', '貧民', '大貧民']),
+    points: Object.freeze([3, 2, 1, 0]),
+    ranks: Object.freeze(['3','4','5','6','7','8','9','10','J','Q','K','A','2']),
+    suits: Object.freeze(['♣','♦','♥','♠']),
+    rankCount: 13, playerCount: 4, joker: 52, human: 0,
+    threeRank: 0, eightRank: 5, clubSuit: 0, spadeSuit: 3,
+    revolutionSize: 4, minimumStair: 3, maxSet: 4,
+    maxLog: 40, maxBacks: 8, resultDelay: 2800,
+    delays: Object.freeze({fast: 240, normal: 670, slow: 1250}),
+    rules: Object.freeze({revolution:true,eight:true,stairs:true,lock:true,spade:true,fall:true,exchange:true}),
+    ruleNames: Object.freeze({revolution:'革命',eight:'8切り',stairs:'階段',lock:'縛り',spade:'スペ3',fall:'都落ち',exchange:'交換'}),
+    ai: Object.freeze({easy:'easy', normal:'normal',hard:'hard', easyNoise: 11, normalNoise: 2.5, hardNoise: 0.8,
+        countWeight: 6, powerWeight: .57, groupWeight: 3, cutBonus: 3.5, jokerCost: 5, revolutionWeight: .7,
+        threatHand: 3, threatWeight: 4, safeLeadWeight: 1.6, passThreshold: -1.8, scarcityWeight: 1.2, finishScore: 10000})
+});
+const PHASE = Object.freeze({IDLE:'idle', EXCHANGE:'exchange', PLAY:'play', COMPLETE:'complete'});
+const MOVE = Object.freeze({SET:'set', STAIR:'stair'});
+class Cards {
+    static rank(id) { return id === CONFIG.joker ? CONFIG.rankCount : Math.floor(id / CONFIG.suits.length); }
+    static suit(id) { return id === CONFIG.joker ? -1 : id % CONFIG.suits.length; }
+    static id(rank,suit) { return rank * CONFIG.suits.length + suit; }
+    static valid(id) { return Number.isInteger(id) && id >= 0 && id <= CONFIG.joker; }
+    static label(id) { return id === CONFIG.joker ? 'ジョーカー' : CONFIG.suits[Cards.suit(id)] + CONFIG.ranks[Cards.rank(id)]; }
+    static deck() { return Array.from({length:CONFIG.joker+1},(_,i)=>i); }
+    static sorted(cards) { return [...cards].sort((a,b)=>a-b); }
+    static shuffle(random) {
+        const cards=this.deck();
+        for(let i=cards.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[cards[i],cards[j]]=[cards[j],cards[i]];}
+        return cards;
+    }
+}
+class Rules {
+    #settings;
+    constructor(settings=CONFIG.rules) {
+        this.#settings=Object.freeze(Object.fromEntries(Object.entries(CONFIG.rules).map(([key,value])=>[key,typeof settings[key]==='boolean'?settings[key]:value])));
+    }
+    enabled(key){return this.#settings[key]===true;}
+    get settings(){return {...this.#settings};}
+    describe(ids) {
+        if(!Array.isArray(ids)||!ids.length||new Set(ids).size!==ids.length||!ids.every(Cards.valid))return null;
+        const cards=Cards.sorted(ids), natural=cards.filter(id=>id!==CONFIG.joker), count=cards.length;
+        const rank=natural.length?Cards.rank(natural[0]):CONFIG.rankCount;
+        if(count<=CONFIG.maxSet && natural.every(id=>Cards.rank(id)===rank)){
+            return this.#make(MOVE.SET,cards,rank);
+        }
+        if(!this.enabled('stairs')||count<CONFIG.minimumStair||natural.length!==count)return null;
+        const suit=Cards.suit(cards[0]);
+        if(cards.every((id,i)=>Cards.suit(id)===suit&&Cards.rank(id)===rank+i)){
+            return this.#make(MOVE.STAIR,cards,rank);
+        }
+        return null;
+    }
+    #make(type,cards,rank){
+        return {type,cards,rank,count:cards.length,suits:cards.filter(id=>id!==CONFIG.joker).map(id=>Cards.suit(id)).sort((a,b)=>a-b),joker:cards.includes(CONFIG.joker)};
+    }
+    isSpadeReply(move,pile){
+        return this.enabled('spade')&&pile?.count===1&&pile.joker&&move.count===1&&move.cards[0]===Cards.id(CONFIG.threeRank,CONFIG.spadeSuit);
+    }
+    isLegal(move,pile,reversed,lock){
+        if(!move)return false;
+        if(!pile)return true;
+        if(this.isSpadeReply(move,pile))return true;
+        if(move.type!==pile.type||move.count!==pile.count)return false;
+        if(lock&&!this.matchesLock(move,lock))return false;
+        if(move.count===1&&move.joker)return !pile.joker;
+        if(pile.count===1&&pile.joker)return false;
+        return reversed?move.rank<pile.rank:move.rank>pile.rank;
+    }
+    matchesLock(move,lock){
+        const remaining=[...lock];
+        for(const suit of move.suits){const index=remaining.indexOf(suit);if(index===-1)return false;remaining.splice(index,1);}
+        return remaining.length===(move.joker?1:0);
+    }
+    nextLock(move,pile,lock){
+        if(lock||!this.enabled('lock')||!pile||pile.joker||move.joker)return lock;
+        if(move.suits.length===pile.suits.length&&move.suits.every((s,i)=>s===pile.suits[i]))return [...move.suits];
+        return null;
+    }
+    revolution(move){return this.enabled('revolution')&&move.count>=CONFIG.revolutionSize;}
+    eightCut(move){return this.enabled('eight')&&move.cards.some(id=>Cards.rank(id)===CONFIG.eightRank);}
+}
+class MoveGenerator {
+    constructor(rules){this.rules=rules;}
+    #subsets(cards,size,start=0,prefix=[],result=[]){
+        if(prefix.length===size){result.push(prefix);return result;}
+        for(let i=start;i<=cards.length-(size-prefix.length);i++)this.#subsets(cards,size,i+1,[...prefix,cards[i]],result);
+        return result;
+    }
+    all(hand){
+        const moves=[], joker=hand.includes(CONFIG.joker);
+        for(let rank=0;rank<CONFIG.rankCount;rank++){
+            const group=hand.filter(id=>Cards.rank(id)===rank);
+            for(let n=1;n<=Math.min(group.length,CONFIG.maxSet);n++){
+                for(const subset of this.#subsets(group,n)){
+                    moves.push(this.rules.describe(subset));
+                    if(joker&&n<CONFIG.maxSet)moves.push(this.rules.describe([...subset,CONFIG.joker]));
+                }
+            }
+        }
+        if(joker)moves.push(this.rules.describe([CONFIG.joker]));
+        if(this.rules.enabled('stairs')){
+            const owned=new Set(hand);
+            for(let suit=0;suit<CONFIG.suits.length;suit++){
+                for(let start=0;start<CONFIG.rankCount;start++){
+                    const run=[];
+                    for(let rank=start;rank<CONFIG.rankCount&&owned.has(Cards.id(rank,suit));rank++){
+                        run.push(Cards.id(rank,suit));
+                        if(run.length>=CONFIG.minimumStair)moves.push(this.rules.describe(run));
+                    }
+                }
+            }
+        }
+        return moves;
+    }
+    legal(hand,table){
+        return this.all(hand).filter(move=>this.rules.isLegal(move,table.pile,table.reversed,table.lock));
+    }
+}
+class ExchangePlan {
+    #pairs;
+    constructor(places){
+        this.#pairs=[{upper:places[0],lower:places[3],count:2},{upper:places[1],lower:places[2],count:1}];
+    }
+    required(player){return this.#pairs.find(pair=>pair.upper===player)?.count??0;}
+    #strongest(cards,count){return Cards.sorted(cards).slice(-count);}
+    static weakest(cards,count){return Cards.sorted(cards).slice(0,count);}
+    apply(hands,humanChoice){
+        const transfers=[];
+        for(const pair of this.#pairs){
+            const upperCards=pair.upper===CONFIG.human?humanChoice:ExchangePlan.weakest(hands[pair.upper],pair.count);
+            if(!Array.isArray(upperCards)||upperCards.length!==pair.count||new Set(upperCards).size!==upperCards.length||!upperCards.every(id=>hands[pair.upper].includes(id)))throw new Error('交換するカードが正しくありません。');
+            transfers.push({from:pair.upper,to:pair.lower,cards:upperCards},{from:pair.lower,to:pair.upper,cards:this.#strongest(hands[pair.lower],pair.count)});
+        }
+        const next=hands.map(hand=>[...hand]);
+        for(const transfer of transfers)next[transfer.from]=next[transfer.from].filter(id=>!transfer.cards.includes(id));
+        for(const transfer of transfers)next[transfer.to].push(...transfer.cards);
+        return {hands:next.map(Cards.sorted),transfers};
+    }
+}
+class GameEngine {
+    #rules; #random; #hands; #pile; #last; #lastPlayed; #lock; #reversed; #passed; #finished; #fallen;
+    #previous; #scores; #round; #phase; #turn; #logs; #discarded; #exchange; #starter;
+    constructor(rules, random=Math.random){
+        this.#rules=rules;this.#random=random;this.#previous=[];this.#scores=Array(CONFIG.playerCount).fill(0);
+        this.#round=0;this.#phase=PHASE.IDLE;this.#hands=Array.from({length:CONFIG.playerCount},()=>[]);
+        this.#logs=[];this.#finished=[];this.#fallen=null;this.#passed=new Set();this.#pile=null;this.#last=null;this.#lastPlayed=null;
+        this.#lock=null;this.#reversed=false;this.#turn=null;this.#discarded=[];this.#exchange=null;this.#starter=null;
+    }
+    #log(message){this.#logs.unshift(message);if(this.#logs.length>CONFIG.maxLog)this.#logs.pop();}
+    #name(player){return CONFIG.playerNames[player];}
+    #active(player){return player!==this.#fallen&&!this.#finished.includes(player)&&this.#hands[player].length>0;}
+    #next(player,predicate){
+        for(let i=1;i<=CONFIG.playerCount;i++){const seat=(player+i)%CONFIG.playerCount;if(predicate(seat))return seat;}
+        return null;
+    }
+    startRound(){
+        if(![PHASE.IDLE,PHASE.COMPLETE].includes(this.#phase))throw new Error('ラウンド中です。');
+        this.#round++;this.#hands=Array.from({length:CONFIG.playerCount},()=>[]);
+        Cards.shuffle(this.#random).forEach((id,i)=>this.#hands[(i+this.#round-1)%CONFIG.playerCount].push(id));
+        this.#hands=this.#hands.map(Cards.sorted);
+        this.#pile=null;this.#last=null;this.#lastPlayed=null;this.#lock=null;this.#reversed=false;
+        this.#passed=new Set();this.#finished=[];this.#fallen=null;this.#discarded=[];this.#logs=[];this.#exchange=null;
+        this.#starter=this.#previous.length?this.#previous[CONFIG.playerCount-1]:this.#hands.findIndex(hand=>hand.includes(Cards.id(CONFIG.threeRank,CONFIG.clubSuit)));
+        this.#turn=null;this.#log('ラウンド '+this.#round+' 開始');
+        if(this.#previous.length&&this.#rules.enabled('exchange')){
+            this.#exchange=new ExchangePlan(this.#previous);
+            this.#phase=PHASE.EXCHANGE;
+            if(this.#exchange.required(CONFIG.human)===0)this.exchange([]);
+        }else this.#beginPlay();
+    }
+    #beginPlay(){this.#phase=PHASE.PLAY;this.#turn=this.#starter;this.#log(this.#name(this.#turn)+'からスタート');}
+    exchange(ids){
+        if(this.#phase!==PHASE.EXCHANGE||!this.#exchange)throw new Error('交換できる状態ではありません。');
+        const result=this.#exchange.apply(this.#hands,ids);
+        this.#hands=result.hands;
+        const outgoing=result.transfers.find(item=>item.from===CONFIG.human), incoming=result.transfers.find(item=>item.to===CONFIG.human);
+        if(outgoing&&incoming)this.#log('交換：渡した '+outgoing.cards.map(Cards.label).join(' ')+' ／ 受け取った '+incoming.cards.map(Cards.label).join(' '));
+        this.#log('カード交換完了');this.#exchange=null;this.#beginPlay();
+    }
+    #checkTurn(player){
+        if(this.#phase!==PHASE.PLAY||this.#turn!==player||!this.#active(player)||this.#passed.has(player))throw new Error('現在はそのプレイヤーの手番ではありません。');
+    }
+    play(player,ids){
+        this.#checkTurn(player);
+        const move=this.#rules.describe(ids);
+        if(!move||!move.cards.every(id=>this.#hands[player].includes(id))||!this.#rules.isLegal(move,this.#pile,this.#reversed,this.#lock))throw new Error('そのカードの組み合わせは出せません。');
+        const spade=this.#rules.isSpadeReply(move,this.#pile), eight=this.#rules.eightCut(move);
+        this.#lock=this.#rules.nextLock(move,this.#pile,this.#lock);
+        this.#hands[player]=this.#hands[player].filter(id=>!move.cards.includes(id));
+        this.#discarded.push(...move.cards);this.#pile=move;this.#last=player;this.#lastPlayed={player,cards:[...move.cards]};
+        this.#log(this.#name(player)+'：'+move.cards.map(Cards.label).join(' '));
+        if(this.#rules.revolution(move)){this.#reversed=!this.#reversed;this.#log(this.#reversed?'革命！':'革命返し！');}
+        if(this.#hands[player].length===0)this.#registerFinish(player);
+        if(this.#completeIfNeeded())return;
+        if(eight||spade){this.#clearTrick(eight?'8切り':'スペ3返し');return;}
+        this.#advance(player);
+    }
+    pass(player){
+        this.#checkTurn(player);
+        if(!this.#pile)throw new Error('場が空のときはパスできません。');
+        this.#passed.add(player);this.#log(this.#name(player)+'：パス');this.#advance(player);
+    }
+    #registerFinish(player){
+        this.#finished.push(player);this.#log(this.#name(player)+'が'+this.#finished.length+'位で上がり');
+        if(this.#finished.length===1&&this.#rules.enabled('fall')&&this.#previous.length&&this.#previous[0]!==player){
+            this.#fallen=this.#previous[0];this.#log(this.#name(this.#fallen)+'は都落ち（4位）');
+        }
+    }
+    #completeIfNeeded(){
+        const active=CONFIG.playerNames.map((_,i)=>i).filter(i=>this.#active(i));
+        if(active.length>1)return false;
+        if(active.length===1)this.#finished.push(active[0]);
+        if(this.#fallen!==null)this.#finished.push(this.#fallen);
+        if(this.#finished.length!==CONFIG.playerCount||new Set(this.#finished).size!==CONFIG.playerCount)throw new Error('順位データの不整合。');
+        this.#previous=[...this.#finished];
+        this.#previous.forEach((p,i)=>this.#scores[p]+=CONFIG.points[i]);
+        this.#phase=PHASE.COMPLETE;this.#turn=null;this.#log('ラウンド終了：'+this.#name(this.#previous[0])+'が大富豪');
+        return true;
+    }
+    #clearTrick(reason){
+        const leader=this.#active(this.#last)?this.#last:this.#next(this.#last,p=>this.#active(p));
+        this.#pile=null;this.#last=null;this.#lock=null;this.#passed.clear();this.#turn=leader;
+        this.#log(reason+'：'+this.#name(leader)+'から再開');
+    }
+    #advance(player){
+        const next=this.#next(player,p=>p!==this.#last&&this.#active(p)&&!this.#passed.has(p));
+        if(next===null)this.#clearTrick('場が流れた');
+        else this.#turn=next;
+    }
+    legalMoves(player){
+        if(this.#phase!==PHASE.PLAY||this.#turn!==player)return [];
+        return new MoveGenerator(this.#rules).legal(this.#hands[player],this.snapshot(player));
+    }
+    snapshot(player=CONFIG.human){
+        const previousRank=this.#previous;
+        return {phase:this.#phase,round:this.#round,turn:this.#turn,hand:[...this.#hands[player]],counts:this.#hands.map(h=>h.length),
+            places:CONFIG.playerNames.map((_,i)=>this.#finished.includes(i)?this.#finished.indexOf(i)+1:i===this.#fallen?CONFIG.playerCount:null),
+            previousRanks:CONFIG.playerNames.map((_,i)=>previousRank.includes(i)?previousRank.indexOf(i):null),
+            ranking:this.#phase===PHASE.COMPLETE?[...this.#previous]:[],scores:[...this.#scores],passed:[...this.#passed],
+            pile:this.#pile?{...this.#pile,cards:[...this.#pile.cards],suits:[...this.#pile.suits]}:null,last:this.#last,
+            lastPlayed:this.#lastPlayed?{player:this.#lastPlayed.player,cards:[...this.#lastPlayed.cards]}:null,
+            reversed:this.#reversed,lock:this.#lock?[...this.#lock]:null,logs:[...this.#logs],discarded:[...this.#discarded],
+            exchangeCount:this.#exchange?.required(CONFIG.human)??0,settings:this.#rules.settings};
+    }
+}
+class CardAI {
+    #rules; #generator; #level; #random;
+    constructor(rules,level=CONFIG.ai.normal,random=Math.random){this.#rules=rules;this.#generator=new MoveGenerator(rules);this.#level=level;this.#random=random;}
+    choose(view,player,deterministic=false){
+        const moves=this.#generator.legal(view.hand,view);
+        if(!moves.length)return null;
+        const choice=moves.find(move=>move.count===view.hand.length);
+        if(choice)return choice;
+        const context=this.#context(view,player);
+        let best=null,bestScore=-Infinity;
+        for(const move of moves){
+            const score=this.#score(move,view,context,deterministic);
+            if(score>bestScore){best=move;bestScore=score;}
+        }
+        if(view.pile&&bestScore<CONFIG.ai.passThreshold&&!context.threat&&this.#level!==CONFIG.ai.easy)return null;
+        return best;
+    }
+    #context(view,player){
+        const opponents=view.counts.filter((_,i)=>i!==player&&view.places[i]===null);
+        const known=new Set([...view.hand,...view.discarded]);
+        return {threat:opponents.some(count=>count<=CONFIG.ai.threatHand),unknown:Cards.deck().filter(id=>!known.has(id))};
+    }
+    #score(move,view,context,deterministic){
+        const a=CONFIG.ai;
+        const power=move.count===1&&move.joker?CONFIG.rankCount:view.reversed?CONFIG.rankCount-1-move.rank:move.rank;
+        const remaining=view.hand.filter(id=>!move.cards.includes(id));
+        let score=move.count*a.countWeight-power*a.powerWeight;
+        if(move.count>1)score+=a.groupWeight;
+        if(move.joker)score-=a.jokerCost;
+        if(this.#rules.eightCut(move)||this.#rules.isSpadeReply(move,view.pile))score+=a.cutBonus;
+        if(this.#rules.revolution(move)){
+            const average=remaining.reduce((total,id)=>total+(Cards.rank(id)===CONFIG.rankCount?0:CONFIG.rankCount-1-2*Cards.rank(id)),0)/Math.max(1,remaining.length);
+            score+=average*a.revolutionWeight*(view.reversed?-1:1);
+        }
+        if(context.threat&&view.pile)score+=a.threatWeight*power/CONFIG.rankCount;
+        if(this.#level===a.hard){
+            const copies=move.cards.filter(id=>id!==CONFIG.joker).reduce((total,id)=>total+remaining.filter(other=>Cards.rank(other)===Cards.rank(id)).length,0);
+            score-=copies*a.scarcityWeight;
+            const stronger=context.unknown.filter(id=>id===CONFIG.joker||(view.reversed?Cards.rank(id)<move.rank:Cards.rank(id)>move.rank)).length;
+            if(context.threat)score+=a.safeLeadWeight*(1-stronger/Math.max(1,context.unknown.length));
+        }
+        const noise=this.#level===a.easy?a.easyNoise:this.#level===a.hard?a.hardNoise:a.normalNoise;
+        return score+(deterministic?0:this.#random()*noise);
+    }
+}
+// Presentation-only rule guidance; all legal decisions reuse the game rules.
+class TurnGuide {
+    #rules; #generator;
+    constructor(rules){
+        this.#rules=rules;
+        this.#generator=new MoveGenerator(rules);
+    }
+    explain(view,selected){
+        const ids=[...selected], move=this.#rules.describe(ids);
+        const legalSelection=this.#rules.isLegal(move,view.pile,view.reversed,view.lock);
+        if(view.phase===PHASE.EXCHANGE){
+            return {legalSelection,condition:'カード交換：前回の上位者は不要なカードを渡し、下位者の強いカードを受け取ります。',
+                feedback:'交換前の手札から不要なカードを'+view.exchangeCount+'枚選んでください。'};
+        }
+        if(view.phase!==PHASE.PLAY)return {legalSelection,condition:'',feedback:''};
+        const condition=this.#condition(view);
+        if(view.turn!==CONFIG.human)return {legalSelection,condition,feedback:''};
+        const hasMove=this.#generator.legal(view.hand,view).length>0;
+        const passMessage='手札に条件を満たすカードがありません。「パス」を押してください。';
+        let feedback;
+        if(!ids.length){
+            feedback=hasMove?'条件に合うカードを選んでください。「ヒント」で候補を確認できます。':passMessage;
+        }else if(legalSelection){
+            feedback=this.#legalFeedback(move,view);
+        }else{
+            feedback=this.#invalidReason(ids,move,view)+(hasMove?'':' '+passMessage);
+        }
+        return {legalSelection,condition,feedback};
+    }
+    #rankName(rank){return CONFIG.ranks[rank]??'ジョーカー';}
+    #lockText(lock){
+        return lock?' 縛り中：マークの組み合わせは '+lock.map(s=>CONFIG.suits[s]).join(' ')+' に限定されます。':'';
+    }
+    #condition(view){
+        const pile=view.pile;
+        const order=view.reversed?'革命中：2・A・K・…・3の順に強くなります（ジョーカーが最強）。 ':'';
+        if(!pile){
+            const stairs=this.#rules.enabled('stairs')?'、または階段（同じマークの連続'+CONFIG.minimumStair+'枚以上）':'';
+            return order+'場が空です。1枚、同じ数字の2～'+CONFIG.maxSet+'枚'+stairs+'を自由に出せます。';
+        }
+        if(pile.count===1&&pile.joker){
+            return this.#rules.enabled('spade')
+                ? 'ジョーカー：スペードの3（♠3）だけが出せます。出すと場が流れます。'
+                : 'ジョーカーは最強です。これに勝てるカードはありません。';
+        }
+        const next=pile.rank+(view.reversed?-1:1);
+        const highestStart=CONFIG.rankCount-(pile.type===MOVE.STAIR?pile.count:1);
+        const hasStronger=next>=0&&next<=highestStart;
+        const rank=this.#rankName(pile.rank);
+        const lock=this.#lockText(view.lock);
+        if(pile.type===MOVE.STAIR){
+            if(!hasStronger)return order+'階段'+pile.count+'枚：これより強い同じ枚数の階段はありません。'+lock;
+            const example=CONFIG.ranks.slice(next,next+pile.count).join('・');
+            return order+'階段'+pile.count+'枚：同じマークで連続する'+pile.count+'枚、先頭が'+rank+'より強い組（例：'+example+'）を出します。'+lock;
+        }
+        if(pile.count===1){
+            return order+(hasStronger
+                ? rank+'より強いカードを1枚出します（例：'+this.#rankName(next)+'、ジョーカー）。'
+                : rank+'より強いカードはジョーカーだけです。')+lock;
+        }
+        if(!hasStronger)return order+rank+'の'+pile.count+'枚組：これより強い同じ枚数の組はありません。'+lock;
+        const example=Array(pile.count).fill(this.#rankName(next)).join('・');
+        return order+rank+'の'+pile.count+'枚組：'+rank+'より強い同じ数字の'+pile.count+'枚組（例：'+example+'）を出します。'+lock;
+    }
+    #invalidReason(ids,move,view){
+        const pile=view.pile;
+        if(pile&&ids.length!==pile.count){
+            return '場は'+pile.count+'枚ですが、選んだカードは'+ids.length+'枚です。同じ枚数が必要です。';
+        }
+        if(!move){
+            if(pile?.type===MOVE.STAIR)return '階段は同じマークの連続した'+pile.count+'枚を選びます。ジョーカーは使えません。';
+            if(pile?.type===MOVE.SET)return '同じ数字の'+pile.count+'枚を選びます。ジョーカー1枚で不足分を補えます。';
+            const stairs=this.#rules.enabled('stairs')?'、または同じマークの連続'+CONFIG.minimumStair+'枚以上':'';
+            return '1枚、同じ数字の2～'+CONFIG.maxSet+'枚'+stairs+'を選んでください。';
+        }
+        if(!pile)return '選択したカードの組み合わせを確認してください。';
+        if(pile.count===1&&pile.joker){
+            return this.#rules.enabled('spade')?'ジョーカーに勝てるのは♠3だけです。':'ジョーカーには勝てません。';
+        }
+        if(move.type!==pile.type){
+            return pile.type===MOVE.STAIR?'場は階段なので、同じ枚数の階段が必要です。':'場は同じ数字の組なので、階段は出せません。';
+        }
+        if(view.lock&&!this.#rules.matchesLock(move,view.lock)){
+            return '縛り中です。マークの組み合わせを '+view.lock.map(s=>CONFIG.suits[s]).join(' ')+' に合わせてください。';
+        }
+        return '選んだカードは場のカードより強くありません。'+(view.reversed?'革命中は通常と強弱が逆になります。':'より強い数字を選んでください。');
+    }
+    #legalFeedback(move,view){
+        const effects=[];
+        if(this.#rules.isSpadeReply(move,view.pile))effects.push('スペ3返し：場が流れます。');
+        if(this.#rules.eightCut(move))effects.push('8切り：場が流れます。');
+        if(this.#rules.revolution(move))effects.push(view.reversed?'革命返し：通常の強弱に戻ります。':'革命：カードの強弱が逆転します。');
+        const lock=this.#rules.nextLock(move,view.pile,view.lock);
+        if(!view.lock&&lock&&!this.#rules.eightCut(move)&&!this.#rules.isSpadeReply(move,view.pile))effects.push('縛り：次からマークが '+lock.map(s=>CONFIG.suits[s]).join(' ')+' に限定されます。');
+        return ['選択したカードを出せます。',...effects].join(' ');
+    }
+}
+
+class GameView {
+    #elements; #handKey='';
+    constructor(doc){
+        this.doc=doc;
+        const ids=['roundLabel','orderPill','lockPill','rulePill','player1','player2','player3','pile','playedName','status','ruleGuide',
+            'humanPanel','humanRank','humanDetails','hand','playButton','passButton','hintButton','clearButton','helpLine','log','scores',
+            'autoButton','newButton','rulesButton','startDialog','rulesDialog','resultDialog','results','resultTitle','startButton','cancelStart','closeRules','finishButton','nextButton','difficulty','speed'];
+        this.#elements=new Map(ids.map(id=>[id,doc.getElementById(id)]));
+    }
+    el(id){return this.#elements.get(id);}
+    #node(tag,className='',value=''){
+        const node=this.doc.createElement(tag);
+        if(className)node.className=className;
+        if(value!=='')node.textContent=value;
+        return node;
+    }
+    #card(id,interactive=false){
+        const joker=id===CONFIG.joker, suit=Cards.suit(id), rank=joker?'JOKER':CONFIG.ranks[Cards.rank(id)];
+        const symbol=joker?'★':CONFIG.suits[suit], color=joker?'joker':suit===1||suit===2?'red':'';
+        const card=this.#node(interactive?'button':'div','card '+color);
+        if(interactive){card.type='button';card.dataset.card=String(id);card.setAttribute('aria-pressed','false');}
+        card.setAttribute('aria-label',Cards.label(id));
+        if(!interactive)card.setAttribute('role','img');
+        const corner=bottom=>{
+            const node=this.#node('span','corner'+(bottom?' bottom':''));
+            node.append(this.#node('span','',joker?'J':rank),this.#node('span','',symbol));return node;
+        };
+        card.append(corner(false),this.#node('span','suit',symbol),corner(true));
+        return card;
+    }
+    #rankLabel(view,player){const index=view.previousRanks[player];return index===null?'平民':CONFIG.rankNames[index];}
+    #player(view,player){
+        const node=this.el('player'+player), place=view.places[player], isActive=view.turn===player;
+        node.classList.toggle('active',isActive);node.classList.toggle('finished',place!==null);
+        const name=this.#node('div','player-name');
+        name.append(this.#node('span','',CONFIG.playerNames[player]),this.#node('span','rank',this.#rankLabel(view,player)));
+        const meta=this.#node('div','player-meta'), count=this.#node('span','count',String(view.counts[player]));
+        count.append(this.#node('small','',' 枚'));
+        const status=place!==null?place+'位':view.passed.includes(player)?'パス':isActive?'手番':'';
+        meta.append(count,this.#node('span','',status));
+        const backs=this.#node('div','backs');backs.setAttribute('aria-hidden','true');
+        for(let i=0;i<Math.min(CONFIG.maxBacks,view.counts[player]);i++)backs.append(this.#node('span','back'));
+        node.replaceChildren(name,meta,backs);
+    }
+    #renderHand(view,selected,canChoose){
+        const hand=this.el('hand'), key=view.hand.join(',')+'|'+view.round;
+        if(key!==this.#handKey||!hand.childElementCount){
+            this.#handKey=key;hand.replaceChildren(...view.hand.map(id=>this.#card(id,true)));
+        }
+        if(!view.hand.length){hand.replaceChildren(this.#node('span','empty',view.phase===PHASE.IDLE?'対戦開始を待っています':'手札なし'));return;}
+        for(const card of hand.querySelectorAll('button[data-card]')){
+            const chosen=selected.has(Number(card.dataset.card));
+            card.classList.toggle('selected',chosen);card.setAttribute('aria-pressed',String(chosen));card.disabled=!canChoose;
+        }
+    }
+    #pile(view){
+        const pile=this.el('pile');
+        pile.replaceChildren(...(view.pile?view.pile.cards.map(id=>this.#card(id)):[this.#node('div','empty',view.phase===PHASE.IDLE?'対戦卓':'場は空です')]));
+        this.el('playedName').textContent=view.pile?CONFIG.playerNames[view.last]+' のカード':view.lastPlayed?'直前：'+CONFIG.playerNames[view.lastPlayed.player]+' ／ '+view.lastPlayed.cards.map(Cards.label).join(' '):'';
+    }
+    #scoreboard(view){
+        this.el('scores').replaceChildren(...CONFIG.playerNames.map((name,i)=>{
+            const score=this.#node('div');score.append(this.#node('span','',name),this.#node('strong','',String(view.scores[i])));return score;
+        }));
+        this.el('log').replaceChildren(...view.logs.map(message=>this.#node('li','',message)));
+    }
+    #status(view,auto){
+        if(view.phase===PHASE.IDLE)return '対戦設定を選んで開始';
+        if(view.phase===PHASE.EXCHANGE)return auto?'自動カード交換中…':'返すカードを選択してください';
+        if(view.phase===PHASE.COMPLETE)return 'ラウンド終了';
+        if(view.turn===CONFIG.human)return auto?'あなた（AI）の手番':'あなたの手番';
+        return CONFIG.playerNames[view.turn]+' の手番';
+    }
+    render(view,selected,auto,guide,message=''){
+        this.el('roundLabel').textContent=view.round?'ラウンド '+view.round:'ラウンド —';
+        this.el('orderPill').textContent=view.reversed?'革命中（強弱逆転）':'通常';
+        this.el('orderPill').classList.toggle('reverse',view.reversed);
+        this.el('lockPill').hidden=!view.lock;
+        this.el('lockPill').textContent=view.lock?'縛り '+view.lock.map(i=>CONFIG.suits[i]).join(''):'縛り';
+        this.el('rulePill').textContent=Object.keys(CONFIG.ruleNames).filter(key=>view.settings[key]).map(key=>CONFIG.ruleNames[key]).join('・')||'基本ルールのみ';
+        for(let i=1;i<CONFIG.playerCount;i++)this.#player(view,i);
+        this.#pile(view);
+        this.el('status').textContent=this.#status(view,auto);
+        this.el('ruleGuide').textContent=guide.condition;
+        this.el('ruleGuide').hidden=!guide.condition;
+        const humanTurn=view.phase===PHASE.PLAY&&view.turn===CONFIG.human&&!auto;
+        const exchange=view.phase===PHASE.EXCHANGE&&!auto;
+        this.el('humanPanel').classList.toggle('active',humanTurn||exchange);
+        this.el('humanRank').textContent=this.#rankLabel(view,CONFIG.human)+(view.places[CONFIG.human]!==null?' ／ '+view.places[CONFIG.human]+'位':'');
+        this.el('humanDetails').textContent='手札 '+view.hand.length+'枚'+(selected.size?' ／ 選択 '+selected.size+'枚':'');
+        this.#renderHand(view,selected,humanTurn||exchange);
+        const play=this.el('playButton'), complete=view.phase===PHASE.COMPLETE;
+        play.textContent=complete?'次のラウンド':exchange?'カード交換':'カードを出す';
+        play.disabled=!(complete||(exchange&&selected.size===view.exchangeCount)||(humanTurn&&guide.legalSelection));
+        this.el('passButton').disabled=!(humanTurn&&view.pile);
+        this.el('hintButton').disabled=!(humanTurn||exchange);
+        this.el('clearButton').disabled=!(selected.size&&(humanTurn||exchange));
+        this.el('autoButton').disabled=view.phase===PHASE.IDLE;
+        this.el('autoButton').textContent='自動対戦 '+(auto?'ON':'OFF');
+        this.el('autoButton').setAttribute('aria-pressed',String(auto));
+        let help='手札をクリックして選択します。';
+        if(view.phase===PHASE.IDLE)help='新規ゲームを開始してください。';
+        else if(exchange)help=guide.feedback;
+        else if(complete)help='次のラウンドでは前回の順位が反映されます。';
+        else if(auto)help='自動対戦中。OFFにすると操作を再開できます。';
+        else if(!humanTurn)help=view.places[CONFIG.human]!==null?'ラウンド終了を待っています。':'コンピューターの手番を待っています。';
+        else if(humanTurn)help=guide.feedback;
+        this.el('helpLine').textContent=message||help;
+        this.#scoreboard(view);
+    }
+    readSettings(){
+        const idMap={revolution:'ruleRevolution',eight:'ruleEight',stairs:'ruleStairs',lock:'ruleLock',spade:'ruleSpade',fall:'ruleFall',exchange:'ruleExchange'};
+        return {rules:Object.fromEntries(Object.entries(idMap).map(([key,id])=>[key,this.doc.getElementById(id).checked])),
+            difficulty:this.el('difficulty').value,speed:this.el('speed').value};
+    }
+    result(view){
+        this.el('resultTitle').textContent='ラウンド '+view.round+' 結果';
+        this.el('results').replaceChildren(...view.ranking.map((player,index)=>{
+            const row=this.#node('div','result-row');
+            row.append(this.#node('span','place',String(index+1)+'位'),this.#node('span','',CONFIG.playerNames[player]),
+                this.#node('span','',CONFIG.rankNames[index]),this.#node('strong','','+'+CONFIG.points[index]+'点'));return row;
+        }));
+        this.show('resultDialog');
+    }
+    show(id){if(!this.el(id).open)this.el(id).showModal();}
+    close(id){if(this.el(id).open)this.el(id).close();}
+    paused(){return this.el('startDialog').open||this.el('rulesDialog').open;}
+}
+class GameController {
+    #view; #engine; #rules; #ai; #hintAI; #guide; #selected=new Set(); #auto=false; #timer=null; #speed='normal'; #message='';
+    constructor(view){
+        this.#view=view;this.#rules=new Rules();this.#engine=new GameEngine(this.#rules);this.#guide=new TurnGuide(this.#rules);
+        this.#ai=new CardAI(this.#rules);this.#hintAI=new CardAI(this.#rules,CONFIG.ai.hard);
+        this.#bind();this.#render();this.#view.show('startDialog');
+    }
+    #bind(){
+        const on=(id,event,fn)=>this.#view.el(id).addEventListener(event,fn);
+        on('newButton','click',()=>{this.#cancelTimer();this.#view.show('startDialog');});
+        on('rulesButton','click',()=>{this.#cancelTimer();this.#view.show('rulesDialog');});
+        on('closeRules','click',()=>this.#view.close('rulesDialog'));
+        on('cancelStart','click',()=>this.#view.close('startDialog'));
+        for(const id of ['startDialog','rulesDialog'])on(id,'close',()=>this.#schedule());
+        on('startButton','click',()=>this.#safe(()=>this.#start()));
+        on('hand','click',event=>{
+            const button=event.target.closest('button[data-card]');
+            if(button&&!button.disabled)this.#select(Number(button.dataset.card));
+        });
+        on('playButton','click',()=>this.#safe(()=>this.#submit()));
+        on('passButton','click',()=>this.#safe(()=>{this.#engine.pass(CONFIG.human);this.#afterAction();}));
+        on('hintButton','click',()=>this.#safe(()=>this.#hint()));
+        on('clearButton','click',()=>{this.#selected.clear();this.#message='';this.#render();});
+        on('autoButton','click',()=>{this.#auto=!this.#auto;this.#selected.clear();this.#message='';this.#render();this.#schedule();});
+        on('nextButton','click',()=>this.#safe(()=>this.#nextRound()));
+        on('finishButton','click',()=>this.#dismissResult());
+        on('resultDialog','cancel',event=>{event.preventDefault();this.#dismissResult();});
+        window.addEventListener('pagehide',()=>this.#cancelTimer());
+        window.addEventListener('pageshow',()=>this.#schedule());
+    }
+    #safe(action){
+        try{action();}
+        catch(error){this.#cancelTimer();this.#auto=false;this.#message='エラー：'+error.message;console.error(error);this.#render();}
+    }
+    #start(){
+        this.#cancelTimer();const settings=this.#view.readSettings();
+        this.#rules=new Rules(settings.rules);this.#engine=new GameEngine(this.#rules);this.#guide=new TurnGuide(this.#rules);
+        this.#ai=new CardAI(this.#rules,settings.difficulty);this.#hintAI=new CardAI(this.#rules,CONFIG.ai.hard);
+        this.#speed=settings.speed;this.#auto=false;this.#selected.clear();this.#message='';
+        this.#view.close('startDialog');this.#view.close('resultDialog');this.#engine.startRound();this.#render();this.#schedule();
+    }
+    #select(id){
+        const view=this.#engine.snapshot();
+        if(this.#auto||!view.hand.includes(id)||!(view.phase===PHASE.EXCHANGE||(view.phase===PHASE.PLAY&&view.turn===CONFIG.human)))return;
+        if(this.#selected.has(id))this.#selected.delete(id);else this.#selected.add(id);
+        this.#message='';this.#render();
+    }
+    #submit(){
+        const view=this.#engine.snapshot();
+        if(view.phase===PHASE.COMPLETE){this.#nextRound();return;}
+        if(view.phase===PHASE.EXCHANGE)this.#engine.exchange([...this.#selected]);
+        else this.#engine.play(CONFIG.human,[...this.#selected]);
+        this.#afterAction();
+    }
+    #hint(){
+        const view=this.#engine.snapshot();
+        let cards;
+        if(view.phase===PHASE.EXCHANGE)cards=ExchangePlan.weakest(view.hand,view.exchangeCount);
+        else cards=this.#hintAI.choose(view,CONFIG.human,true)?.cards;
+        this.#selected=new Set(cards??[]);
+        this.#message=cards?'ヒント：'+this.#guide.explain(view,this.#selected).feedback
+            :this.#engine.legalMoves(CONFIG.human).length?'ヒント：出せるカードもありますが、今回はパスがおすすめです。':'ヒント：出せるカードがありません。パスしてください。';
+        if(view.phase===PHASE.EXCHANGE)this.#message='ヒント：選択中のカードを交換できます。';
+        this.#render();
+    }
+    #render(){
+        const view=this.#engine.snapshot();
+        const guide=this.#guide.explain(view,this.#selected);
+        this.#view.render(view,this.#selected,this.#auto,guide,this.#message);
+    }
+    #afterAction(){
+        this.#selected.clear();this.#message='';this.#render();
+        const view=this.#engine.snapshot();
+        if(view.phase===PHASE.COMPLETE)this.#view.result(view);
+        this.#schedule();
+    }
+    #nextRound(){
+        this.#cancelTimer();this.#view.close('resultDialog');this.#engine.startRound();this.#afterAction();
+    }
+    #dismissResult(){
+        this.#auto=false;this.#cancelTimer();this.#view.close('resultDialog');this.#render();
+    }
+    #cancelTimer(){if(this.#timer!==null){clearTimeout(this.#timer);this.#timer=null;}}
+    #schedule(){
+        this.#cancelTimer();if(this.#view.paused())return;
+        const view=this.#engine.snapshot();
+        if(view.phase===PHASE.COMPLETE){
+            if(this.#auto)this.#timer=setTimeout(()=>this.#safe(()=>this.#nextRound()),CONFIG.resultDelay);
+            return;
+        }
+        const aiExchange=view.phase===PHASE.EXCHANGE&&this.#auto;
+        const aiTurn=view.phase===PHASE.PLAY&&(view.turn!==CONFIG.human||this.#auto);
+        if(!aiExchange&&!aiTurn)return;
+        this.#timer=setTimeout(()=>{this.#timer=null;this.#safe(()=>this.#tick());},CONFIG.delays[this.#speed]??CONFIG.delays.normal);
+    }
+    #tick(){
+        if(this.#view.paused())return;
+        const view=this.#engine.snapshot();
+        if(view.phase===PHASE.EXCHANGE&&this.#auto)this.#engine.exchange(ExchangePlan.weakest(view.hand,view.exchangeCount));
+        else if(view.phase===PHASE.PLAY&&(view.turn!==CONFIG.human||this.#auto)){
+            const actor=this.#engine.snapshot(view.turn), move=this.#ai.choose(actor,view.turn);
+            if(move)this.#engine.play(view.turn,move.cards);else this.#engine.pass(view.turn);
+        }else return;
+        this.#afterAction();
+    }
+}
+
+// Separate presentation-only viewport fitting from all game logic.
+// Measure the untransformed layout so that applying a scale never feeds back into
+// the next measurement. Dialogs remain outside the fitted board and scroll normally.
+class ViewportFitter {
+    static #RESERVE = 2;
+    #frame; #content; #window; #observer;
+    constructor(frame, content, win) {
+        this.#frame = frame;
+        this.#content = content;
+        this.#window = win;
+        this.#observer = typeof win.ResizeObserver === 'function'
+            ? new win.ResizeObserver(() => this.fit()) : null;
+        win.addEventListener('resize', () => this.fit());
+        win.visualViewport?.addEventListener('resize', () => this.fit());
+        win.addEventListener('pagehide', () => this.#observer?.disconnect());
+        win.addEventListener('pageshow', () => this.start());
+    }
+    start() {
+        this.#observer?.observe(this.#content);
+        this.fit();
+    }
+    static scaleFor(naturalHeight, viewportHeight) {
+        if (!Number.isFinite(naturalHeight) || naturalHeight <= 0 ||
+            !Number.isFinite(viewportHeight) || viewportHeight <= this.#RESERVE) return 1;
+        return Math.min(1, (viewportHeight - this.#RESERVE) / naturalHeight);
+    }
+    fit() {
+        const layoutHeight = this.#window.document.documentElement.clientHeight;
+        const visual = this.#window.visualViewport;
+        // Do not counteract intentional pinch zoom; only track browser chrome
+        // changes when the visual viewport is at its normal magnification.
+        const viewportHeight = visual && visual.scale === 1
+            ? Math.min(layoutHeight, visual.height) : layoutHeight;
+        // Stretch the table to the available height first. Only shrink the board
+        // if its intrinsic content needs more than the viewport can provide.
+        const availableHeight = viewportHeight - ViewportFitter.#RESERVE;
+        this.#content.style.minHeight = Number.isFinite(availableHeight) && availableHeight > 0
+            ? Math.floor(availableHeight) + 'px' : '';
+        const naturalHeight = this.#content.offsetHeight;
+        const scale = ViewportFitter.scaleFor(naturalHeight, viewportHeight);
+        if (scale >= 1) {
+            this.#content.style.transform = '';
+            this.#frame.style.height = '';
+            this.#frame.classList.remove('is-fitted');
+            return;
+        }
+        this.#content.style.transform = 'scale(' + scale + ')';
+        this.#frame.style.height = Math.ceil(naturalHeight * scale) + 'px';
+        this.#frame.classList.add('is-fitted');
+    }
+}
+if(typeof document!=='undefined'){
+    new GameController(new GameView(document));
+    const viewport = new ViewportFitter(
+        document.getElementById('fitFrame'), document.getElementById('fitContent'), window
+    );
+    viewport.start();
+}
+</script>
+</body>
+</html>
